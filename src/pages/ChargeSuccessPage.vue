@@ -6,11 +6,12 @@
  *   /charges/success?paymentKey=...&orderId={tossOrderId}&amount=7000
  * 이 페이지는 그 값을 그대로 서버에 넘겨 승인만 요청한다. 금액·orderId를 바꾸면 서버 승인 단계에서 거절된다.
  *
- * API: POST /api/charges/confirm {paymentKey, orderId, amount}
- * - 200 + payment.status=COMPLETED → P4 결제 완료
- * - 200 + payment.status=FAILED   → P9 (충전금은 잔액에 남음, failReason 표시)
- * - 202 CHARGE_PENDING            → P8 (서버가 1분 간격 토스 조회로 확정. 다시 결제하지 말라고 안내)
- * - 400 TOSS_CONFIRM_FAILED       → /charges/fail
+ * 승인 결과별 화면
+ * - 충전·결제까지 성공   → P4 결제 완료
+ * - 충전됐지만 결제 실패 → P9 (충전금은 잔액에 남음, 실패 사유 표시)
+ * - 아직 확인 중         → P8 (다시 결제하지 말라고 안내)
+ * - 승인 거절            → /charges/fail
+ * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
  * 새로고침해도 같은 paymentKey면 서버가 첫 결과를 돌려준다(멱등) → 두 번 충전되지 않는다.
  *
  * 목업: ?result=pending | charged-not-paid | (없으면 성공)
@@ -55,8 +56,8 @@ const FAIL_TEXT: Record<PayFailReason, string> = {
 
 const confirm = async () => {
   phase.value = 'confirming'
-  // TODO: const res = await api.post(API.charges.confirm, { paymentKey, orderId: tossOrderId, amount })
-  //       res.status === 202 → pending / res.data.payment.status === 'COMPLETED' → 결제 완료 / 'FAILED' → charged-not-paid
+  // TODO: 받은 값(paymentKey·orderId·amount)을 그대로 넘겨 승인 요청 (API 확정 후)
+  //       결과에 따라 phase를 done / pending / charged-not-paid로 바꾼다
   await new Promise((r) => setTimeout(r, 1200))
   const mock = String(route.query.result ?? 'done')
   if (mock === 'pending') phase.value = 'pending'

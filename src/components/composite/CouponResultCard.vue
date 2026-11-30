@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 쿠폰 받기 결과 4가지 상태. API 상태값을 그대로 status로 넘긴다.
- * - PENDING: 202 접수 → GET /coupon-requests/{id} 0.5초 폴링 중
+ * - PENDING: 접수됨 → 0.5초 간격으로 결과 폴링 중
  * - ISSUED: 발급 완료
  * - SOLD_OUT: 409 COUPON_SOLD_OUT
  * - ALREADY_ISSUED: 409 COUPON_ALREADY_ISSUED

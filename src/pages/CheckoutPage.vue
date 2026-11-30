@@ -9,18 +9,14 @@
  * ④ 잔액(WalletPanel): 항상. 부족하면 부족분 + 안내 띠
  * ⑤ 하단 버튼: 잔액 ≥ 결제 금액이면 "N원 결제하기", 아니면 "N원 충전하고 결제하기"
  *
- * API
- * - GET /api/orders/{orderId} — 항목 스냅샷·금액·appliedCoupon·expiresAt
- * - 결제 수단: 잔액 결제(WALLET) / 토스 바로 결제(TOSS, 재고 먼저 처리 후 승인)
- * - GET /api/wallet — 잔액
- * - POST /api/coupons/applicable {items, totalAmount} — 쿠폰 시트 목록 (쿠폰 API)
- * - PUT /api/orders/{orderId}/coupon {userCouponId | null} — 응답 amounts로 다시 그림
- * - 배송지 "변경" → /addresses?orderId= → PUT /api/orders/{orderId}/address
- * - 결제: POST /api/orders/{orderId}/pay (Idempotency-Key: 시도마다 새 UUID)
- *   · 200 COMPLETED → 결제 완료
- *   · 409 INSUFFICIENT_BALANCE → data.shortfall로 POST /api/charges {amount, purpose: ORDER, orderId} → 토스 결제창
- *   · 409 ORDER_NOT_PAYABLE (expiresAt 지남) → 만료 시트
- *   · 409 OUT_OF_STOCK / COUPON_NOT_APPLICABLE → 주문을 다시 조회해 바뀐 금액을 보여 주고 재확인 (자동 재결제 금지)
+ * 결제 수단: 잔액 결제 / 토스 바로 결제(재고를 먼저 처리한 뒤 승인)
+ * 쿠폰을 바꾸면 서버가 다시 계산한 금액으로 그린다. 배송지 "변경" → /addresses?orderId=
+ * 결제 결과별 화면
+ *   · 성공 → 결제 완료
+ *   · 잔액 부족 → 부족분만 충전(토스 결제창)한 뒤 결제
+ *   · 주문서 만료 → 만료 시트
+ *   · 품절 / 쿠폰 사용 불가 → 바뀐 금액을 보여 주고 사용자가 다시 누르게 한다 (자동 재결제 금지)
+ * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
  *
  * 목업: ?state=enough (P5 잔액 충분·쿠폰 미선택) / ?state=none (P1 쿠폰 없음·잔액 부족) / 없으면 O1
  */
@@ -78,7 +74,7 @@ const couponOpen = ref(false)
 const pickedCoupon = ref<number | null>(order.value.appliedCoupon?.userCouponId ?? null)
 const pickedAmount = computed(() => applicableCoupons.find((c) => c.userCouponId === pickedCoupon.value)?.discountAmount ?? 0)
 const applyCoupon = () => {
-  // TODO: order.value = (await api.put(API.orders.coupon(orderId), { userCouponId: pickedCoupon.value })).data
+  // TODO: 쿠폰 적용·해제 → 서버가 다시 계산한 금액으로 그린다 (API 확정 후)
   //       ↑ 서버가 재계산한 amounts·appliedCoupon을 그대로 쓴다. 아래는 목업 계산
   const c = applicableCoupons.find((x) => x.userCouponId === pickedCoupon.value)
   const base = a.value.originalTotal - a.value.productDiscount + a.value.shippingFee
@@ -95,7 +91,7 @@ const { isDone: expired } = useCountdown(() => order.value.expiresAt)
 const expiredOpen = ref(false)
 watch(expired, (v) => v && (expiredOpen.value = true), { immediate: true })
 const reorder = () => {
-  // TODO: POST /api/orders (새 Idempotency-Key) → 새 orderId로 replace
+  // TODO: 주문서를 새로 만들고 새 orderId로 replace (API 확정 후)
   expiredOpen.value = false
 }
 
@@ -105,18 +101,14 @@ const pay = async () => {
   paying.value = true
   try {
     if (payMethod.value === 'TOSS') {
-      // TODO: const { tossOrderId, amount } = (await api.post(API.orders.tossPrepare(orderId), null, { headers: { 'Idempotency-Key': crypto.randomUUID() } })).data
-      //       tossPayments.requestPayment({ orderId: tossOrderId, amount, successUrl: '/payments/toss/success', failUrl })
-      //       successUrl에서 POST API.orders.tossConfirm → 서버가 재고·쿠폰 처리(PAYING) 후 토스 승인
-      //       재고가 없으면 승인 없이 409 OUT_OF_STOCK → /payments/fail?reason=out-of-stock
+      // TODO: 토스 바로 결제 — 결제 준비 → 토스 결제창 → 돌아와서 승인 요청 (API 확정 후)
+      //       재고를 승인보다 먼저 확인하므로, 품절이면 결제 없이 /payments/fail로 간다
       router.push({ path: '/payments/success', query: { orderId, method: 'toss' } })
     } else if (shortfall.value > 0) {
-      // TODO: const { tossOrderId } = (await api.post(API.charges.create, { amount: shortfall, purpose: 'ORDER', orderId })).data
-      //       tossPayments.requestPayment({ orderId: tossOrderId, amount: shortfall, successUrl, failUrl })
-      //       → 토스 결제창(P2) → successUrl(/charges/success)로 돌아옴
+      // TODO: 부족분 충전 — 토스 결제창(P2) → /charges/success로 돌아옴 (API 확정 후)
       router.push({ path: '/charges/success', query: { paymentKey: 'tgen_mock', orderId: 'CHG-mock', amount: shortfall.value } })
     } else {
-      // TODO: await api.post(API.orders.pay(orderId), null, { headers: { 'Idempotency-Key': crypto.randomUUID() } })
+      // TODO: 잔액으로 결제 (API 확정 후)
       router.push({ path: '/payments/success', query: { orderId, charged: 0 } })
     }
   } finally {

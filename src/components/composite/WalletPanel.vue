@@ -17,7 +17,7 @@ import NoticeBanner from './NoticeBanner.vue'
 
 const props = withDefaults(
   defineProps<{
-    /** 현재 잔액 (GET /api/wallet) */
+    /** 현재 잔액 */
     balance: number
     /** 결제할 금액 (주문 amounts.totalAmount) */
     amount: number

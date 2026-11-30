@@ -4,7 +4,7 @@
  *
  * 두 가지 경로로 들어온다.
  * - 토스 결제창에서 실패 → /charges/fail?code=...&message=... (토스가 붙여 줌)
- * - POST /api/charges/confirm → 400 TOSS_CONFIRM_FAILED, data.tossCode
+ * - 서버에 승인을 넘겼는데 거절됨 → 이 화면으로
  * 어느 쪽이든 충전 기록은 FAILED, 잔액 변동 없음. 주문은 결제 대기(PENDING_PAYMENT) 그대로라 주문서로 돌아갈 수 있다.
  * 토스 에러 코드 → 사용자 문구 매핑은 TOSS_MESSAGE에서만 관리한다.
  */

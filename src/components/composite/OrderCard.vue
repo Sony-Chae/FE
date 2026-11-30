@@ -12,7 +12,7 @@ import BaseBadge from '@/components/base/BaseBadge.vue'
 import ProductThumb from './ProductThumb.vue'
 
 const props = defineProps<{
-  /** GET /api/orders 목록의 한 행 */
+  /** 주문 목록의 한 행 */
   order: OrderSummary
   /** 눌렀을 때 이동 (보통 /orders/{orderId}) */
   to: RouteLocationRaw

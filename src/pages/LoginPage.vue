@@ -1,10 +1,8 @@
 <script setup lang="ts">
 /**
- * 01 로그인 (회원 API)
- * API
- * - GET /oauth2/authorization/kakao — 소셜 로그인 시작 (브라우저 이동)
- * - GET /login/oauth2/code/kakao — 콜백, 자체 토큰 발급
- * - POST /auth/refresh — 액세스 토큰 재발급
+ * 01 로그인
+ * 카카오 버튼 → 소셜 로그인(브라우저 이동) → 콜백에서 토큰을 받고 홈으로.
+ * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
  */
 import PageLayout from '@/components/layout/PageLayout.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -12,7 +10,7 @@ import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 
 const loginWithKakao = () => {
-  // TODO: window.location.href = `${import.meta.env.VITE_API_BASE}/oauth2/authorization/kakao`
+  // TODO: 소셜 로그인 시작 주소로 이동 (API 확정 후)
 }
 </script>
 

@@ -3,7 +3,7 @@ import CouponOffer from './CouponOffer.vue'
 
 /**
  * 상품 상세의 "쿠폰 받기" 띠 (연두 배경 + 펀칭 구멍).
- * 버튼을 누르면 `claim`을 보낸다 → 화면에서 POST /time-sales/{id}/coupon-requests 호출 후
+ * 버튼을 누르면 `claim`을 보낸다 → 화면에서 쿠폰 요청을 보낸 뒤
  * 결과를 BottomSheet + CouponResultCard로 보여 준다.
  */
 const meta = {

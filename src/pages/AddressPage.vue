@@ -1,10 +1,8 @@
 <script setup lang="ts">
 /**
- * 11 배송지 선택 (회원 API) — 주문서의 "변경"에서 들어온다.
- * API
- * - GET /users/me/addresses (회원)
- * - 이 주소로 받을게요 → PUT /api/orders/{orderId}/address {addressId} (주문)
- *   서버가 배송비를 다시 계산해서 돌려주고, 주문서로 돌아간다.
+ * 11 배송지 선택 — 주문서의 "변경"에서 들어온다.
+ * 주소를 고르면 주문서로 돌아간다 (배송비는 서버가 다시 계산).
+ * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
  */
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -23,7 +21,7 @@ const back = `/orders/${orderId}/checkout`
 const selected = ref(addresses.find((a) => a.isDefault)?.id)
 
 const confirm = async () => {
-  // TODO: await api.put(API.orders.address(orderId), { addressId: selected.value })
+  // TODO: 고른 배송지를 주문에 반영 (API 확정 후)
   router.push(back)
 }
 </script>

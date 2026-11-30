@@ -1,9 +1,8 @@
 <script setup lang="ts">
 /**
  * P6 잔액 · 거래 내역 (하단 탭 "잔액")
- * API
- * - GET /api/wallet — 사용 가능한 잔액
- * - GET /api/wallet/ledger?cursor=&size=20 — 원장 (type: CHARGE / PAYMENT / REFUND / CHARGE_CANCEL)
+ * 사용 가능한 잔액 + 거래 원장(충전 / 결제 / 환불 / 충전 취소), 커서 페이징.
+ * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
  * 원장은 추가만 하는 테이블(wallet_ledger)이라, 행의 balanceAfter를 위아래로 이어 보면 잔액이 맞는지 확인할 수 있다.
  */
 import { computed, ref } from 'vue'

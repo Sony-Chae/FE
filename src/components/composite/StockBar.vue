@@ -2,7 +2,7 @@
 /**
  * 남은 재고 진행 바. "37개 남았어요 · 300개 중 263개 판매".
  * remaining이 0이면 자동으로 매진 모양(회색 꽉 찬 바)으로 바뀐다.
- * SSE(/time-sales/{id}/live)로 remaining만 갱신하면 된다.
+ * SSE로 remaining만 갱신하면 된다.
  */
 import { computed } from 'vue'
 

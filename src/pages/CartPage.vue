@@ -1,11 +1,7 @@
 <script setup lang="ts">
 /**
  * C1 장바구니 / C2 비어 있음
- * API
- * - GET /api/cart — 담은 상품 + soldOut + 합계. 가격은 조회 때마다 상품 쪽 최신 값 (주문은 스냅샷)
- * - PATCH /api/cart/items/{cartItemId} {quantity} — 최종 수량을 보냄 (연타해도 마지막 값으로 수렴)
- * - DELETE /api/cart/items {cartItemIds} — ×, 선택 삭제
- * - 주문하기 → POST /api/orders {items, cartItemIds} (Idempotency-Key) → 주문서
+ * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
  * 규칙
  * - 담을 때·주문서 만들 때 재고는 확인만, 차감은 결제 시점 (ADR-006)
  * - 품절·판매 중지 상품은 따로 묶고 선택 불가, 합계에서 제외
@@ -41,7 +37,7 @@ const allSelected = computed({
 })
 
 /**
- * 합계 — 화면 표시용. 서버 GET /api/cart의 summary는 "전체 기준"이라,
+ * 합계 — 화면 표시용. 서버가 주는 summary는 "전체 기준"이라,
  * 선택을 바꿀 때마다 API를 부르지 않도록 선택한 행의 lineAmount로 다시 더한다.
  * 실제 결제 금액은 주문 생성 응답(서버 계산)이 기준이다.
  */
@@ -50,7 +46,7 @@ const total = computed(() => picked.value.reduce((s, i) => s + i.lineAmount, 0))
 const discount = computed(() => originalTotal.value - total.value)
 
 const setQty = (id: number, q: number) => {
-  // TODO: await api.patch(API.cart.item(id), { quantity: q })
+  // TODO: 수량 변경 — 증감값이 아니라 최종 수량을 보낸다 (API 확정 후)
   const it = items.value.find((i) => i.cartItemId === id)
   if (it) {
     it.quantity = q
@@ -58,15 +54,13 @@ const setQty = (id: number, q: number) => {
   }
 }
 const remove = (ids: number[]) => {
-  // TODO: await api.delete(API.cart.items, { data: { cartItemIds: ids } })
+  // TODO: 선택 삭제 (API 확정 후)
   items.value = items.value.filter((i) => !ids.includes(i.cartItemId))
 }
 const removeSelected = () => remove(picked.value.map((i) => i.cartItemId))
 
 const order = () => {
-  // TODO: const { orderId } = (await api.post(API.orders.root,
-  //   { items: picked.map(i => ({ productId: i.product.id, quantity: i.quantity })), cartItemIds: picked.map(i => i.cartItemId) },
-  //   { headers: { 'Idempotency-Key': crypto.randomUUID() } })).data
+  // TODO: 고른 항목으로 주문 생성 → 응답 orderId의 주문서로 이동 (API 확정 후)
   router.push('/orders/48213/checkout')
 }
 </script>

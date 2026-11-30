@@ -1,14 +1,10 @@
 <script setup lang="ts">
 /**
- * D1 상품 상세 (상품 API 데이터)
+ * D1 상품 상세
  * 동시 조회수(ViewerBadge)는 팀 합의 전이라 이 화면에서 뺐다. 컴포넌트는 Storybook에 남아 있다.
- * API
- * - GET /api/products/{productId} — 상품 정보 (상품)
- * - GET /api/stocks?productIds={id} — 남은 수량. 10개 이하일 때만 숫자 표시
- * - (쿠폰) 이 상품에 받을 수 있는 쿠폰 → POST /api/coupons/{promoId}/claim (경로는 쿠폰 API 명세 따름)
- * - 장바구니 담기 → POST /api/cart/items {productId, quantity} → 응답 cartCount
- * - 바로 구매 → POST /api/orders {items} (Idempotency-Key) → 주문서
- * - 품절이면 버튼 → POST /api/stocks/{productId}/restock-alerts
+ * 남은 수량은 10개 이하일 때만 숫자로 보여 준다.
+ * 버튼: 쿠폰 받기 / 장바구니 담기 / 바로 구매(→ 주문서) / 품절이면 재입고 알림.
+ * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
  */
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -35,20 +31,20 @@ const promo = couponPromos[0]
 const claimStatus = ref<CouponClaimStatus>('available')
 const claim = async () => {
   claimStatus.value = 'claiming'
-  // TODO: await api.post(API.coupons.claim(promo.id)) → 200 claimed / 409 ALREADY_CLAIMED → already / 409 SOLD_OUT → soldOut
+  // TODO: 쿠폰 받기 → 결과에 따라 claimed / already / soldOut (API 확정 후)
   claimStatus.value = 'claimed'
 }
 
 const addToCart = () => {
-  // TODO: cartCount.value = (await api.post(API.cart.items, { productId: product.id, quantity: 1 })).data.cartCount
+  // TODO: 장바구니 담기 → 응답의 담긴 개수로 헤더 배지 갱신 (API 확정 후)
   cartCount.value += 1
 }
 const buyNow = () => {
-  // TODO: const { orderId } = (await api.post(API.orders.root, { items: [{ productId, quantity: 1 }] }, { headers: { 'Idempotency-Key': crypto.randomUUID() } })).data
+  // TODO: 바로 구매 — 주문 생성 → 응답 orderId의 주문서로 이동 (API 확정 후)
   router.push('/orders/48213/checkout')
 }
 const requestRestock = () => {
-  // TODO: await api.post(API.stocks.restockAlerts(product.id))
+  // TODO: 재입고 알림 신청 (API 확정 후)
 }
 </script>
 

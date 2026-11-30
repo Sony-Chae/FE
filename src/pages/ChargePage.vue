@@ -1,11 +1,9 @@
 <script setup lang="ts">
 /**
  * P7 직접 충전 · 금액 선택
- * API
- * - POST /api/charges {amount, purpose: DIRECT} → tossOrderId
- * - 토스 결제창 requestPayment({ orderId: tossOrderId, amount, successUrl, failUrl })
- * - successUrl에서 POST /api/charges/confirm → 잔액 화면(P6)으로
+ * 금액을 고르면 토스 결제창으로 가고, 승인이 끝나면 잔액 화면(P6)으로 돌아온다.
  * 최소 1,000원, 1,000원 단위, 최대 [미정]. 서버가 다시 검증한다.
+ * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
  */
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -25,8 +23,7 @@ const balance = walletEnough.balance
 const valid = computed(() => amount.value >= 1000)
 
 const charge = () => {
-  // TODO: const { tossOrderId } = (await api.post(API.charges.create, { amount, purpose: 'DIRECT' })).data
-  //       tossPayments.requestPayment({ orderId: tossOrderId, amount, successUrl: TOSS_RETURN.successUrl, failUrl: TOSS_RETURN.failUrl })
+  // TODO: 충전 요청 → 토스 결제창 (API 확정 후)
   router.push('/wallet')
 }
 </script>

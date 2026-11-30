@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * 10 쿠폰함 (쿠폰 API)
- * API
- * - GET /coupons/me?status=AVAILABLE|USED|EXPIRED
+ * 10 쿠폰함
+ * 상태 탭: 사용 가능 / 사용함 / 만료.
+ * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
  * 타임세일 쿠폰 안내는 이 레포 범위가 아니다.
  */
 import { computed, ref } from 'vue'

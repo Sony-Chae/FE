@@ -1,10 +1,8 @@
 <script setup lang="ts">
 /**
  * 09 주문 상세 · 취소
- * API
- * - GET /api/orders/{orderId} — 항목 스냅샷·금액·상태·배송 단계
- * - POST /api/orders/{orderId}/cancel {reason} — 잔액 환불(PaymentService.refund) + 재고·쿠폰 복구
- *   이미 취소된 주문에 다시 요청하면 처음 결과를 그대로 돌려준다 (중복 환불 방지)
+ * 취소하면 환불 + 재고·쿠폰 복구. 같은 주문을 다시 취소해도 처음 결과가 그대로 온다 (중복 환불 없음).
+ * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
  * 배송 단계 기본안: 결제 완료 → 배송 준비 → 배송 중 → 도착. 배송 준비 전까지만 취소
  */
 import { computed, ref } from 'vue'
@@ -27,7 +25,7 @@ const cancellable = computed(() => order.value.status === 'PAID' && !order.value
 const confirmOpen = ref(false)
 
 const cancel = () => {
-  // TODO: order.value = (await api.post(API.orders.cancel(order.value.orderId), { reason: '단순 변심' })).data
+  // TODO: 주문 취소 요청 → 응답으로 다시 그린다 (API 확정 후)
   order.value = { ...order.value, status: 'CANCELED' }
   confirmOpen.value = false
 }

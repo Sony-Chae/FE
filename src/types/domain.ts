@@ -47,7 +47,7 @@ export interface ProductDetail extends ProductSummary {
 
 /* ---------------- 재고 ---------------- */
 
-/** GET /api/stocks */
+/** 재고 */
 export interface StockInfo {
   productId: number
   available: number
@@ -56,7 +56,7 @@ export interface StockInfo {
 
 /* ---------------- 피드/순위 ---------------- */
 
-/** GET /api/rankings/best-sellers */
+/** 판매량 순위 */
 export interface RankingItem {
   rank: number
   product: ProductSummary
@@ -68,7 +68,7 @@ export interface RankingItem {
 
 export type CouponStatus = 'AVAILABLE' | 'USED' | 'EXPIRED'
 
-/** 쿠폰함 (GET /coupons/me) */
+/** 쿠폰함 */
 export interface Coupon {
   id: number
   amount: number
@@ -95,7 +95,7 @@ export interface CouponPromo {
   endsAt: string
 }
 
-/** POST /api/coupons/applicable — 이 주문에 쓸 수 있는 쿠폰 */
+/** 이 주문에 쓸 수 있는 쿠폰 */
 export interface ApplicableCoupon {
   userCouponId: number
   name: string
@@ -124,7 +124,7 @@ export interface Address {
 
 /* ---------------- 장바구니 ---------------- */
 
-/** GET /api/cart items[] — 가격은 조회 때마다 상품 쪽 최신 값 */
+/** 장바구니 항목 — 가격은 조회 때마다 상품 쪽 최신 값 */
 export interface CartItem {
   cartItemId: number
   product: ProductSummary
@@ -174,7 +174,7 @@ export interface AppliedCoupon {
   discountAmount: number
 }
 
-/** GET /api/orders/{orderId} */
+/** 주문 상세 */
 export interface OrderDetail {
   orderId: number
   status: OrderStatus
@@ -192,7 +192,7 @@ export interface OrderDetail {
   chargedAmount?: number
 }
 
-/** GET /api/orders 목록 한 행 */
+/** 주문 목록 한 행 */
 export interface OrderSummary {
   orderId: number
   status: OrderStatus
@@ -213,14 +213,14 @@ export interface OrderStep {
 
 /* ---------------- 결제·잔액 ---------------- */
 
-/** GET /api/wallet */
+/** 잔액 */
 export interface Wallet {
   balance: number
 }
 
 export type LedgerType = 'CHARGE' | 'PAYMENT' | 'REFUND' | 'CHARGE_CANCEL'
 
-/** GET /api/wallet/ledger */
+/** 잔액 원장 */
 export interface LedgerEntry {
   id: number
   type: LedgerType
@@ -231,10 +231,10 @@ export interface LedgerEntry {
   createdAt: string
 }
 
-/** POST /api/charges/confirm data.payment.failReason */
+/** 충전 승인 실패 사유 */
 export type PayFailReason = 'ORDER_NOT_PAYABLE' | 'OUT_OF_STOCK' | 'COUPON_NOT_APPLICABLE' | 'INSUFFICIENT_BALANCE'
 
-/** POST /api/charges/confirm 응답 */
+/** 충전 승인 응답 */
 export interface ChargeConfirmResult {
   chargeId: number
   status: 'APPROVED' | 'FAILED' | 'UNKNOWN'

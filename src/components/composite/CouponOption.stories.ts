@@ -9,7 +9,7 @@ import { applicableCoupons, unavailableCoupons } from '@/mocks/data'
  * - 사용 불가(disabledReason): 회색 + 빨간 사유, 선택 불가 (사유는 서버가 계산한 문구 그대로)
  * - "쿠폰 사용 안 함": couponId=null, 금액 없이 label만
  *
- * 선택 후 "이 쿠폰 적용하기"에서 PUT /api/orders/{orderId}/coupon {userCouponId | null}을 부르고,
+ * 선택 후 "이 쿠폰 적용하기"에서 주문에 쿠폰을 반영하고,
  * 응답의 amounts로 주문서를 다시 그린다 (프론트는 할인 계산을 하지 않는다).
  */
 const meta = {

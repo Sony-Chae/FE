@@ -3,15 +3,12 @@
  * P4 결제 완료 (잔액 결제) · P4-T 결제 완료 (토스 바로 결제)
  * 페이지는 하나, 결제 수단에 따라 "결제 정보" 칸과 왼쪽 버튼만 바뀐다.
  * - 잔액: 충전(있을 때만) / 잔액에서 결제 / 남은 잔액, 버튼 "잔액 내역"
- * - 토스: 결제 수단 / 승인 시각 / 잔액 변동 없음, 버튼 "영수증 보기"(토스 응답의 receipt.url)
+ * - 토스: 결제 수단 / 승인 시각 / 잔액 변동 없음, 버튼 "영수증 보기"(토스 영수증 링크)
  *
  * 주문 상품은 주문 상세와 같은 OrderItemRow로 보여 주고, 상세(배송 상태·취소)는 "주문 상세"로 보낸다.
  * 완료 화면은 결제 순간의 기록이고, 주문 상세는 계속 바뀌는 상태라서 둘을 합치지 않는다.
  *
- * API
- * - 잔액: POST /api/orders/{orderId}/pay 200 또는 POST /api/charges/confirm (충전 후 결제)
- * - 토스: POST /api/payments/toss/confirm 200
- * - 서버 이벤트: PAYMENT_COMPLETED (Outbox → Kafka) → 장바구니 비우기, 순위 집계
+ * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
  * 쿼리: ?orderId=&method=wallet|toss&charged= (충전이 없었으면 0)
  */
 import { computed } from 'vue'
@@ -31,7 +28,7 @@ const orderId = Number(route.query.orderId ?? order.orderId)
 const isToss = computed(() => route.query.method === 'toss')
 const charged = computed(() => (isToss.value ? 0 : Number(route.query.charged ?? order.chargedAmount ?? 0)))
 const paid = order.amounts.totalAmount
-// TODO: 토스 confirm 응답의 receipt.url
+// TODO: 영수증 링크는 토스 승인 응답에서 받아 온다 (API 확정 후)
 const receiptUrl = 'https://dashboard.tosspayments.com/receipt'
 </script>
 

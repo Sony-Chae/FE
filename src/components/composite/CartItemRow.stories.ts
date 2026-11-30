@@ -8,7 +8,7 @@ import { cartItems } from '@/mocks/data'
  * 품절·판매 중지(item.soldOut)면 체크·수량을 막고 회색으로, "품절 · 주문에서 빠져요"를 보여 준다.
  *
  * 가격은 장바구니 조회 때마다 상품 쪽 최신 값이다 (주문은 생성 시점 스냅샷).
- * 수량을 바꾸면 update:quantity로 "최종 수량"을 보낸다 → 화면이 PATCH /api/cart/items/{id} {quantity}.
+ * 수량을 바꾸면 update:quantity로 "최종 수량"을 보낸다 → 화면이 그 값으로 수량 변경을 요청한다.
  */
 const meta = {
   title: 'Composite/CartItemRow',

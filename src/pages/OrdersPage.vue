@@ -1,9 +1,8 @@
 <script setup lang="ts">
 /**
  * 08 주문 내역 (하단 탭 "주문내역")
- * API
- * - GET /api/orders?status=&cursor=&size=20 — 커서 페이징 (무한 스크롤). 서버가 토큰의 userId로 조회
- *   EXPIRED는 기본 제외. 필터: 전체 / 결제 완료(PAID) / 취소(CANCELED)
+ * 커서 페이징(무한 스크롤). 만료 주문은 기본 제외. 필터: 전체 / 결제 완료 / 취소.
+ * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
  */
 import { computed, ref } from 'vue'
 import PageLayout from '@/components/layout/PageLayout.vue'

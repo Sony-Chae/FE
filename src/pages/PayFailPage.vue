@@ -2,10 +2,10 @@
 /**
  * P11 결제 실패 · 결제 직전 품절
  * 잔액 결제와 토스 바로 결제 공통. 결제 시점 재고 조건부 차감이 0건이면 들어온다.
- * - 잔액: POST /api/orders/{orderId}/pay → 409 OUT_OF_STOCK (트랜잭션 롤백, 잔액·쿠폰 그대로)
- * - 토스: POST /api/payments/toss/confirm → 409 OUT_OF_STOCK. 재고를 승인보다 먼저 확인하므로
- *   토스 승인을 요청하지 않는다 → 카드 결제가 일어나지 않는다
- * 응답 data.soldOutItems로 품절 상품을 보여 주고, 나머지로 다시 주문하게 한다 (자동 재결제 없음).
+ * - 잔액 결제: 롤백되어 잔액·쿠폰이 그대로 남는다
+ * - 토스 바로 결제: 재고를 승인보다 먼저 확인하므로 카드 결제가 일어나지 않는다
+ * 품절 상품을 보여 주고, 나머지로 다시 주문하게 한다 (자동 재결제 없음).
+ * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
  * 쿼리: ?orderId=&method=wallet|toss
  */
 import { computed } from 'vue'
@@ -23,11 +23,11 @@ import { checkoutOrder } from '@/mocks/data'
 const route = useRoute()
 const orderId = Number(route.query.orderId ?? checkoutOrder.orderId)
 const isToss = computed(() => route.query.method === 'toss')
-// TODO: 409 응답의 data.soldOutItems
+// TODO: 품절 상품은 결제 실패 응답에서 받아 온다 (API 확정 후)
 const soldOut = checkoutOrder.items[0]!
 
 const reorder = () => {
-  // TODO: 품절 상품을 뺀 items로 POST /api/orders (새 Idempotency-Key) → 새 주문서로 replace
+  // TODO: 품절 상품을 뺀 항목으로 주문을 다시 만들고 새 주문서로 replace (API 확정 후)
 }
 </script>
 
