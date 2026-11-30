@@ -1,0 +1,71 @@
+<script setup lang="ts">
+/**
+ * 홈의 4열 카테고리 아이콘 그리드. 각 항목은 톤 배경 원 + 약칭 + 이름.
+ */
+import type { Category } from '@/types/domain'
+
+defineProps<{ items: Category[] }>()
+
+defineEmits<{
+  /** 카테고리 선택 */
+  select: [key: string]
+}>()
+</script>
+
+<template>
+  <nav aria-label="카테고리" class="category-grid">
+    <button
+      v-for="c in items"
+      :key="c.key"
+      type="button"
+      class="category-grid__item"
+      @click="$emit('select', c.key)"
+    >
+      <span class="category-grid__icon" :class="`category-grid__icon--${c.tone}`" aria-hidden="true">{{ c.short }}</span>
+      {{ c.name }}
+    </button>
+  </nav>
+</template>
+
+<style scoped>
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3) 6px;
+  padding: var(--space-3) var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}
+
+.category-grid__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.category-grid__icon {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-black);
+  color: var(--color-text-secondary);
+}
+
+.category-grid__icon--red { background: var(--tint-red); }
+.category-grid__icon--green { background: var(--tint-green); }
+.category-grid__icon--blue { background: var(--tint-blue); }
+.category-grid__icon--yellow { background: var(--tint-yellow); }
+.category-grid__icon--orange { background: var(--tint-orange); }
+.category-grid__icon--purple { background: var(--tint-purple); }
+.category-grid__icon--neutral { background: var(--tint-neutral); }
+</style>

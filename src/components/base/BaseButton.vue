@@ -1,0 +1,179 @@
+<script setup lang="ts">
+/**
+ * 모든 버튼의 기본형. `to`를 주면 RouterLink(<a>)로, `href`를 주면 새 탭으로 여는 외부 링크(<a>)로,
+ * 둘 다 없으면 <button>으로 렌더링한다.
+ * 앱 안 이동이면 to, 외부 페이지(토스 영수증 등)면 href, 동작(API 호출 등)이면 @click을 쓴다.
+ *
+ * variant 선택 기준:
+ * - primary: 일반 주요 행동 (결제하기, 이 주소로 받을게요)
+ * - sale: 타임세일 구매 행동 (지금 구매, 다시 구매하기)
+ * - outline: 보조 행동 (쇼핑 계속하기, 알림 받기)
+ * - outline-danger: 되돌리기 어려운 행동 (주문 취소)
+ * - ghost: 텍스트 링크형 (홈으로, 둘러보기)
+ * - info: 일반(비 타임세일) 쿠폰처럼 파란 계열 행동
+ * - kakao: 카카오 로그인 전용
+ */
+import { computed } from 'vue'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
+
+const props = withDefaults(
+  defineProps<{
+    /** 시각적 위계 */
+    variant?: 'primary' | 'sale' | 'info' | 'outline' | 'outline-brand' | 'outline-danger' | 'ghost' | 'kakao'
+    /** sm=40px(카드 안), md=48px, lg=52px(페이지 CTA) */
+    size?: 'sm' | 'md' | 'lg'
+    /** 부모 너비를 꽉 채움 */
+    block?: boolean
+    /** 비활성. 오픈 전·매진 등 */
+    disabled?: boolean
+    /** 이동할 라우트. 주면 링크로 렌더링 */
+    to?: RouteLocationRaw
+    /** 외부 주소. 주면 새 탭으로 여는 링크로 렌더링 (예: 토스 영수증) */
+    href?: string
+    /** <button>일 때 type */
+    type?: 'button' | 'submit'
+  }>(),
+  { variant: 'primary', size: 'lg', block: false, disabled: false, type: 'button' },
+)
+
+defineEmits<{
+  /** 버튼을 눌렀을 때 (to가 없을 때만 의미 있음) */
+  click: [event: MouseEvent]
+}>()
+
+defineSlots<{
+  /** 버튼 라벨 */
+  default(): unknown
+  /** 라벨 앞 아이콘 */
+  icon?(): unknown
+}>()
+
+const classes = computed(() => [
+  'base-button',
+  `base-button--${props.variant}`,
+  `base-button--${props.size}`,
+  { 'base-button--block': props.block, 'base-button--disabled': props.disabled },
+])
+</script>
+
+<template>
+  <RouterLink v-if="to && !disabled" :to="to" :class="classes">
+    <slot name="icon" />
+    <slot />
+  </RouterLink>
+  <a v-else-if="href && !disabled" :href="href" target="_blank" rel="noopener noreferrer" :class="classes">
+    <slot name="icon" />
+    <slot />
+  </a>
+  <button v-else :type="type" :class="classes" :disabled="disabled" @click="$emit('click', $event)">
+    <slot name="icon" />
+    <slot />
+  </button>
+</template>
+
+<style scoped>
+.base-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  font-weight: var(--weight-heavy);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast);
+}
+
+/* 터치 기기에는 hover가 없으므로 눌림은 :active로 표현 */
+.base-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.base-button--sm {
+  height: var(--size-btn-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.base-button--md {
+  height: var(--size-btn-md);
+  font-size: var(--text-md);
+}
+
+.base-button--lg {
+  height: var(--size-btn-lg);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-black);
+}
+
+.base-button--block {
+  display: flex;
+  width: 100%;
+}
+
+.base-button--primary {
+  background: var(--color-brand);
+  color: var(--color-text-on-brand);
+}
+
+.base-button--primary:active {
+  background: var(--color-brand-pressed);
+}
+
+.base-button--sale {
+  background: var(--color-sale);
+  color: var(--color-text-on-brand);
+}
+
+.base-button--sale:active {
+  background: var(--color-sale-pressed);
+}
+
+.base-button--info {
+  background: var(--color-info);
+  color: var(--color-text-on-brand);
+}
+
+.base-button--outline {
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-dashed);
+}
+
+.base-button--outline-brand {
+  background: var(--color-bg-surface);
+  color: var(--color-text-brand);
+  border: 2px solid var(--color-brand);
+}
+
+.base-button--outline-danger {
+  background: var(--color-bg-surface);
+  color: var(--color-text-danger);
+  border: 2px solid var(--color-sale);
+}
+
+.base-button--ghost {
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-weight: var(--weight-bold);
+}
+
+.base-button--kakao {
+  background: var(--color-kakao);
+  color: var(--color-kakao-label);
+}
+
+.base-button--disabled,
+.base-button:disabled {
+  background: var(--color-bg-disabled);
+  color: var(--color-text-muted);
+  border-color: transparent;
+  cursor: not-allowed;
+}
+</style>

@@ -1,0 +1,62 @@
+<script setup lang="ts">
+/**
+ * 밑줄형 탭. v-model로 선택된 key를 주고받는다. (쿠폰함: 사용 가능 / 사용 완료 / 만료)
+ */
+export interface TabItem {
+  key: string
+  label: string
+  /** 라벨 뒤에 붙는 개수 */
+  count?: number
+}
+
+defineProps<{
+  /** 탭 목록 */
+  tabs: TabItem[]
+  /** 스크린리더용 탭 그룹 이름 */
+  label: string
+}>()
+
+/** 선택된 탭 key */
+const model = defineModel<string>({ required: true })
+</script>
+
+<template>
+  <div role="tablist" :aria-label="label" class="base-tabs">
+    <button
+      v-for="tab in tabs"
+      :key="tab.key"
+      type="button"
+      role="tab"
+      class="base-tabs__tab"
+      :class="{ 'base-tabs__tab--active': model === tab.key }"
+      :aria-selected="model === tab.key"
+      @click="model = tab.key"
+    >
+      {{ tab.count === undefined ? tab.label : `${tab.label} ${tab.count}` }}
+    </button>
+  </div>
+</template>
+
+<style scoped>
+.base-tabs {
+  display: flex;
+}
+
+.base-tabs__tab {
+  flex: 1 1 0;
+  height: var(--size-touch);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  box-shadow: inset 0 -3px 0 transparent;
+  cursor: pointer;
+}
+
+.base-tabs__tab--active {
+  color: var(--color-text-primary);
+  font-weight: var(--weight-black);
+  box-shadow: inset 0 -3px 0 var(--color-text-primary);
+}
+</style>

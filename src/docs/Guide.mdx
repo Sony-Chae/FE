@@ -1,0 +1,75 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Guide/사용 규칙" />
+
+# 마트앱 디자인 시스템
+
+캔버스 **디자인 v2**(시작·홈·상품 / 장바구니·주문서 / 결제·충전 / 주문 내역·쿠폰함)에서 뽑은 토큰과 컴포넌트입니다. **새 화면은 이 컴포넌트들을 조립해서 만듭니다.**
+
+## 계층
+
+| 계층 | 위치 | 역할 | 예 |
+|---|---|---|---|
+| Base | `src/components/base` | 토큰만 쓰는 최소 단위, 도메인을 모름 | BaseButton, BaseBadge, BaseCarousel, QuantityStepper |
+| Composite | `src/components/composite` | Base 조합 + 도메인 표현 | PriceTag, CouponBanner, WalletPanel, CartItemRow |
+| Layout | `src/components/layout` | 페이지 틀 | PageLayout, AppHeader, BottomTabBar, BottomCTA |
+| Page | `src/pages` | 위 셋 조립 + 데이터 연결 | HomePage, CheckoutPage |
+
+## 화면 요소 → 컴포넌트 고르기
+
+| 화면에서 보이는 것 | 쓸 컴포넌트 |
+|---|---|
+| 가격, 할인율, 취소선 정가 | `PriceTag` (`layout="stacked"`이면 행 오른쪽 세로 배치) |
+| 좌우로 넘기는 배너 + 점 | `BaseCarousel` 안에 `CouponBanner` |
+| 쿠폰 홍보 티켓 (노랑·주황, 남은 시간) | `CouponBanner` |
+| TOP 5 많이 팔린 상품 | `RankingList` |
+| 상품 상세의 쿠폰 받기 (받기 / 받았어요 / 소진) | `CouponReceiveCard` |
+| "현재 N명이 보고 있어요" | `ViewerBadge` (보류 · 팀 합의 전) |
+| 수량 − 1 + | `QuantityStepper` |
+| 장바구니 행 (체크·수량·삭제) | `CartItemRow` |
+| 주문 상품 행 (수량만, 할인 시 정가 취소선) | `OrderItemRow` |
+| 주문서 쿠폰 줄 (적용됨/사용 가능/없음) | `CouponField` |
+| 쿠폰 선택 시트의 한 줄 | `CouponOption` (`BottomSheet` 안) |
+| 결제 수단 고르기 (잔액 / 토스 바로) | `PaymentMethodOption` 안에 `WalletPanel embedded` |
+| 잔액 / 결제 후 잔액 / 부족분 | `WalletPanel` |
+| 외부 페이지로 여는 버튼 (토스 영수증) | `BaseButton` + `href` |
+| 충전 금액 고르기 | `ChargeAmountPicker` |
+| 거래 내역 한 줄 | `LedgerRow` |
+| 처리 단계 (승인 → 충전 → 결제) | `ProcessSteps` |
+| 주문 진행 단계 (결제 완료 → 배송) | `OrderStepper` |
+| 주문 내역 카드 | `OrderCard` |
+| 상품 행 / 상품 카드 | `ProductCard` layout |
+| 흰 둥근 블록 | `SectionCard` |
+| 라벨 ···· 값 (빨강·초록 강조) | `SummaryRow` + `valueTone` |
+| 노랑/연두 한 줄 안내 | `NoticeBanner` |
+| 아래에서 올라오는 창 | `BottomSheet` |
+| 결과 화면 아이콘+제목+설명 | `StatusHero` |
+| 하단 고정 버튼 | `BottomCTA` + `BaseButton` |
+| 상단 (홈 / 뒤로 / 제목, 장바구니 버튼) | `AppHeader` variant + `showCart` |
+| 하단 4개 탭 (홈·쿠폰·주문·잔액) | `BottomTabBar` (탭 루트 화면만) |
+
+## TimeSale 그룹
+
+Storybook `TimeSale/` 아래 컴포넌트(SaleBanner, StockBar, LiveFeed, CouponOffer, CouponResultCard, RankCard)는 타임세일 화면용입니다. 이 앱의 일반 화면에서는 쓰지 않습니다.
+
+## 버튼 variant 기준
+
+- `primary` 초록: 일반 주요 행동 (결제하기, 장바구니 담기, 이 주소로 받을게요)
+- `outline` / `outline-brand`: 보조 행동
+- `outline-danger`: 되돌리기 어려운 행동 (주문 취소)
+- `ghost`: 텍스트 링크형 (홈으로)
+- `kakao`: 카카오 로그인 전용
+- `sale` 빨강: 타임세일 전용 — 일반 화면에서 쓰지 않음
+
+## 색 규칙
+
+- 브랜드(초록) = 일반 행동, 홍보(`--color-promo*` 노랑·주황) = 쿠폰 배너, 빨강 = 할인 금액·위험.
+- 색은 반드시 `var(--color-*)` semantic 토큰. hex·색 이름은 stylelint가 막습니다.
+- 간격 `--space-1`(4px) ~ `--space-8`(32px), 4px 그리드. 둥글기 `--radius-xs/sm/md/lg/xl`.
+- 가격·타이머 숫자에는 `.tabular` (자릿수 폭 고정).
+- 토큰 원본: `src/styles/tokens.css`
+
+## 시간·금액
+
+- 남은 시간은 `useCountdown(endsAt, { serverTime })`으로만 계산합니다 (CouponBanner, 주문서 만료).
+- 금액은 서버 응답을 그대로 보여 줍니다. 컴포넌트는 계산하지 않고 표시만 합니다.

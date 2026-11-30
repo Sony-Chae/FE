@@ -1,0 +1,206 @@
+<script setup lang="ts">
+/**
+ * 상단 헤더.
+ * - back: 뒤로가기 + 제목 (주문서, 주문 상세, 배송지 등 하위 화면). showCart면 오른쪽에 장바구니 버튼 (상품 상세)
+ * - title: 큰 제목만 (쿠폰함, 주문 내역 등 탭 루트 화면). 아래 slot에 탭/필터를 넣는다.
+ * - home: 로고 + (선택) 동네 + 장바구니 (홈 전용). 아래 slot에 검색창을 넣는다.
+ *   장바구니 버튼은 cart-click을 보낸다 → 화면에서 /cart로 이동.
+ */
+import { useRouter, type RouteLocationRaw } from 'vue-router'
+import BaseIcon from '@/components/base/BaseIcon.vue'
+
+const props = withDefaults(
+  defineProps<{
+    variant?: 'back' | 'title' | 'home'
+    /** 제목 (home에서는 무시) */
+    title?: string
+    /** 뒤로가기 목적지. 없으면 history.back() */
+    backTo?: RouteLocationRaw
+    /** home: 현재 동네 이름. 비우면 동네 버튼을 숨김 */
+    region?: string
+    /** home·back(showCart): 장바구니 담긴 개수 */
+    cartCount?: number
+    /** back: 오른쪽에 장바구니 버튼 표시 */
+    showCart?: boolean
+  }>(),
+  { variant: 'back', title: '', region: '', cartCount: 0, showCart: false },
+)
+
+defineEmits<{
+  /** home: 동네 버튼 눌림 */
+  'region-click': []
+  /** home·back(showCart): 장바구니 버튼 눌림 */
+  'cart-click': []
+}>()
+
+defineSlots<{
+  /** 헤더 아래쪽 (탭, 필터 칩, 검색창) */
+  default?(): unknown
+  /** back: 오른쪽 액션 */
+  actions?(): unknown
+}>()
+
+const router = useRouter()
+const goBack = () => (props.backTo ? router.push(props.backTo) : router.back())
+</script>
+
+<template>
+  <header class="app-header" :class="`app-header--${variant}`">
+    <div v-if="variant === 'back'" class="app-header__bar">
+      <button type="button" class="app-header__icon-btn" aria-label="뒤로" @click="goBack">
+        <BaseIcon name="back" :stroke-width="2.2" />
+      </button>
+      <h1 class="app-header__title">{{ title }}</h1>
+      <div class="app-header__actions">
+        <slot name="actions" />
+        <button
+          v-if="showCart"
+          type="button"
+          class="app-header__cart app-header__cart--plain"
+          :aria-label="`장바구니, ${cartCount}개 담김`"
+          @click="$emit('cart-click')"
+        >
+          <BaseIcon name="cart" />
+          <span v-if="cartCount > 0" class="app-header__cart-count" aria-hidden="true">{{ cartCount }}</span>
+        </button>
+      </div>
+    </div>
+
+    <h1 v-else-if="variant === 'title'" class="app-header__page-title">{{ title }}</h1>
+
+    <div v-else class="app-header__home">
+      <div class="app-header__brand">
+        <span class="app-header__logo">[마트앱]</span>
+        <button v-if="region" type="button" class="app-header__region" @click="$emit('region-click')">{{ region }} ▾</button>
+      </div>
+      <button
+        type="button"
+        class="app-header__cart"
+        :aria-label="`장바구니, ${cartCount}개 담김`"
+        @click="$emit('cart-click')"
+      >
+        <BaseIcon name="cart" />
+        <span v-if="cartCount > 0" class="app-header__cart-count" aria-hidden="true">{{ cartCount }}</span>
+      </button>
+    </div>
+
+    <div v-if="$slots.default" class="app-header__below"><slot /></div>
+  </header>
+</template>
+
+<style scoped>
+.app-header {
+  background: var(--color-bg-surface);
+}
+
+.app-header--back {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.app-header--title {
+  padding: 18px 18px 0;
+}
+
+.app-header--home {
+  padding: 14px 18px var(--space-3);
+}
+
+.app-header__bar {
+  height: var(--size-header);
+  padding: 0 var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.app-header__icon-btn {
+  width: var(--size-touch);
+  height: var(--size-touch);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.app-header__title {
+  flex: 1 1 auto;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-heavy);
+}
+
+.app-header__page-title {
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-black);
+}
+
+.app-header__home {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.app-header__brand {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.app-header__logo {
+  font-family: var(--font-display);
+  font-size: 24px;
+  color: var(--color-text-brand);
+}
+
+.app-header__region {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.app-header__cart {
+  position: relative;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-app);
+  cursor: pointer;
+}
+
+.app-header__cart--plain {
+  background: transparent;
+}
+
+.app-header__cart-count {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--color-sale);
+  color: var(--color-text-on-brand);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-heavy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-header__below {
+  margin-top: 10px;
+}
+
+.app-header--back .app-header__below {
+  margin: 0;
+}
+</style>

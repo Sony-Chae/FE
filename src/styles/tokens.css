@@ -1,0 +1,185 @@
+/* ==========================================================
+   마트 타임세일 — Design Tokens
+   출처: 와이어프레임 v2 (15개 화면)에서 추출
+   구조: Primitive(원시 값) → Semantic(쓰임새)
+   규칙: 컴포넌트는 Semantic 토큰만 참조한다. (stylelint가 hex 사용을 막음)
+   ========================================================== */
+
+:root {
+  /* ---------- Primitive: Color ---------- */
+  --green-50: #E2F3EA;
+  --green-200: #9FD0B6;
+  --green-500: #0E8A56;
+  --green-600: #0B7A4B;
+  --green-700: #0B5C38;
+  --green-800: #075C38;
+
+  --red-50: #FDE7E2;
+  --red-100: #F1DDD8;
+  --red-500: #D7351C;
+  --red-600: #B32A14;
+  --red-700: #A82610;
+
+  --yellow-50: #FFF7D6;
+  --yellow-200: #F2D46B;
+  --yellow-400: #FFD43B;
+  --yellow-700: #B38F00;
+  --yellow-900: #5E4710;
+
+  --orange-500: #FF7A1A;
+
+  --live-green: #3DDC84;
+
+  --blue-50: #E8EEF8;
+  --blue-600: #2F6FD1;
+  --blue-800: #2F4F86;
+
+  --kakao-yellow: #FEE500;
+  --kakao-label: #191600;
+
+  --neutral-0: #FFFFFF;
+  --neutral-50: #F6F4EE;
+  --neutral-100: #ECE9E1;
+  --neutral-150: #E3DFD5;
+  --neutral-200: #D6D2C8;
+  --neutral-300: #B9C2BC;
+  --neutral-350: #AEB8B1;
+  --neutral-400: #C9D3CC;
+  --neutral-600: #57605A;
+  --neutral-700: #3D453F;
+  --neutral-900: #141A16;
+
+  /* 상품·카테고리 썸네일 배경 (데이터 색) */
+  --tint-red: #FDE1DC;
+  --tint-green: #E4F3D6;
+  --tint-blue: #DCEFFA;
+  --tint-yellow: #FFF4D6;
+  --tint-orange: #FFE8D9;
+  --tint-purple: #E9E1F3;
+  --tint-neutral: #F1EFE4;
+
+  /* ---------- Semantic: Background ---------- */
+  --color-bg-app: var(--neutral-50);
+  --color-bg-surface: var(--neutral-0);
+  --color-bg-inverse: var(--neutral-900);
+  --color-bg-brand: var(--green-600);
+  --color-bg-brand-soft: var(--green-50);
+  --color-bg-sale-soft: var(--red-50);
+  --color-bg-warning: var(--yellow-50);
+  --color-bg-disabled: var(--neutral-100);
+  --color-bg-info-soft: var(--blue-50);
+  --color-bg-overlay: rgb(20 26 22 / 55%);
+
+  /* ---------- Semantic: Text ---------- */
+  --color-text-primary: var(--neutral-900);
+  --color-text-secondary: var(--neutral-700);
+  --color-text-muted: var(--neutral-600);
+  --color-text-on-inverse: var(--neutral-0);
+  --color-text-on-inverse-muted: var(--neutral-400);
+  --color-text-on-inverse-subtle: var(--neutral-350);
+  --color-text-on-brand: var(--neutral-0);
+  --color-text-on-brand-muted: var(--green-50);
+  --color-text-brand: var(--green-600);
+  --color-text-brand-strong: var(--green-700);
+  --color-text-danger: var(--red-600);
+  --color-text-sale: var(--red-500);
+  --color-text-info-strong: var(--blue-800);
+
+  /* ---------- Semantic: Accent ---------- */
+  --color-brand: var(--green-600);
+  --color-brand-pressed: var(--green-800);
+  --color-brand-light: var(--green-500);
+  --color-sale: var(--red-500);
+  --color-sale-pressed: var(--red-700);
+  --color-sale-track: var(--red-100);
+  --color-highlight: var(--yellow-400);
+  --color-highlight-border: var(--yellow-200);
+  --color-info: var(--blue-600);
+  --color-live: var(--live-green); /* "지금 N명이 보고 있어요" 점 */
+
+  /* 쿠폰 홍보(배너) — 타임세일(검정·빨강)과 구분되는 노랑·주황 */
+  --color-promo: var(--yellow-400);
+  --color-promo-ink: var(--neutral-900);
+  --color-promo-ink-muted: var(--yellow-900);
+  --color-promo-dashed: var(--yellow-700);
+  --color-promo-accent: var(--orange-500);
+  --color-kakao: var(--kakao-yellow);
+  --color-kakao-label: var(--kakao-label);
+
+  /* ---------- Semantic: Border ---------- */
+  --color-border: var(--neutral-100);
+  --color-border-subtle: var(--neutral-150);
+  --color-border-dashed: var(--neutral-200);
+  --color-border-strong: var(--neutral-300);
+  --color-border-brand-dashed: var(--green-200);
+
+  /* ---------- Typography ---------- */
+  --font-sans: inter, 'Noto Sans KR', system-ui, sans-serif;
+  --font-display: 'Black Han Sans', 'Noto Sans KR', sans-serif; /* 로고·히어로 전용 */
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace; /* 상태 코드 라벨 */
+
+  --text-caption: 11px; /* 탭바 라벨, 뱃지 */
+  --text-xs: 12px; /* 보조 정보 */
+  --text-sm: 13px; /* 보조 본문, 링크 */
+  --text-md: 14px; /* 본문 기본 */
+  --text-lg: 15px; /* 카드 제목, CTA */
+  --text-xl: 17px; /* 헤더 제목, 상품 가격 */
+  --text-2xl: 18px; /* 섹션 제목 */
+  --text-3xl: 22px; /* 페이지 제목, 결제 합계 */
+  --text-4xl: 26px; /* 상세 가격, 쿠폰 금액 */
+  --text-display-sm: 30px;
+  --text-display-md: 34px;
+  --text-display-lg: 46px;
+  --text-timer: 40px;
+
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-heavy: 800;
+  --weight-black: 900;
+
+  --leading-tight: 1.1;
+  --leading-snug: 1.3;
+  --leading-normal: 1.5;
+
+  /* ---------- Spacing (4px grid로 정규화) ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-page-x: var(--space-4);
+  --space-stack: var(--space-3);
+
+  /* ---------- Radius (7종 → 6종으로 정리) ---------- */
+  --radius-xs: 6px; /* 뱃지, 타이머 칩 */
+  --radius-sm: 10px; /* 작은 버튼 */
+  --radius-md: 14px; /* CTA, 입력창, 썸네일 */
+  --radius-lg: 18px; /* 카드, 섹션 */
+  --radius-xl: 20px; /* 히어로 배너 */
+  --radius-sheet: 28px; /* 바텀시트 상단 */
+  --radius-full: 9999px;
+
+  /* ---------- Size ---------- */
+  --size-touch: 44px;
+  --size-btn-sm: 40px;
+  --size-btn-md: 48px;
+  --size-btn-lg: 52px;
+  --size-header: 56px;
+  --size-tabbar: 68px;
+
+  /* ---------- Elevation / Motion ---------- */
+  --shadow-card: 0 1px 0 var(--color-border);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* ---------- Layout ---------- */
+  --app-max-width: 480px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --z-sticky: 10;
+  --z-overlay: 100;
+}
