@@ -76,7 +76,27 @@ src/mocks/data.ts       목업
 - **페이지는 조립만**: 페이지 `<style>`에는 배치(flex/gap/padding)만 둡니다. 화면마다 다르게 그리고 싶은 게 생기면 컴포넌트에 prop을 추가합니다. (예: AppHeader `showCart`, SummaryRow `valueTone`, PriceTag `layout`)
 - **색의 의미**: 초록 = 일반 행동, 노랑·주황(`--color-promo*`) = 쿠폰 홍보, 빨강 = 할인 금액·위험.
 
-## 4. Storybook MCP 연결 (Claude Code)
+## 4. 담당과 API
+
+구현 순서와 장애 대응은 [마트앱 설계 문서](https://claude.ai/artifact/FHpvDsbBMcRmswYai1Ekfm), 기능 범위는 마트앱 프로젝트 기획서를 기준으로 해요.
+
+| 도메인 | 담당 | API 위치 |
+|---|---|---|
+| 결제·잔액·충전(토스) | 나 | Notion > API 명세서 > 결제 |
+| 주문·장바구니 | 나 | Notion > API 명세서 > 주문 |
+| 재고·재입고 알림·TOP 5 | 나 | Notion > API 명세서 > 재고 |
+| 상품 / 쿠폰 / 회원 | 각 담당 | 각 명세 (endpoints.ts에 "(상품)" 등으로 표시) |
+
+연동할 때 지킬 것 (자세한 건 `CLAUDE.md` 4절):
+
+- 금액은 서버가 계산하고, 프론트는 응답의 `amounts`를 그대로 표시합니다.
+- 주문 생성·결제는 `Idempotency-Key` 헤더(시도마다 새 UUID)를 붙입니다.
+- 사용자 ID는 URL에 넣지 않습니다 (토큰에서 꺼냄).
+- 남은 시간은 `useCountdown(target, { serverTime })`. API가 주는 `serverTime`을 넘기면 기기 시계가 틀려도 모두 같은 시간을 봅니다.
+- 각 페이지 상단 JSDoc에 그 화면이 호출할 API가 있고, 연동할 곳에 `TODO`가 있습니다.
+- http 클라이언트(axios 인스턴스·인터셉터)는 아직 없습니다. 인증 방식이 정해지면 추가합니다.
+
+## 5. Storybook MCP 연결 (Claude Code)
 
 Storybook의 `@storybook/addon-mcp`는 dev 서버가 켜져 있는 동안 `http://localhost:6006/mcp`에 MCP 서버를 엽니다.
 Claude는 여기서 컴포넌트 목록·props·사용 예시를 **소스를 추측하지 않고 조회**합니다.
@@ -118,7 +138,7 @@ Claude는 여기서 컴포넌트 목록·props·사용 예시를 **소스를 추
 
 Storybook 사이드바: `Guide/사용 규칙`(컴포넌트 고르기 표) → `Base` / `Composite` / `Layout` / `TimeSale`(타임세일 담당용).
 
-## 5. Claude Code 스킬
+## 6. Claude Code 스킬
 
 `.claude/skills/`에 두 개가 있어요. 슬래시 명령을 외울 필요 없이, 요청 내용을 보고 Claude가 알아서 불러와요.
 
@@ -129,7 +149,7 @@ Storybook 사이드바: `Guide/사용 규칙`(컴포넌트 고르기 표) → `B
 
 두 스킬 모두 Storybook MCP가 켜져 있어야 정확해요(`npm run storybook`).
 
-## 6. 컴포넌트 추가·수정 체크리스트
+## 7. 컴포넌트 추가·수정 체크리스트
 
 (`add-component` 스킬이 이 순서를 따라요)
 
@@ -141,7 +161,7 @@ Storybook 사이드바: `Guide/사용 규칙`(컴포넌트 고르기 표) → `B
 - [ ] 색·간격은 토큰만 (`npm run lint:style`)
 - [ ] `npm run typecheck`
 
-## 7. 문제 해결
+## 8. 문제 해결
 
 | 증상 | 확인 |
 |---|---|
