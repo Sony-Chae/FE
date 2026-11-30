@@ -1,0 +1,51 @@
+#!/bin/sh
+# 커밋 메시지 규칙 검사 — [type] subject (#이슈번호)
+# 설치: git config core.hooksPath .githooks  (npm install 때 자동으로 설정됨)
+
+msg_file="$1"
+subject=$(sed -n '1p' "$msg_file")
+
+# 머지·리버트·수정용 커밋은 통과
+case "$subject" in
+  "Merge "*|"Revert "*|"fixup! "*|"squash! "*) exit 0 ;;
+esac
+
+fail() {
+  echo "커밋 메시지 규칙에 맞지 않습니다: $1" >&2
+  cat >&2 <<'MSG'
+
+  형식   [type] subject (#이슈번호)
+  예시   [feat] 선착순 쿠폰 발급 API 구현 (#12)
+         [docs] 화면별 컴포넌트 매핑표 갱신
+
+  type      feat fix docs style refactor test chore
+  subject   한글로 "무엇을 했는지" 50자 이내, 마침표 없음
+  (#번호)   이슈가 있을 때만. 없으면 생략한다
+MSG
+  exit 1
+}
+
+char_len() {
+  if command -v python3 >/dev/null 2>&1; then
+    printf '%s' "$1" | python3 -c 'import sys; print(len(sys.stdin.read()))'
+  else
+    printf '%s' "$1" | wc -m | tr -d ' '
+  fi
+}
+
+# AI 서명 금지
+if grep -qiE '^Co-Authored-By:|Generated with \[?Claude' "$msg_file"; then
+  fail "Co-Authored-By / AI 서명 줄이 들어 있습니다"
+fi
+
+echo "$subject" | grep -qE '^\[(feat|fix|docs|style|refactor|test|chore)\] .+' \
+  || fail "[type] 으로 시작해야 합니다"
+
+# type과 (#번호)를 떼고 subject만 남긴다
+body=$(echo "$subject" | sed -E 's/^\[[a-z]+\] //; s/ \(#[0-9]+\)$//')
+
+[ -n "$body" ] || fail "subject가 비어 있습니다"
+case "$body" in *.) fail "subject 끝에 마침표를 쓰지 않습니다" ;; esac
+
+len=$(char_len "$body")
+[ "$len" -le 50 ] || fail "subject가 ${len}자입니다 (50자 이내)"

@@ -113,3 +113,14 @@ docs/screen-map.md       화면 → 컴포넌트 → API 매핑표
 - 동시 조회수 heartbeat를 화면에 다시 붙이기 (합의 전)
 - 타임세일 화면·탭을 이 레포에서 만들기
 - http 클라이언트 계층(axios 인스턴스, 인터셉터)을 사용자 확인 없이 추가하기 — 인증 방식과 맞출 부분이 있다
+
+## 7. 커밋
+
+메시지는 `[type] subject (#이슈번호)` 한 줄이다. 예: `[feat] 선착순 쿠폰 발급 API 구현 (#12)`
+
+- subject는 한글로 "무엇을 했는지" 50자 이내, 마침표 없음
+- 이슈 번호를 모르면 `(#번호)`를 생략하고 `[type] subject`만 쓴다. 번호를 추측하지 않는다
+- type: `feat` `fix` `docs` `style` `refactor` `test` `chore`
+- **`Co-Authored-By:`와 AI 서명(`🤖 Generated with …`)을 넣지 않는다**
+- `.githooks/commit-msg`가 이 규칙을 검사한다. 규칙을 바꿀 때는 `CONTRIBUTING.md`와 훅을 같이 고친다
+- 커밋 전에 `npm run typecheck`와 `npm run lint:style`을 통과시킨다
