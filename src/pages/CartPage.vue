@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * C1 장바구니 / C2 비어 있음 (나)
+ * C1 장바구니 / C2 비어 있음
  * API
  * - GET /api/cart — 담은 상품 + soldOut + 합계. 가격은 조회 때마다 상품 쪽 최신 값 (주문은 스냅샷)
  * - PATCH /api/cart/items/{cartItemId} {quantity} — 최종 수량을 보냄 (연타해도 마지막 값으로 수렴)

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 11 배송지 선택 (회원 담당 API · 프론트는 나) — 주문서의 "변경"에서 들어온다.
+ * 11 배송지 선택 (회원 API) — 주문서의 "변경"에서 들어온다.
  * API
  * - GET /users/me/addresses (회원)
  * - 이 주소로 받을게요 → PUT /api/orders/{orderId}/address {addressId} (주문, 나)

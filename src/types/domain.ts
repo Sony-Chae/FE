@@ -3,7 +3,6 @@
  * 필드명이 바뀌면 여기만 고치면 되도록, 화면/컴포넌트는 이 타입만 import한다.
  *
  * 명세: Notion > API 명세서 > 결제 / 주문 / 재고 (피드·순위는 캔버스 메모)
- * 담당: 결제·주문·장바구니·재고·피드/순위 = 나 / 상품·쿠폰·회원 = 다른 담당
  */
 
 /** 썸네일 배경 톤 (tokens.css의 --tint-*) */
@@ -19,7 +18,7 @@ export interface ApiResponse<T> {
   data: T
 }
 
-/* ---------------- 상품 (상품 담당) ---------------- */
+/* ---------------- 상품 (상품 API) ---------------- */
 
 export interface Category {
   key: string
@@ -46,7 +45,7 @@ export interface ProductDetail extends ProductSummary {
   deliveryLabel: string
 }
 
-/* ---------------- 재고 (나) ---------------- */
+/* ---------------- 재고 ---------------- */
 
 /** GET /api/stocks */
 export interface StockInfo {
@@ -55,7 +54,7 @@ export interface StockInfo {
   soldOut: boolean
 }
 
-/* ---------------- 피드/순위 (나) ---------------- */
+/* ---------------- 피드/순위 ---------------- */
 
 /** GET /api/rankings/best-sellers */
 export interface RankingItem {
@@ -65,7 +64,7 @@ export interface RankingItem {
   soldCount: number
 }
 
-/* ---------------- 쿠폰 (쿠폰 담당) ---------------- */
+/* ---------------- 쿠폰 (쿠폰 API) ---------------- */
 
 export type CouponStatus = 'AVAILABLE' | 'USED' | 'EXPIRED'
 
@@ -113,7 +112,7 @@ export interface UnavailableCoupon {
   reason: string
 }
 
-/* ---------------- 회원 (회원 담당) ---------------- */
+/* ---------------- 회원 (회원 API) ---------------- */
 
 export interface Address {
   id: number
@@ -123,7 +122,7 @@ export interface Address {
   isDefault: boolean
 }
 
-/* ---------------- 장바구니 (나) ---------------- */
+/* ---------------- 장바구니 ---------------- */
 
 /** GET /api/cart items[] — 가격은 조회 때마다 상품 쪽 최신 값 */
 export interface CartItem {
@@ -142,7 +141,7 @@ export interface CartSummary {
   totalAmount: number
 }
 
-/* ---------------- 주문 (나) ---------------- */
+/* ---------------- 주문 ---------------- */
 
 export type OrderStatus = 'PENDING_PAYMENT' | 'PAID' | 'CANCELED' | 'EXPIRED'
 
@@ -212,7 +211,7 @@ export interface OrderStep {
   done: boolean
 }
 
-/* ---------------- 결제·잔액 (나) ---------------- */
+/* ---------------- 결제·잔액 ---------------- */
 
 /** GET /api/wallet */
 export interface Wallet {
@@ -249,9 +248,9 @@ export interface ChargeConfirmResult {
   } | null
 }
 
-/* ---------------- 타임세일 (타임세일 담당 — 이 앱 화면에서는 쓰지 않음) ----------------
+/* ---------------- 타임세일 (이 앱 화면에서는 쓰지 않음) ----------------
  * 디자인 시스템의 타임세일 컴포넌트(SaleBanner, StockBar, LiveFeed, CouponOffer, CouponResultCard)가 쓰는 타입.
- * 타임세일 화면은 담당자가 따로 붙인다.
+ * 타임세일 화면은 이 레포에 없다.
  */
 
 export interface LiveFeedItem {
@@ -268,5 +267,5 @@ export type CouponRequestStatus = 'PENDING' | 'ISSUED' | 'SOLD_OUT' | 'ALREADY_I
 /** 주문서 결제 수단. WALLET = 충전해 둔 잔액(부족분만 토스 충전), TOSS = 토스 바로 결제(카드·토스페이) */
 export type PayMethod = 'WALLET' | 'TOSS'
 
-/** 상품 상세 쿠폰 받기 버튼 상태 (쿠폰 담당 API 응답 기준) */
+/** 상품 상세 쿠폰 받기 버튼 상태 (쿠폰 API 응답 기준) */
 export type CouponClaimStatus = 'available' | 'claiming' | 'claimed' | 'already' | 'soldOut'

@@ -7,7 +7,7 @@ import { couponPromos } from '@/mocks/data'
  * 홈 CouponBanner와 같은 노랑(--color-promo) 티켓 모양을 작게 줄인 것.
  *
  * status로 오른쪽 버튼 자리가 바뀐다.
- * - available: "받기" 버튼 → claim 이벤트 (쿠폰 담당 API 호출은 페이지가 한다)
+ * - available: "받기" 버튼 → claim 이벤트 (쿠폰 API 호출은 페이지가 한다)
  * - claiming: 버튼 비활성 (요청 중)
  * - claimed: "받았어요" (주문서에서 자동으로 보임)
  * - already / soldOut: 회색 안내

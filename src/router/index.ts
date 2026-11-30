@@ -5,7 +5,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
  * meta.tab: BottomTabBar 활성 탭. 탭 루트 화면에만 붙인다.
  * 페이지는 lazy import라서 화면별로 번들이 나뉜다.
  *
- * 타임세일 화면(03·04·05·12)은 타임세일 담당이 따로 붙인다.
+ * 타임세일 화면(03·04·05·12)은 이 레포에 없다.
  * 토스 결제창(P2)은 토스 SDK가 띄우는 창이라 라우트가 없다. successUrl/failUrl만 우리 페이지다.
  */
 export const routes: RouteRecordRaw[] = [

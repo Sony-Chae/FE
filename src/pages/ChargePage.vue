@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * P7 직접 충전 · 금액 선택 (나)
+ * P7 직접 충전 · 금액 선택
  * API
  * - POST /api/charges {amount, purpose: DIRECT} → tossOrderId
  * - 토스 결제창 requestPayment({ orderId: tossOrderId, amount, successUrl, failUrl })

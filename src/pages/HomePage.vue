@@ -2,11 +2,11 @@
 /**
  * 02 홈 · 일반 피드 (캔버스: 02 홈 · 쿠폰 배너 + 일반 피드 + TOP 5)
  * API
- * - GET /api/home — 카테고리·할인 상품 (상품 담당, 60초 캐시)
+ * - GET /api/home — 카테고리·할인 상품 (상품 API, 60초 캐시)
  * - GET /api/rankings/best-sellers?days=3&size=5 — 최근 3일 판매량 TOP 5 (피드/순위, 나)
- * - GET /api/cart → summary.count — 헤더 장바구니 배지 (나)
- * - 쿠폰 배너: 기간 한정 쿠폰 홍보 (쿠폰 담당 데이터, 누르면 쿠폰함)
- * 타임세일 영역은 타임세일 담당이 이 화면에 따로 붙인다 (배너 아래 자리).
+ * - GET /api/cart → summary.count — 헤더 장바구니 배지
+ * - 쿠폰 배너: 기간 한정 쿠폰 홍보 (쿠폰 API 데이터, 누르면 쿠폰함)
+ * 타임세일 영역은 이 레포에 없다 (배너 아래 자리).
  */
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'

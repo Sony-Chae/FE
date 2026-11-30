@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * P11 결제 실패 · 결제 직전 품절 (나)
+ * P11 결제 실패 · 결제 직전 품절
  * 잔액 결제와 토스 바로 결제 공통. 결제 시점 재고 조건부 차감이 0건이면 들어온다.
  * - 잔액: POST /api/orders/{orderId}/pay → 409 OUT_OF_STOCK (트랜잭션 롤백, 잔액·쿠폰 그대로)
  * - 토스: POST /api/payments/toss/confirm → 409 OUT_OF_STOCK. 재고를 승인보다 먼저 확인하므로

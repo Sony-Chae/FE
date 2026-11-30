@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * P10 충전 실패 (승인 거절) — 토스 failUrl 페이지 (나)
+ * P10 충전 실패 (승인 거절) — 토스 failUrl 페이지
  *
  * 두 가지 경로로 들어온다.
  * - 토스 결제창에서 실패 → /charges/fail?code=...&message=... (토스가 붙여 줌)

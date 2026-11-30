@@ -10,7 +10,7 @@ const inSec = (s: number) => new Date(Date.now() + s * 1000).toISOString()
  * - pill: 상품 상세 이미지 위 "종료까지 12:48"
  * - bar: 주문서 상단 예약 타이머 + 진행 바 (5분 재고 예약)
  *
- * 시간 계산은 useCountdown composable이 담당하고, 이 컴포넌트는 표현만 한다.
+ * 시간 계산은 useCountdown composable에서 하고, 이 컴포넌트는 표현만 한다.
  * 0이 되면 `done` 이벤트를 한 번 보낸다 → 화면에서 만료 시트를 띄우는 등 처리.
  */
 const meta = {

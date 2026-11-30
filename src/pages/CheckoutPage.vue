@@ -10,11 +10,11 @@
  * ⑤ 하단 버튼: 잔액 ≥ 결제 금액이면 "N원 결제하기", 아니면 "N원 충전하고 결제하기"
  *
  * API
- * - GET /api/orders/{orderId} — 항목 스냅샷·금액·appliedCoupon·expiresAt (나)
+ * - GET /api/orders/{orderId} — 항목 스냅샷·금액·appliedCoupon·expiresAt
  * - 결제 수단: 잔액 결제(WALLET) / 토스 바로 결제(TOSS, 재고 먼저 처리 후 승인)
- * - GET /api/wallet — 잔액 (나)
- * - POST /api/coupons/applicable {items, totalAmount} — 쿠폰 시트 목록 (쿠폰 담당)
- * - PUT /api/orders/{orderId}/coupon {userCouponId | null} — 응답 amounts로 다시 그림 (나)
+ * - GET /api/wallet — 잔액
+ * - POST /api/coupons/applicable {items, totalAmount} — 쿠폰 시트 목록 (쿠폰 API)
+ * - PUT /api/orders/{orderId}/coupon {userCouponId | null} — 응답 amounts로 다시 그림
  * - 배송지 "변경" → /addresses?orderId= → PUT /api/orders/{orderId}/address
  * - 결제: POST /api/orders/{orderId}/pay (Idempotency-Key: 시도마다 새 UUID)
  *   · 200 COMPLETED → 결제 완료

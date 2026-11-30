@@ -6,7 +6,7 @@
  *
  * 여러 장을 넘기려면 BaseCarousel 안에 넣는다.
  * 남은 시간은 useCountdown이 계산한다 (serverTime을 주면 기기 시계 오차 보정).
- * 선착순 수량 제한 쿠폰은 쿠폰 담당 API가 생기면 remaining을 추가한다.
+ * 선착순 수량 제한 쿠폰은 쿠폰 API가 생기면 remaining을 추가한다.
  */
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useCountdown } from '@/composables/useCountdown'

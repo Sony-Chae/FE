@@ -173,7 +173,7 @@ export const ledger: LedgerEntry[] = [
 
 export const chargeOptions = [10000, 30000, 50000]
 
-/* ---------------- 타임세일 컴포넌트 스토리용 (타임세일 담당) ---------------- */
+/* ---------------- 타임세일 컴포넌트 스토리용 ---------------- */
 
 export const liveFeed: LiveFeedItem[] = [
   { id: 1, region: '망원동', text: '한우 등심 1개 구매', ago: '방금' },

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 09 주문 상세 · 취소 (나)
+ * 09 주문 상세 · 취소
  * API
  * - GET /api/orders/{orderId} — 항목 스냅샷·금액·상태·배송 단계
  * - POST /api/orders/{orderId}/cancel {reason} — 잔액 환불(PaymentService.refund) + 재고·쿠폰 복구

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 01 로그인 (회원 담당 API · 프론트는 나)
+ * 01 로그인 (회원 API)
  * API
  * - GET /oauth2/authorization/kakao — 소셜 로그인 시작 (브라우저 이동)
  * - GET /login/oauth2/code/kakao — 콜백, 자체 토큰 발급

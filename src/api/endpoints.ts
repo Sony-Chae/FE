@@ -6,7 +6,7 @@
  * - 금액은 서버가 계산한다. 프론트는 orderId·수량·쿠폰 ID만 보내고, 응답의 amounts를 그대로 표시한다.
  * - 결제·주문 생성은 Idempotency-Key 헤더(시도마다 새 UUID)를 붙인다.
  *
- * 담당 표시: (나) 결제·주문·장바구니·재고·피드/순위 / (상품)(쿠폰)(회원) 다른 담당
+ * 도메인 표시: (상품)(쿠폰)(회원)은 해당 도메인 API 명세를 따른다.
  * 명세: Notion > API 명세서
  */
 export const API = {
@@ -28,12 +28,12 @@ export const API = {
     /** (보류) 동시 조회수: 팀 합의 전이라 화면에서 쓰지 않음 */
     viewersHeartbeat: (id: number) => `/api/products/${id}/viewers/heartbeat`,
   },
-  /** (나) 피드/순위 */
+  /** 피드/순위 */
   rankings: {
     /** ?days=3&size=5 */
     bestSellers: '/api/rankings/best-sellers',
   },
-  /** (나) 재고 */
+  /** 재고 */
   stocks: {
     /** ?productIds=101,205 */
     list: '/api/stocks',
@@ -45,16 +45,16 @@ export const API = {
     mine: '/coupons/me',
     /** POST {items, totalAmount} → 사용 가능/불가 + 사유 */
     applicable: '/api/coupons/applicable',
-    /** (쿠폰 담당, 경로 가정) 상품 상세 쿠폰 받기 */
+    /** (쿠폰, 경로 가정) 상품 상세 쿠폰 받기 */
     claim: (promoId: number) => `/api/coupons/${promoId}/claim`,
   },
-  /** (나) 장바구니 */
+  /** 장바구니 */
   cart: {
     get: '/api/cart',
     items: '/api/cart/items',
     item: (cartItemId: number) => `/api/cart/items/${cartItemId}`,
   },
-  /** (나) 주문 */
+  /** 주문 */
   orders: {
     /** POST 생성 / GET 내 목록 (?status=&cursor=&size=) */
     root: '/api/orders',
@@ -71,13 +71,13 @@ export const API = {
     tossPrepare: (id: number) => `/api/orders/${id}/toss`,
     tossConfirm: '/api/payments/toss/confirm',
   },
-  /** (나) 잔액 */
+  /** 잔액 */
   wallet: {
     get: '/api/wallet',
     /** ?cursor=&size=20 */
     ledger: '/api/wallet/ledger',
   },
-  /** (나) 충전 (토스페이먼츠) */
+  /** 충전 (토스페이먼츠) */
   charges: {
     /** POST {amount, purpose: DIRECT | ORDER, orderId?} → tossOrderId */
     create: '/api/charges',

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * 10 쿠폰함 (쿠폰 담당 API · 프론트는 나)
+ * 10 쿠폰함 (쿠폰 API)
  * API
  * - GET /coupons/me?status=AVAILABLE|USED|EXPIRED
- * 타임세일 쿠폰 안내는 타임세일 담당 화면에서 따로 붙인다.
+ * 타임세일 쿠폰 안내는 이 레포 범위가 아니다.
  */
 import { computed, ref } from 'vue'
 import PageLayout from '@/components/layout/PageLayout.vue'

@@ -6,7 +6,7 @@ import BaseCarousel from './BaseCarousel.vue'
  * 슬라이드는 기본 슬롯에 같은 너비 요소로 넣는다 (각 요소가 한 장).
  *
  * 동작 원리
- * - 넘기기는 CSS scroll-snap(`scroll-snap-type: x mandatory`)이 담당한다. 손가락으로 밀면 한 장씩 딱 멈춘다.
+ * - 넘기기는 CSS scroll-snap(`scroll-snap-type: x mandatory`)으로 한다. 손가락으로 밀면 한 장씩 딱 멈춘다.
  *   JS로 transform을 계산하지 않아서 관성 스크롤·접근성(키보드 스크롤)이 브라우저 기본대로 동작한다.
  * - 현재 몇 번째인지는 scroll 이벤트에서 `scrollLeft / clientWidth`를 반올림해 구한다.
  * - 점을 누르면 `scrollTo({ left: index * clientWidth, behavior: 'smooth' })`로 이동한다.

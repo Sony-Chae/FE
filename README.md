@@ -52,7 +52,7 @@ API 연결 전이라 `src/mocks/data.ts`의 목업으로 그립니다. 금액은
 | `/orders` · `/orders/48213` | 08 · 09 | 주문 내역 / 주문 상세·취소 |
 | `/coupons` | 10 | 쿠폰함 |
 
-하단 탭은 **홈 · 쿠폰 · 주문 · 잔액** 4개입니다. 타임세일 화면·탭은 담당자가 따로 붙입니다.
+하단 탭은 **홈 · 쿠폰 · 주문 · 잔액** 4개입니다. 타임세일 화면·탭은 이 레포에 없습니다.
 
 화면별 컴포넌트·API 대응 전체: [`docs/screen-map.md`](docs/screen-map.md)
 
@@ -76,16 +76,16 @@ src/mocks/data.ts       목업
 - **페이지는 조립만**: 페이지 `<style>`에는 배치(flex/gap/padding)만 둡니다. 화면마다 다르게 그리고 싶은 게 생기면 컴포넌트에 prop을 추가합니다. (예: AppHeader `showCart`, SummaryRow `valueTone`, PriceTag `layout`)
 - **색의 의미**: 초록 = 일반 행동, 노랑·주황(`--color-promo*`) = 쿠폰 홍보, 빨강 = 할인 금액·위험.
 
-## 4. 담당과 API
+## 4. API 연동
 
 구현 순서와 장애 대응은 [마트앱 설계 문서](https://claude.ai/artifact/FHpvDsbBMcRmswYai1Ekfm), 기능 범위는 마트앱 프로젝트 기획서를 기준으로 해요.
 
-| 도메인 | 담당 | API 위치 |
-|---|---|---|
-| 결제·잔액·충전(토스) | 나 | Notion > API 명세서 > 결제 |
-| 주문·장바구니 | 나 | Notion > API 명세서 > 주문 |
-| 재고·재입고 알림·TOP 5 | 나 | Notion > API 명세서 > 재고 |
-| 상품 / 쿠폰 / 회원 | 각 담당 | 각 명세 (endpoints.ts에 "(상품)" 등으로 표시) |
+| 도메인 | API 위치 |
+|---|---|
+| 결제·잔액·충전(토스) | Notion > API 명세서 > 결제 |
+| 주문·장바구니 | Notion > API 명세서 > 주문 |
+| 재고·재입고 알림·TOP 5 | Notion > API 명세서 > 재고 |
+| 상품 / 쿠폰 / 회원 | 각 도메인 명세 (endpoints.ts에 "(상품)" 등으로 표시) |
 
 연동할 때 지킬 것 (자세한 건 `CLAUDE.md` 4절):
 
@@ -136,7 +136,7 @@ Claude는 여기서 컴포넌트 목록·props·사용 예시를 **소스를 추
 | `get-storybook-story-instructions` | 이 프로젝트의 story 작성 규칙 |
 | `stories-preview` | 바꾼 컴포넌트를 렌더링해 확인 |
 
-Storybook 사이드바: `Guide/사용 규칙`(컴포넌트 고르기 표) → `Base` / `Composite` / `Layout` / `TimeSale`(타임세일 담당용).
+Storybook 사이드바: `Guide/사용 규칙`(컴포넌트 고르기 표) → `Base` / `Composite` / `Layout` / `TimeSale`(타임세일 화면용).
 
 ## 6. Claude Code 스킬
 
