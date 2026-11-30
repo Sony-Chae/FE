@@ -3,7 +3,7 @@
  * 02 홈 · 일반 피드 (캔버스: 02 홈 · 쿠폰 배너 + 일반 피드 + TOP 5)
  * API
  * - GET /api/home — 카테고리·할인 상품 (상품 API, 60초 캐시)
- * - GET /api/rankings/best-sellers?days=3&size=5 — 최근 3일 판매량 TOP 5 (피드/순위, 나)
+ * - GET /api/rankings/best-sellers?days=3&size=5 — 최근 3일 판매량 TOP 5 (피드/순위)
  * - GET /api/cart → summary.count — 헤더 장바구니 배지
  * - 쿠폰 배너: 기간 한정 쿠폰 홍보 (쿠폰 API 데이터, 누르면 쿠폰함)
  * 타임세일 영역은 이 레포에 없다 (배너 아래 자리).

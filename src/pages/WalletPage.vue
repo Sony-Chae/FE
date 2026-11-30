@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * P6 잔액 · 거래 내역 (나, 하단 탭 "잔액")
+ * P6 잔액 · 거래 내역 (하단 탭 "잔액")
  * API
  * - GET /api/wallet — 사용 가능한 잔액
  * - GET /api/wallet/ledger?cursor=&size=20 — 원장 (type: CHARGE / PAYMENT / REFUND / CHARGE_CANCEL)

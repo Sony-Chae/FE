@@ -65,7 +65,7 @@ export const API = {
     /** 잔액 결제. 409 INSUFFICIENT_BALANCE면 data.shortfall */
     pay: (id: number) => `/api/orders/${id}/pay`,
     /**
-     * (나, 명세 추가 예정) 토스 바로 결제 준비 → tossOrderId·amount 응답 → 토스 결제창.
+     * (명세 추가 예정) 토스 바로 결제 준비 → tossOrderId·amount 응답 → 토스 결제창.
      * successUrl에서 tossConfirm을 부르면 서버가 재고·쿠폰을 먼저 처리(PAYING)한 뒤 토스 승인을 요청한다.
      */
     tossPrepare: (id: number) => `/api/orders/${id}/toss`,

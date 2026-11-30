@@ -4,7 +4,7 @@
  * 동시 조회수(ViewerBadge)는 팀 합의 전이라 이 화면에서 뺐다. 컴포넌트는 Storybook에 남아 있다.
  * API
  * - GET /api/products/{productId} — 상품 정보 (상품)
- * - GET /api/stocks?productIds={id} — 남은 수량. 10개 이하일 때만 숫자 표시 [내가 결정]
+ * - GET /api/stocks?productIds={id} — 남은 수량. 10개 이하일 때만 숫자 표시
  * - (쿠폰) 이 상품에 받을 수 있는 쿠폰 → POST /api/coupons/{promoId}/claim (경로는 쿠폰 API 명세 따름)
  * - 장바구니 담기 → POST /api/cart/items {productId, quantity} → 응답 cartCount
  * - 바로 구매 → POST /api/orders {items} (Idempotency-Key) → 주문서

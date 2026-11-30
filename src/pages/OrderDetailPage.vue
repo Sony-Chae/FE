@@ -5,7 +5,7 @@
  * - GET /api/orders/{orderId} — 항목 스냅샷·금액·상태·배송 단계
  * - POST /api/orders/{orderId}/cancel {reason} — 잔액 환불(PaymentService.refund) + 재고·쿠폰 복구
  *   이미 취소된 주문에 다시 요청하면 처음 결과를 그대로 돌려준다 (중복 환불 방지)
- * 배송 단계 기본안: 결제 완료 → 배송 준비 → 배송 중 → 도착. 배송 준비 전까지만 취소 [내가 결정]
+ * 배송 단계 기본안: 결제 완료 → 배송 준비 → 배송 중 → 도착. 배송 준비 전까지만 취소
  */
 import { computed, ref } from 'vue'
 import PageLayout from '@/components/layout/PageLayout.vue'

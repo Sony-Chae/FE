@@ -3,7 +3,7 @@
  * 11 배송지 선택 (회원 API) — 주문서의 "변경"에서 들어온다.
  * API
  * - GET /users/me/addresses (회원)
- * - 이 주소로 받을게요 → PUT /api/orders/{orderId}/address {addressId} (주문, 나)
+ * - 이 주소로 받을게요 → PUT /api/orders/{orderId}/address {addressId} (주문)
  *   서버가 배송비를 다시 계산해서 돌려주고, 주문서로 돌아간다.
  */
 import { ref } from 'vue'

@@ -13,7 +13,7 @@ API 명세는 Notion > API 명세서 (결제 / 주문 / 재고). 상품·쿠폰�
 
 ## 장바구니 · 주문서
 
-| 캔버스 | 화면 | 라우트 | 페이지 | 주요 컴포넌트 | API (모두 나, 쿠폰·회원 표시) |
+| 캔버스 | 화면 | 라우트 | 페이지 | 주요 컴포넌트 | API |
 |---|---|---|---|---|---|
 | C1 · C2 | 장바구니 / 비어 있음 | `/cart` (`?empty=1`) | CartPage | AppHeader, **CartItemRow**(QuantityStepper), SectionCard, SummaryRow, StatusHero, BottomCTA | `GET /api/cart`, `PATCH /api/cart/items/{id}`, `DELETE /api/cart/items`, `POST /api/orders {items, cartItemIds}` |
 | O1 · P1 · P5 | 주문서 · 결제 수단 2개 | `/orders/:id/checkout` (`?state=enough\|none\|expired`) | CheckoutPage | SectionCard, PriceTag(stacked), **CouponField**, **PaymentMethodOption** + WalletPanel(embedded), SummaryRow, BottomCTA | `GET /api/orders/{id}`, `GET /api/wallet` · 잔액: `POST /api/orders/{id}/pay`(Idempotency-Key), 부족 시 `POST /api/charges {purpose: ORDER}` → 토스 · 토스 바로: `POST /api/orders/{id}/toss` → 토스 결제창 → `POST /api/payments/toss/confirm` |

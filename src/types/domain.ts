@@ -145,7 +145,7 @@ export interface CartSummary {
 
 export type OrderStatus = 'PENDING_PAYMENT' | 'PAID' | 'CANCELED' | 'EXPIRED'
 
-/** 배송 단계 [내가 결정: 기본안] — PAID 이후에만 의미 있음 */
+/** 배송 단계 (기본안) — PAID 이후에만 의미 있음 */
 export type DeliveryStatus = 'READY' | 'SHIPPING' | 'DELIVERED'
 
 /** 주문 항목 — 주문 시점 가격 스냅샷 */
