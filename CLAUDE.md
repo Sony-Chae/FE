@@ -124,5 +124,5 @@ docs/screen-map.md       화면 → 컴포넌트 → API 매핑표
 - 이슈 번호를 모르면 `(#번호)`를 생략하고 `[type] subject`만 쓴다. 번호를 추측하지 않는다
 - type: `feat` `fix` `docs` `style` `refactor` `test` `chore`
 - **`Co-Authored-By:`와 AI 서명(`🤖 Generated with …`)을 넣지 않는다**
-- `.githooks/commit-msg`가 이 규칙을 검사한다. 규칙을 바꿀 때는 `CONTRIBUTING.md`와 훅을 같이 고친다
+- 자동 검사는 없다. 규칙 문서는 `.github/CONTRIBUTING.md`
 - 커밋 전에 `npm run typecheck`와 `npm run lint:style`을 통과시킨다

@@ -27,16 +27,13 @@
 
 머지 커밋(`Merge …`)과 되돌리기(`Revert …`)는 검사하지 않는다.
 
-### 검사는 훅이 한다
+### 검사는 따로 없다
 
-`.githooks/commit-msg`가 커밋할 때 위 규칙을 확인하고, 틀리면 커밋을 막는다.
-`npm install`을 하면 훅 경로가 자동으로 설정된다. 직접 설정하려면:
+자동 검사 없이 각자 이 규칙을 지킨다. PR 체크리스트(`.github/pull_request_template.md`)에
+형식 확인 항목이 있다. 강제하고 싶어지면 두 가지 방법이 있다.
 
-```bash
-git config core.hooksPath .githooks
-```
-
-규칙을 바꿀 때는 이 문서와 `.githooks/commit-msg`를 같이 고친다.
+- `.github/workflows/`에 PR의 커밋 메시지를 검사하는 GitHub Actions 추가 (GitHub에서 막아 줌)
+- 각자 로컬에 `commit-msg` 훅 설치 (클론마다 설정이 필요하고, 저장소로 강제되지 않음)
 
 ## 코드 규칙
 
