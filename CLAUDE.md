@@ -118,11 +118,14 @@ docs/screen-map.md       화면 → 컴포넌트 → API 매핑표
 
 ## 7. 커밋
 
-메시지는 `[type] subject (#이슈번호)` 한 줄이다. 예: `[feat] 선착순 쿠폰 발급 API 구현 (#12)`
+Conventional Commits 기본 프리셋을 쓴다. 형식은 `type: subject (#이슈번호)` 한 줄.
+예: `feat: 선착순 쿠폰 발급 API 구현 (#12)` (백엔드 저장소와 같은 형식)
 
-- subject는 한글로 "무엇을 했는지" 50자 이내, 마침표 없음
-- 이슈 번호를 모르면 `(#번호)`를 생략하고 `[type] subject`만 쓴다. 번호를 추측하지 않는다
-- type: `feat` `fix` `docs` `style` `refactor` `test` `chore`
+- subject는 한글로 "무엇을 했는지" 50자 안쪽, 마침표 없음
+- 이슈 번호를 모르면 `(#번호)`를 생략한다. 번호를 추측하지 않는다
+- type: `feat` `fix` `docs` `style` `refactor` `perf` `test` `build` `ci` `chore` `revert`
 - **`Co-Authored-By:`와 AI 서명(`🤖 Generated with …`)을 넣지 않는다**
-- 자동 검사는 없다. 규칙 문서는 `.github/CONTRIBUTING.md`
+- `.husky/commit-msg` + `commitlint.config.js`가 검사한다 (`npm install` 때 훅이 자동 설정됨).
+  규칙을 바꿀 때는 `commitlint.config.js`를 고치고 이 절도 같이 고친다
 - 커밋 전에 `npm run typecheck`와 `npm run lint:style`을 통과시킨다
+- **커밋과 push는 사용자에게 먼저 확인받는다.** 변경만 만들어 두고 물어본다

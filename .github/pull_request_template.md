@@ -18,7 +18,7 @@ Closes #
 
 ## 체크리스트
 
-- [ ] 커밋 메시지가 `[type] subject (#이슈번호)` 형식이다
+- [ ] 커밋 메시지가 `type: subject (#이슈번호)` 형식이다 (commitlint 통과)
 - [ ] `npm run typecheck` 통과
 - [ ] `npm run lint:style` 통과 (하드코딩 색 없음)
 - [ ] 컴포넌트를 추가·수정했으면 `.stories.ts`와 JSDoc도 같이 고쳤다
