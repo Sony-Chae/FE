@@ -3,6 +3,10 @@
     "mart-storybook": {
       "type": "http",
       "url": "http://localhost:6006/mcp"
+    },
+    "mart-notion": {
+      "type": "http",
+      "url": "https://mcp.notion.com/mcp"
     }
   }
 }

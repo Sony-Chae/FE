@@ -9,6 +9,8 @@ Vue 3 + TypeScript + Vite 모바일 웹앱. 디자인 원본은 캔버스 **디�
 - 컴포넌트의 props·사용법 질문은 소스 추측이 아니라 MCP `docs-list` / `docs-show`로 답한다.
 - 화면 ↔ 라우트 ↔ 컴포넌트 ↔ API 대응은 `docs/screen-map.md`가 기준이다.
 - 결제·재고·쿠폰의 처리 순서와 장애 대응은 [마트앱 설계 문서](https://claude.ai/artifact/FHpvDsbBMcRmswYai1Ekfm)가 기준이다.
+- 마트앱 노션 문서는 `mart-notion` MCP(마트앱 전용 워크스페이스)로만 읽고 쓴다. 개인 워크스페이스용 Notion 커넥터에는 마트앱 문서를 만들지 않는다.
+  - 마트앱 노션의 시작 페이지: https://app.notion.com/p/4268475ef07a8083ae99c64f0e8b8565 (새 문서는 이 페이지 아래에 만든다)
 - 화면 만들기는 `make-screen` 스킬, 컴포넌트 추가는 `add-component` 스킬 순서를 따른다 (`.claude/skills/`).
 
 ## 1. 작업 범위 (중요)
