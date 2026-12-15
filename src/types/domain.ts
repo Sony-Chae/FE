@@ -32,8 +32,11 @@ export interface CursorPage<T> {
 export interface Category {
   key: string
   name: string
+  /** 그림이 없을 때 원 안에 보여 줄 약칭 */
   short: string
   tone: Tone
+  /** 카테고리 그림 주소 */
+  icon?: string
 }
 
 /** 목록·카드에 쓰는 상품 요약. salePrice === originalPrice 면 할인 없음 */
@@ -70,6 +73,13 @@ export interface ProductSummaryResponse {
   imageUrl: string | null
   categoryId: number
   categoryName: string
+}
+
+/** GET /api/products/best-sellers (최근 3일, 최대 10개. 품절 상품은 빠진다) */
+export interface BestSellersResponse {
+  products: { rank: number; product: ProductSummaryResponse; soldCount: number }[]
+  /** 순위를 계산한 시각 (KST). 아직 계산 전이면 null */
+  updatedAt: string | null
 }
 
 /** GET /api/products/suggestions 한 건. name으로 다시 검색한다 */
