@@ -10,12 +10,21 @@ export type Tone = 'red' | 'green' | 'blue' | 'yellow' | 'orange' | 'purple' | '
 
 /* ---------------- 공통 응답 ---------------- */
 
-/** 모든 API 응답 껍데기 [팀 공통 합의 필요] */
-export interface ApiResponse<T> {
-  isSuccess: boolean
+/** 실패 응답 본문. 성공 응답은 껍데기 없이 데이터가 바로 온다 */
+export interface ApiErrorBody {
+  /** 예: "COUPON409-SOLD_OUT" */
   code: string
+  /** 사용자에게 그대로 보여 줄 수 있는 문구 */
   message: string
-  data: T
+  details?: unknown
+}
+
+/** 커서(무한 스크롤) 페이지 응답 */
+export interface CursorPage<T> {
+  content: T[]
+  /** 다음 요청의 cursor. 마지막 페이지면 null */
+  nextCursor: string | null
+  hasNext: boolean
 }
 
 /* ---------------- 상품 (상품 API) ---------------- */
@@ -37,8 +46,64 @@ export interface ProductSummary {
   salePrice: number
   /** 할인율(%). 할인 없으면 생략 */
   discountRate?: number
+  soldOut?: boolean
 }
 
+/** GET /api/categories 한 건 (대분류). 소분류는 children */
+export interface CategoryResponse {
+  id: number
+  name: string
+  productCount: number
+  children: { id: number; name: string; productCount: number }[]
+}
+
+/** GET /api/products 한 건. 할인 중이 아니면 discountRate·discountedPrice가 null */
+export interface ProductSummaryResponse {
+  id: number
+  name: string
+  /** 정가 */
+  price: number
+  discountRate: number | null
+  discountedPrice: number | null
+  stockQuantity: number
+  soldOut: boolean
+  imageUrl: string | null
+  categoryId: number
+  categoryName: string
+}
+
+/** GET /api/products/suggestions 한 건. name으로 다시 검색한다 */
+export interface SearchSuggestion {
+  name: string
+  categoryId: number
+  categoryName: string
+}
+
+/** GET /api/products/{productId} */
+export interface ProductDetailResponse extends Omit<ProductSummaryResponse, 'categoryId' | 'categoryName'> {
+  /** 소분류 + 대분류(parent) */
+  category: { id: number; name: string; parentId: number; parentName: string }
+  manufacturer: string | null
+  seller: string | null
+  capacity: string | null
+  allergy: string | null
+  rawMaterials: string | null
+  nutrient: string | null
+}
+
+export type ProductSort = 'LATEST' | 'PRICE_ASC' | 'PRICE_DESC' | 'NAME'
+
+/** 상품 목록·개수 조회 조건 */
+export interface ProductFilter {
+  /** 대분류(1~11) 또는 소분류(101~) id */
+  categoryId?: number
+  keyword?: string
+  /** 기본은 품절 제외 */
+  includeSoldOut?: boolean
+  discountOnly?: boolean
+}
+
+/** 상품 상세 (목업용. 실제 응답은 ProductDetailResponse) */
 export interface ProductDetail extends ProductSummary {
   description: string
   origin: string
@@ -91,8 +156,59 @@ export interface CouponPromo {
   amount: number
   /** 금액 아래 조건 (예: "2만원 이상") */
   condition: string
-  /** 마감 시각 (ISO) */
-  endsAt: string
+  /** 카운트다운 목표 시각 (ISO). 발급 중이면 마감, 오픈 전이면 오픈 시각. 마감이 없는 쿠폰은 생략 */
+  endsAt?: string
+  /** 남은 수량 (선착순) */
+  remaining?: number
+}
+
+/** 선착순 쿠폰 발급 상태. SCHEDULED 오픈 전 / OPEN 발급 중 / SOLD_OUT 소진 / CLOSED 마감 */
+export type CouponIssueStatus = 'SCHEDULED' | 'OPEN' | 'SOLD_OUT' | 'CLOSED'
+
+/** GET /api/coupons 한 건. 시각은 모두 시간대 표시가 없는 한국 시간 */
+export interface CouponResponse {
+  couponId: number
+  name: string
+  /** 적용 대상 대분류. null이면 전체 상품 */
+  categoryId: number | null
+  status: CouponIssueStatus
+  opensAt: string
+  closesAt: string | null
+  secondsUntilOpen: number
+  totalQuantity: number
+  remainingQuantity: number
+  discountAmount: number
+  minOrderAmount: number
+}
+
+/** GET /api/coupons/today 한 건 (오늘의 회차 쿠폰) */
+export interface TodayCouponResponse extends CouponResponse {
+  categoryName: string
+  secondsUntilClose: number
+  /** 내가 받았는지. 로그인 전이면 null */
+  issued: boolean | null
+}
+
+/** GET /api/coupons/{couponId}/stock (폴링용) */
+export interface CouponStockResponse {
+  couponId: number
+  status: CouponIssueStatus
+  totalQuantity: number
+  remainingQuantity: number
+}
+
+/** GET /api/users/me/coupons 한 건 */
+export interface MyCouponResponse {
+  /** 발급 id. 주문에 적용할 때 쓴다 */
+  couponHistoryId: number
+  couponId: number
+  name: string
+  categoryId: number | null
+  discountAmount: number
+  minOrderAmount: number
+  status: CouponStatus
+  issuedAt: string
+  expiresAt: string
 }
 
 /** 이 주문에 쓸 수 있는 쿠폰 */
@@ -114,6 +230,16 @@ export interface UnavailableCoupon {
 
 /* ---------------- 회원 (회원 API) ---------------- */
 
+/** GET /api/users/me */
+export interface UserResponse {
+  userId: number
+  provider: string
+  nickname: string | null
+  email: string | null
+  profileImageUrl: string | null
+  role: 'USER' | 'ADMIN'
+}
+
 export interface Address {
   id: number
   label: string
@@ -124,21 +250,51 @@ export interface Address {
 
 /* ---------------- 장바구니 ---------------- */
 
+/** 조회 시점의 재고 상태. 최종 판정은 결제할 때 서버가 한다 */
+export type CartStockStatus =
+  /** 재고 없음. 주문할 수 없다 */
+  | 'SOLD_OUT'
+  /** 담은 수량보다 재고가 적다. 줄이면 주문할 수 있다 */
+  | 'INSUFFICIENT'
+  /** 주문할 수 있지만 10개 미만 */
+  | 'LOW_STOCK'
+  | 'SUFFICIENT'
+
+/** GET /api/cart 의 항목 하나 */
+export interface CartItemResponse {
+  cartItemId: number
+  productId: number
+  productName: string
+  imageUrl: string | null
+  price: number
+  discountRate: number | null
+  discountedPrice: number | null
+  /** 실제 적용 단가 */
+  unitPrice: number
+  quantity: number
+  lineAmount: number
+  lineListAmount: number
+  stockQuantity: number
+  stockStatus: CartStockStatus
+}
+
+/** GET /api/cart, 담기, 수량 변경의 응답. 합계는 상품 금액만 (배송비·쿠폰은 주문서) */
+export interface CartResponse {
+  items: CartItemResponse[]
+  itemCount: number
+  listAmount: number
+  productDiscountAmount: number
+  itemsAmount: number
+}
+
 /** 장바구니 항목 — 가격은 조회 때마다 상품 쪽 최신 값 */
 export interface CartItem {
   cartItemId: number
   product: ProductSummary
   quantity: number
   lineAmount: number
-  soldOut: boolean
-  reason: 'OUT_OF_STOCK' | 'NOT_ON_SALE' | null
-}
-
-export interface CartSummary {
-  count: number
-  originalTotal: number
-  productDiscount: number
-  totalAmount: number
+  stockQuantity: number
+  stockStatus: CartStockStatus
 }
 
 /* ---------------- 주문 ---------------- */
@@ -267,5 +423,5 @@ export type CouponRequestStatus = 'PENDING' | 'ISSUED' | 'SOLD_OUT' | 'ALREADY_I
 /** 주문서 결제 수단. WALLET = 충전해 둔 잔액(부족분만 토스 충전), TOSS = 토스 바로 결제(카드·토스페이) */
 export type PayMethod = 'WALLET' | 'TOSS'
 
-/** 상품 상세 쿠폰 받기 버튼 상태 (쿠폰 API 응답 기준) */
-export type CouponClaimStatus = 'available' | 'claiming' | 'claimed' | 'already' | 'soldOut'
+/** 쿠폰 받기 버튼 상태 (쿠폰 API 응답 기준). upcoming = 오픈 전, closed = 발급 마감 */
+export type CouponClaimStatus = 'available' | 'claiming' | 'claimed' | 'already' | 'soldOut' | 'upcoming' | 'closed'
