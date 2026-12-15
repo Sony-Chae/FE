@@ -23,6 +23,8 @@ const props = withDefaults(
 
 const message = ref('')
 const to = ref<RouteLocationRaw>()
+const label = ref('')
+const done = ref(false)
 /** 같은 문구를 연달아 띄워도 다시 나타나는 것처럼 보이게 한다 */
 const shown = ref(0)
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -30,11 +32,14 @@ let timer: ReturnType<typeof setTimeout> | undefined
 /**
  * 알림을 띄운다. 이미 떠 있으면 새 문구로 바꾸고 시간을 다시 잰다.
  * link를 주면 성공 알림(체크 + 오른쪽 링크), 없으면 문구만 띄운다 (실패 이유 등)
+ * options.linkLabel: 이번 알림만 링크 글자를 바꾼다. options.done: 체크 아이콘을 쓸지 (기본은 link가 있을 때)
  */
-const show = (text: string, link?: RouteLocationRaw) => {
+const show = (text: string, link?: RouteLocationRaw, options: { linkLabel?: string; done?: boolean } = {}) => {
   clearTimeout(timer)
   message.value = text
   to.value = link
+  label.value = options.linkLabel ?? props.actionLabel
+  done.value = options.done ?? !!link
   shown.value++
   timer = setTimeout(() => {
     message.value = ''
@@ -50,9 +55,9 @@ defineExpose({ show })
   <div class="base-toast" :class="`base-toast--${placement}`" role="status">
     <Transition name="toast">
       <div v-if="message" :key="shown" class="base-toast__box">
-        <BaseIcon :name="to ? 'check' : 'alert'" :size="18" />
+        <BaseIcon :name="done ? 'check' : 'alert'" :size="18" />
         <span class="base-toast__text">{{ message }}</span>
-        <RouterLink v-if="to" :to="to" class="base-toast__action">{{ actionLabel }}</RouterLink>
+        <RouterLink v-if="to" :to="to" class="base-toast__action" @click="message = ''">{{ label }}</RouterLink>
       </div>
     </Transition>
   </div>
@@ -81,7 +86,7 @@ defineExpose({ show })
 
 .base-toast__box {
   min-height: 52px;
-  padding: 0 var(--space-4);
+  padding: var(--space-1) var(--space-4);
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -95,9 +100,12 @@ defineExpose({ show })
 
 .base-toast__text {
   flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .base-toast__action {
+  flex: none;
   min-height: var(--size-touch);
   display: flex;
   align-items: center;

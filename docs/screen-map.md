@@ -9,11 +9,11 @@
 |---|---|---|---|---|---|
 | 01 | 로그인 | `/login?redirect=` | LoginPage | BaseButton(kakao, ghost), BaseBadge | 카카오 인가 페이지로 이동 |
 | — | 카카오 로그인 콜백 | `/oauth/kakao` | KakaoCallbackPage | StatusHero, BottomCTA | (회원) `POST /api/auth/kakao` |
-| — | 마이 · 로그아웃 | `/my` (탭, 로그인 필요) | MyPage | AppHeader(title), SectionCard, SummaryRow | (회원) `GET /api/users/me`, `POST /api/auth/logout` |
-| 02 | 홈 · 쿠폰 배너 + 카테고리 + TOP 10 + 할인 상품 | `/` | HomePage | AppHeader(home), SearchInput, **BaseCarousel + CouponBanner**, CategoryGrid, **RankingList**, ProductCard(vertical), BottomTabBar | (쿠폰) `GET /api/coupons/today` · (상품) `GET /api/categories`, `GET /api/products/best-sellers`, `GET /api/products?discountOnly=true` |
+| — | 마이 · 로그아웃 | `/my` (탭, 로그인 필요) | MyPage | AppHeader(title), SectionCard, SummaryRow, **BaseSwitch** | (회원) `GET /api/users/me`, `POST /api/auth/logout` · (알림) `GET·PUT /api/users/me/notification-settings` |
+| 02 | 홈 · 쿠폰 배너 + 카테고리 + TOP 10 + 할인 상품 | `/` | HomePage | AppHeader(home), SearchInput, **BaseCarousel + CouponBanner**, CategoryGrid, **RankingList**, ProductCard(vertical), BottomTabBar | (쿠폰) `GET /api/coupons/today` · (상품) `GET /api/categories`, `GET /api/products/best-sellers`, `GET /api/products?discountOnly=true` · (알림) `GET /api/users/me/notifications/unread-count` |
 | S1 | 검색 · 자동완성 · 최근/인기 검색어 | `/search?keyword=` | SearchPage | AppHeader(search slot), SearchInput, **SearchSuggestList**, **RecentKeywords**, **PopularKeywords** | (상품) `GET /api/products/suggestions`, `GET /api/popular-searches` · (회원) `GET·DELETE /api/users/me/recent-searches` |
 | S2 | 상품 목록 · 검색 결과 | `/products?keyword=&categoryId=&discountOnly=&includeSoldOut=&sort=` | ProductListPage | AppHeader(back, search slot, showCart), SearchInput(to), **CategoryFilter**, BaseChip, **ProductCard(grid)**, BottomSheet | (상품) `GET /api/products`, `GET /api/products/count`, `GET /api/categories` |
-| D1 | 상품 상세 · 쿠폰 받기(옵션) | `/products/:id` | ProductDetailPage | AppHeader(back, showCart), ProductThumb, PriceTag(lg), **CouponReceiveCard**, SectionCard, SummaryRow, BottomCTA, **BaseToast** | (상품) `GET /api/products/{id}` · (쿠폰) `GET /api/coupons/today`, `POST /api/users/me/coupons`. (장바구니) `POST /api/cart/items`. 바로 구매는 목업, 재입고 알림은 API가 없어 뺌 |
+| D1 | 상품 상세 · 쿠폰 받기(옵션) | `/products/:id` | ProductDetailPage | AppHeader(back, showCart), ProductThumb, PriceTag(lg), **CouponReceiveCard**, SectionCard, SummaryRow, BottomCTA, **BaseToast** | (상품) `GET /api/products/{id}` · (쿠폰) `GET /api/coupons/today`, `POST /api/users/me/coupons`. (장바구니) `POST /api/cart/items` · (알림) `GET·POST·DELETE /api/products/{id}/restock-subscriptions` (품절일 때). 바로 구매는 목업 |
 
 ## 장바구니 · 주문서
 
@@ -46,6 +46,9 @@
 | 10 | 쿠폰함 | `/coupons` (탭, 로그인 필요) | CouponsPage | AppHeader(title), BaseTabs, CouponCard, BottomTabBar | (쿠폰) `GET /api/users/me/coupons?status=&cursor=` |
 | — | 쿠폰 받기 | `/coupons/today` | CouponClaimPage | AppHeader(back), **CouponReceiveCard**, NoticeBanner | (쿠폰) `GET /api/coupons/today`, `GET /api/coupons`, `GET /api/coupons/{id}/stock`, `GET·POST /api/users/me/coupons` |
 | — | 쿠폰 오픈 알림 ("20시 쿠폰이 열렸어요") | 모든 화면 (`meta.quiet` 제외) | App.vue | **BaseToast**(top), `useCouponOpenAlert` | (쿠폰) `GET /api/coupons/today`의 `secondsUntilOpen`으로 시간을 맞춘다. 서버 알림은 쓰지 않는다 |
+| — | 새 알림 토스트 (실시간) | 모든 화면 (`meta.quiet` 제외) | App.vue | **BaseToast**(top), `stores/notifications.ts` | (알림) `GET /api/users/me/notifications/stream` (SSE) |
+| — | 알림 종 + 안 읽은 수 | 홈, 탭 화면, 상품 목록·상세, 장바구니, 주문 상세 | 각 페이지 | AppHeader(home 또는 `showNotice`), `stores/notifications.ts` | (알림) `GET /api/users/me/notifications/unread-count` |
+| — | 알림 목록 | `/notifications` (로그인 필요) | NotificationsPage | AppHeader(back), **NotificationRow**, NoticeBanner | (알림) `GET /api/users/me/notifications?cursor=`, `POST …/{id}/read`, `POST …/read-all` |
 
 **굵게** = 디자인 v2에서 새로 만든 컴포넌트.
 

@@ -5,7 +5,7 @@ import { createRouter, createWebHistory, START_LOCATION, type RouteRecordRaw } f
  * 라우트 = 캔버스(디자인 v2) 화면. 주석은 캔버스 보드 이름.
  * meta.tab: BottomTabBar 활성 탭. 탭 루트 화면에만 붙인다.
  * meta.requiresAuth: 로그인해야 볼 수 있는 화면. 비로그인이면 /login?redirect=로 보낸다.
- * meta.quiet: 쿠폰 오픈 알림을 띄우지 않는 화면. 로그인·결제처럼 방해되면 안 되거나, 쿠폰 받기처럼 이미 보이는 곳.
+ * meta.quiet: 쿠폰 오픈·새 알림 토스트를 띄우지 않는 화면. 로그인·결제처럼 방해되면 안 되거나, 쿠폰 받기처럼 이미 보이는 곳.
  * 페이지는 lazy import라서 화면별로 번들이 나뉜다.
  *
  * 타임세일 화면(03·04·05·12)은 이 레포에 없다.
@@ -39,7 +39,8 @@ export const routes: RouteRecordRaw[] = [
   { path: '/coupons', name: 'coupons', component: () => import('@/pages/CouponsPage.vue'), meta: { tab: 'coupons', requiresAuth: true } }, // 10
   { path: '/coupons/today', name: 'coupons-today', component: () => import('@/pages/CouponClaimPage.vue'), meta: { quiet: true } }, // 쿠폰 받기
 
-  // 마이
+  // 알림 · 마이
+  { path: '/notifications', name: 'notifications', component: () => import('@/pages/NotificationsPage.vue'), meta: { requiresAuth: true } },
   { path: '/my', name: 'my', component: () => import('@/pages/MyPage.vue'), meta: { tab: 'my', requiresAuth: true } },
 
   { path: '/:pathMatch(.*)*', redirect: '/' },

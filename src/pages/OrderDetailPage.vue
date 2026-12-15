@@ -17,6 +17,11 @@ import OrderItemRow from '@/components/composite/OrderItemRow.vue'
 import BottomSheet from '@/components/composite/BottomSheet.vue'
 import StatusHero from '@/components/composite/StatusHero.vue'
 import { orderSteps, paidOrder, won } from '@/mocks/data'
+import { useNotificationStore } from '@/stores/notifications'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+const notifications = useNotificationStore()
 
 const order = ref({ ...paidOrder })
 const a = computed(() => order.value.amounts)
@@ -33,7 +38,7 @@ const cancel = () => {
 
 <template>
   <PageLayout>
-    <template #header><AppHeader title="주문 상세" back-to="/orders" /></template>
+    <template #header><AppHeader title="주문 상세" back-to="/orders" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')" /></template>
 
     <SectionCard>
       <div class="detail__top">

@@ -11,6 +11,11 @@ import BottomTabBar from '@/components/layout/BottomTabBar.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
 import OrderCard from '@/components/composite/OrderCard.vue'
 import { orders } from '@/mocks/data'
+import { useNotificationStore } from '@/stores/notifications'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+const notifications = useNotificationStore()
 
 type Filter = 'all' | 'paid' | 'canceled'
 const filter = ref<Filter>('all')
@@ -28,7 +33,7 @@ const visible = computed(() =>
 <template>
   <PageLayout>
     <template #header>
-      <AppHeader variant="title" title="주문 내역" class="orders__header">
+      <AppHeader variant="title" title="주문 내역" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')" class="orders__header">
         <div class="orders__filters">
           <BaseChip v-for="f in filters" :key="f.key" :selected="filter === f.key" @click="filter = f.key">
             {{ f.label }}

@@ -1,9 +1,9 @@
 /**
  * API 경로를 모아 두는 곳. 경로가 바뀌면 화면을 고치지 않고 이 파일만 고친다.
- * 화면은 이 객체를 직접 쓰지 않고 도메인별 함수(auth.ts · products.ts · search.ts · cart.ts · coupons.ts)를 부른다.
+ * 화면은 이 객체를 직접 쓰지 않고 도메인별 함수(auth.ts · products.ts · search.ts · cart.ts · coupons.ts · notifications.ts)를 부른다.
  *
  * 기준: 백엔드 SonChae 저장소의 컨트롤러 (Swagger http://localhost:8080/swagger-ui.html)
- * 연동됨: 인증·회원, 상품·카테고리, 검색(자동완성·최근·인기), 장바구니, 쿠폰
+ * 연동됨: 인증·회원, 상품·카테고리, 검색(자동완성·최근·인기), 장바구니, 쿠폰, 알림(재입고)
  * 아직 목업: 주문, 결제, 잔액
  *
  * API 하나 붙이는 순서
@@ -27,6 +27,7 @@ export const API = {
     suggestions: '/api/products/suggestions',
     bestSellers: '/api/products/best-sellers',
     detail: (productId: number) => `/api/products/${productId}`,
+    restock: (productId: number) => `/api/products/${productId}/restock-subscriptions`,
   },
   popularSearches: '/api/popular-searches',
   recentSearches: '/api/users/me/recent-searches',
@@ -40,5 +41,13 @@ export const API = {
     today: '/api/coupons/today',
     stock: (couponId: number) => `/api/coupons/${couponId}/stock`,
     mine: '/api/users/me/coupons',
+  },
+  notifications: {
+    list: '/api/users/me/notifications',
+    unreadCount: '/api/users/me/notifications/unread-count',
+    readAll: '/api/users/me/notifications/read-all',
+    read: (notificationId: number) => `/api/users/me/notifications/${notificationId}/read`,
+    stream: '/api/users/me/notifications/stream',
+    settings: '/api/users/me/notification-settings',
   },
 } as const
