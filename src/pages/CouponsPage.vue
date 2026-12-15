@@ -1,30 +1,32 @@
 <script setup lang="ts">
 /**
- * 10 쿠폰함
- * 상태 탭: 사용 가능 / 사용함 / 만료.
- * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
+ * 10 쿠폰함 — 로그인해야 들어올 수 있다.
+ * 상태 탭: 사용 가능 / 사용 완료 / 만료. 탭마다 커서 페이징(무한 스크롤). 개수는 API가 주지 않아 표시하지 않는다.
+ * API(쿠폰): GET /api/users/me/coupons?status=&cursor=
  * 타임세일 쿠폰 안내는 이 레포 범위가 아니다.
  */
-import { computed, ref } from 'vue'
+import { ref, useTemplateRef, watch } from 'vue'
+import { fetchMyCoupons } from '@/api/coupons'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
 import BaseTabs, { type TabItem } from '@/components/base/BaseTabs.vue'
 import CouponCard from '@/components/composite/CouponCard.vue'
+import NoticeBanner from '@/components/composite/NoticeBanner.vue'
+import { useInfiniteList } from '@/composables/useInfiniteList'
 import type { CouponStatus } from '@/types/domain'
-import { coupons } from '@/mocks/data'
 
 const tab = ref<CouponStatus>('AVAILABLE')
-const count = (s: CouponStatus) => coupons.filter((c) => c.status === s).length
-const tabs = computed<TabItem[]>(() => [
-  { key: 'AVAILABLE', label: '사용 가능', count: count('AVAILABLE') },
-  { key: 'USED', label: '사용 완료', count: count('USED') },
-  { key: 'EXPIRED', label: '만료', count: count('EXPIRED') },
-])
+const tabs: TabItem[] = [
+  { key: 'AVAILABLE', label: '사용 가능' },
+  { key: 'USED', label: '사용 완료' },
+  { key: 'EXPIRED', label: '만료' },
+]
 
-const available = computed(() => coupons.filter((c) => c.status === 'AVAILABLE'))
-const inactive = computed(() => coupons.filter((c) => c.status !== 'AVAILABLE'))
-const filtered = computed(() => coupons.filter((c) => c.status === tab.value))
+const bottom = useTemplateRef<HTMLElement>('bottom')
+const { items, loading, loaded, error, loadMore, reset } = useInfiniteList((cursor) => fetchMyCoupons(tab.value, cursor), bottom)
+watch(tab, reset, { immediate: true })
 </script>
 
 <template>
@@ -35,29 +37,29 @@ const filtered = computed(() => coupons.filter((c) => c.status === tab.value))
       </AppHeader>
     </template>
 
-    <template v-if="tab === 'AVAILABLE'">
-      <CouponCard v-for="c in available" :key="c.id" :coupon="c" to="/" />
-      <h2 v-if="inactive.length" class="coupons__sub">최근 사용·만료</h2>
-      <CouponCard v-for="c in inactive" :key="c.id" :coupon="c" />
+    <BaseButton variant="outline-brand" size="md" block to="/coupons/today">오늘의 쿠폰 받으러 가기</BaseButton>
+
+    <CouponCard
+      v-for="c in items"
+      :key="c.id"
+      :coupon="c"
+      :to="{ path: '/products', query: c.categoryId === null ? {} : { categoryId: c.categoryId } }"
+    />
+
+    <template v-if="error">
+      <NoticeBanner dot>{{ error }}</NoticeBanner>
+      <BaseButton variant="outline" size="md" block @click="loadMore">다시 시도</BaseButton>
     </template>
-    <template v-else>
-      <CouponCard v-for="c in filtered" :key="c.id" :coupon="c" />
-      <p v-if="!filtered.length" class="coupons__empty">쿠폰이 없어요</p>
-    </template>
+    <p v-else-if="loading" class="coupons__status" role="status">불러오는 중…</p>
+    <p v-else-if="loaded && !items.length" class="coupons__status">쿠폰이 없어요</p>
+    <div ref="bottom" aria-hidden="true" />
 
     <template #footer><BottomTabBar /></template>
   </PageLayout>
 </template>
 
 <style scoped>
-.coupons__sub {
-  margin-top: 10px;
-  font-size: var(--text-md);
-  font-weight: var(--weight-heavy);
-  color: var(--color-text-secondary);
-}
-
-.coupons__empty {
+.coupons__status {
   padding: var(--space-8) 0;
   text-align: center;
   color: var(--color-text-muted);

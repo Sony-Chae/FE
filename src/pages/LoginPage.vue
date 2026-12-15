@@ -1,17 +1,31 @@
 <script setup lang="ts">
 /**
- * 01 로그인
- * 카카오 버튼 → 소셜 로그인(브라우저 이동) → 콜백에서 토큰을 받고 홈으로.
- * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
+ * 01 로그인 — 비로그인으로 앱을 열면 처음 나오는 화면 (router/index.ts). "둘러보기"를 누르면 홈으로 간다.
+ * 카카오 버튼 → 카카오 인가 페이지 → /oauth/kakao(KakaoCallbackPage)에서 로그인 → ?redirect= 화면으로.
+ * 로고는 src/assets/login-logo.(png|webp|jpg|svg)를 넣으면 나온다. 없으면 글자로 대신한다.
+ * API(회원): 없음 (인가 코드 교환은 콜백 화면이 한다)
  */
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { isKakaoConfigured, startKakaoLogin } from '@/api/kakao'
+import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
+import illustration from '@/assets/login-illustration.svg'
 
-const loginWithKakao = () => {
-  // TODO: 소셜 로그인 시작 주소로 이동 (API 확정 후)
-}
+/** 파일이 아직 없어도 빌드가 깨지지 않도록 glob으로 찾는다 */
+const logo = Object.values(
+  import.meta.glob<string>('@/assets/login-logo.{png,webp,jpg,svg}', { eager: true, query: '?url', import: 'default' }),
+)[0]
+
+const route = useRoute()
+/** 로그인 뒤 돌아갈 앱 안 경로. 다른 사이트 주소는 받지 않는다 */
+const redirect = computed(() => {
+  const to = route.query.redirect
+  return typeof to === 'string' && /^\/(?![/\\])/.test(to) ? to : '/'
+})
 </script>
 
 <template>
@@ -20,15 +34,19 @@ const loginWithKakao = () => {
     <span class="login__deco login__deco--b" aria-hidden="true" />
 
     <div class="login__intro">
-      <BaseBadge tone="highlight" shape="pill" class="login__tag">밤 11시 전 주문하면 내일 아침 도착</BaseBadge>
-      <h1 class="login__logo">[마트앱]</h1>
-      <p class="login__copy">오늘 장보기,<br />내일 아침 7시 전 <em>문 앞까지</em></p>
+      <h1 class="login__logo" :class="{ 'login__logo--image': logo }">
+        <img v-if="logo" :src="logo" alt="채소니" class="login__logo-img" />
+        <template v-else>채소니</template>
+      </h1>
+      <BaseBadge tone="highlight" shape="pill" dot class="login__tag">건강·식단 맞춤형 AI 장보기</BaseBadge>
+      <p class="login__copy">너에게 맞는 건강한 식단이 궁금하니?<br />이 <em>채소니</em>? 저 <em>채소니</em>?</p>
     </div>
 
-    <div class="login__art" aria-hidden="true" />
+    <div class="login__art"><img :src="illustration" alt="" class="login__art-img" /></div>
 
     <div class="login__actions">
-      <BaseButton variant="kakao" block @click="loginWithKakao">
+      <NoticeBanner v-if="!isKakaoConfigured" dot>.env.local에 VITE_KAKAO_CLIENT_ID를 넣어야 로그인할 수 있어요.</NoticeBanner>
+      <BaseButton variant="kakao" block :disabled="!isKakaoConfigured" @click="startKakaoLogin(redirect)">
         <template #icon><BaseIcon name="kakao" :size="20" /></template>
         카카오로 3초 만에 시작하기
       </BaseButton>
@@ -66,18 +84,35 @@ const loginWithKakao = () => {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 72px var(--space-7) 0;
+  padding: 0 var(--space-7);
+}
+
+.login__tag {
+  align-self: flex-start;
 }
 
 .login__tag :deep(.base-badge__dot) {
-  background: var(--color-sale);
+  background: var(--color-brand);
 }
 
 .login__logo {
+  padding-top: 72px;
   font-family: var(--font-display);
   font-weight: var(--weight-regular);
   font-size: var(--text-display-lg);
   line-height: var(--leading-tight);
+}
+
+/* 로고 이미지는 배경이 투명하고 화면 너비에 맞춰져 있다. 캐릭터가 화면 위 끝에 매달린 모습이 되도록 여백 없이 붙인다 */
+.login__logo--image {
+  margin: 0 calc(-1 * var(--space-7));
+  padding-top: 0;
+}
+
+.login__logo-img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .login__copy {
@@ -91,10 +126,21 @@ const loginWithKakao = () => {
   color: var(--color-highlight);
 }
 
-/* 일러스트 자리 — 디자이너 에셋으로 교체 */
 .login__art {
-  flex: 1 1 auto;
-  min-height: 200px;
+  position: relative;
+  flex: 1 1 0;
+  min-height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 로고가 커서 남는 높이가 작으면 그림이 줄어든다 */
+.login__art-img {
+  position: absolute;
+  width: 82%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .login__actions {

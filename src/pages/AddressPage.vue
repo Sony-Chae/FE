@@ -5,16 +5,17 @@
  * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
  */
 import { ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomCTA from '@/components/layout/BottomCTA.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import AddressOption from '@/components/composite/AddressOption.vue'
+import { useGoBack } from '@/composables/useGoBack'
 import { addresses } from '@/mocks/data'
 
 const route = useRoute()
-const router = useRouter()
+const goBack = useGoBack()
 /** 어느 주문서에서 왔는지 (?orderId=) */
 const orderId = Number(route.query.orderId ?? 48213)
 const back = `/orders/${orderId}/checkout`
@@ -22,7 +23,7 @@ const selected = ref(addresses.find((a) => a.isDefault)?.id)
 
 const confirm = async () => {
   // TODO: 고른 배송지를 주문에 반영 (API 확정 후)
-  router.push(back)
+  goBack(back)
 }
 </script>
 

@@ -1,8 +1,10 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { createRouter, createWebHistory, START_LOCATION, type RouteRecordRaw } from 'vue-router'
 
 /**
  * 라우트 = 캔버스(디자인 v2) 화면. 주석은 캔버스 보드 이름.
  * meta.tab: BottomTabBar 활성 탭. 탭 루트 화면에만 붙인다.
+ * meta.requiresAuth: 로그인해야 볼 수 있는 화면. 비로그인이면 /login?redirect=로 보낸다.
  * 페이지는 lazy import라서 화면별로 번들이 나뉜다.
  *
  * 타임세일 화면(03·04·05·12)은 이 레포에 없다.
@@ -11,11 +13,14 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 export const routes: RouteRecordRaw[] = [
   // 시작 · 홈 · 상품
   { path: '/login', name: 'login', component: () => import('@/pages/LoginPage.vue') }, // 01
+  { path: '/oauth/kakao', name: 'kakao-callback', component: () => import('@/pages/KakaoCallbackPage.vue') }, // 카카오 인가 후 돌아오는 주소
   { path: '/', name: 'home', component: () => import('@/pages/HomePage.vue'), meta: { tab: 'home' } }, // 02
+  { path: '/search', name: 'search', component: () => import('@/pages/SearchPage.vue') }, // S1
+  { path: '/products', name: 'products', component: () => import('@/pages/ProductListPage.vue') }, // 목록 · 검색 결과
   { path: '/products/:id', name: 'product', component: () => import('@/pages/ProductDetailPage.vue') }, // D1
 
   // 장바구니 · 주문서
-  { path: '/cart', name: 'cart', component: () => import('@/pages/CartPage.vue') }, // C1 · C2(?empty=1)
+  { path: '/cart', name: 'cart', component: () => import('@/pages/CartPage.vue'), meta: { requiresAuth: true } }, // C1 · C2(비었을 때)
   { path: '/orders/:id/checkout', name: 'checkout', component: () => import('@/pages/CheckoutPage.vue') }, // O1 · P1 · P5 · O2 · 13
   { path: '/addresses', name: 'addresses', component: () => import('@/pages/AddressPage.vue') }, // 11
 
@@ -30,7 +35,11 @@ export const routes: RouteRecordRaw[] = [
   // 주문 내역 · 쿠폰함
   { path: '/orders', name: 'orders', component: () => import('@/pages/OrdersPage.vue'), meta: { tab: 'orders' } }, // 08
   { path: '/orders/:id', name: 'order-detail', component: () => import('@/pages/OrderDetailPage.vue') }, // 09
-  { path: '/coupons', name: 'coupons', component: () => import('@/pages/CouponsPage.vue'), meta: { tab: 'coupons' } }, // 10
+  { path: '/coupons', name: 'coupons', component: () => import('@/pages/CouponsPage.vue'), meta: { tab: 'coupons', requiresAuth: true } }, // 10
+  { path: '/coupons/today', name: 'coupons-today', component: () => import('@/pages/CouponClaimPage.vue') }, // 쿠폰 받기
+
+  // 마이
+  { path: '/my', name: 'my', component: () => import('@/pages/MyPage.vue'), meta: { tab: 'my', requiresAuth: true } },
 
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
@@ -38,5 +47,22 @@ export const routes: RouteRecordRaw[] = [
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior: (to, from, saved) => saved ?? (to.path === from.path ? undefined : { top: 0 }),
+})
+
+/** 이 탭에서 "로그인 없이 둘러보기"를 골랐는지. 새로고침해도 로그인 화면으로 돌아가지 않게 한다 */
+const GUEST_KEY = 'browse-as-guest'
+
+router.beforeEach(async (to, from) => {
+  // 새로고침 직후에는 쿠키로 로그인을 되살릴 때까지 기다린다 (앱을 켤 때 한 번)
+  const auth = useAuthStore()
+  await auth.init()
+  if (to.meta.requiresAuth && !auth.isLoggedIn) return { name: 'login', query: { redirect: to.fullPath } }
+  if (auth.isLoggedIn) return to.name === 'login' ? { name: 'home' } : undefined
+
+  if (to.name === 'home') {
+    if (from.name === 'login') sessionStorage.setItem(GUEST_KEY, '1')
+    // 앱을 처음 열 때만 로그인 화면부터 보여 준다. 상품 링크처럼 다른 주소로 들어오면 그대로 연다
+    else if (from === START_LOCATION && !sessionStorage.getItem(GUEST_KEY)) return { name: 'login' }
+  }
 })

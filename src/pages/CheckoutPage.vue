@@ -97,19 +97,20 @@ const reorder = () => {
 
 /* ---------- ⑤ 결제 ---------- */
 const paying = ref(false)
+/** 결제가 끝난 주문서로 뒤로가기하지 않도록 push가 아니라 replace로 넘어간다 */
 const pay = async () => {
   paying.value = true
   try {
     if (payMethod.value === 'TOSS') {
       // TODO: 토스 바로 결제 — 결제 준비 → 토스 결제창 → 돌아와서 승인 요청 (API 확정 후)
       //       재고를 승인보다 먼저 확인하므로, 품절이면 결제 없이 /payments/fail로 간다
-      router.push({ path: '/payments/success', query: { orderId, method: 'toss' } })
+      router.replace({ path: '/payments/success', query: { orderId, method: 'toss' } })
     } else if (shortfall.value > 0) {
       // TODO: 부족분 충전 — 토스 결제창(P2) → /charges/success로 돌아옴 (API 확정 후)
-      router.push({ path: '/charges/success', query: { paymentKey: 'tgen_mock', orderId: 'CHG-mock', amount: shortfall.value } })
+      router.replace({ path: '/charges/success', query: { paymentKey: 'tgen_mock', orderId: 'CHG-mock', amount: shortfall.value } })
     } else {
       // TODO: 잔액으로 결제 (API 확정 후)
-      router.push({ path: '/payments/success', query: { orderId, charged: 0 } })
+      router.replace({ path: '/payments/success', query: { orderId, charged: 0 } })
     }
   } finally {
     paying.value = false
@@ -119,7 +120,7 @@ const pay = async () => {
 
 <template>
   <PageLayout>
-    <template #header><AppHeader title="주문서" back-to="/cart" /></template>
+    <template #header><AppHeader title="주문서" back-fallback="/cart" /></template>
 
     <SectionCard direction="row">
       <span class="checkout__label">배송지 · {{ order.address.label }}</span>
