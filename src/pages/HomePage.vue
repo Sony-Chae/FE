@@ -1,22 +1,22 @@
 <script setup lang="ts">
 /**
  * 02 홈 · 일반 피드
- * 구성: 쿠폰 배너(누르면 쿠폰 받기) · 카테고리 · 지금 할인 중 · 헤더 장바구니 배지
+ * 구성: 쿠폰 배너(누르면 쿠폰 받기) · 카테고리 · 많이 팔린 TOP 10 · 지금 할인 중 · 헤더 장바구니 배지
  * API
  * - (쿠폰) GET /api/coupons/today — 발급 중인 회차, 없으면 다음 회차
  * - (상품) GET /api/categories
  * - (상품) GET /api/products?discountOnly=true
+ * - (상품) GET /api/products/best-sellers — 최근 3일 판매 순위
  * 영역마다 따로 불러와서 하나가 실패해도 나머지는 보인다.
- * TOP 5(판매량 순위)는 API가 없어 뺐다. RankingList 컴포넌트는 Storybook에 남아 있다.
  * 헤더 장바구니 개수는 stores/cart.ts (GET /api/cart). 타임세일 영역은 이 레포에 없다.
  */
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { fetchTodayCoupons, type ClaimableCoupon } from '@/api/coupons'
 import { toApiError } from '@/api/http'
-import { fetchCategories, fetchProducts, toCategory } from '@/api/products'
+import { fetchBestSellers, fetchCategories, fetchProducts, toCategory } from '@/api/products'
 import { wonShort } from '@/utils/format'
-import type { Category, ProductSummary } from '@/types/domain'
+import type { Category, ProductSummary, RankingItem } from '@/types/domain'
 import { useCartStore } from '@/stores/cart'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
@@ -28,6 +28,7 @@ import CouponBanner from '@/components/composite/CouponBanner.vue'
 import CategoryGrid from '@/components/composite/CategoryGrid.vue'
 import ProductCard from '@/components/composite/ProductCard.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
+import RankingList from '@/components/composite/RankingList.vue'
 
 const router = useRouter()
 const cart = useCartStore()
@@ -62,7 +63,15 @@ const loadProducts = async () => {
   }
 }
 
+/* ---------- 많이 팔린 TOP 10 ---------- */
+const best = ref<RankingItem[]>([])
+/** 부가 정보라서 실패하거나 판매 내역이 없으면 조용히 숨긴다 */
+const loadBest = async () => {
+  best.value = await fetchBestSellers().catch(() => [])
+}
+
 onMounted(() => {
+  loadBest()
   loadCoupons()
   loadProducts()
 })
@@ -90,6 +99,8 @@ onMounted(() => {
       :items="categories"
       @select="(key) => router.push({ path: '/products', query: { categoryId: key } })"
     />
+
+    <RankingList v-if="best.length" :items="best" :title="`최근 3일 많이 팔린 TOP ${best.length}`" />
 
     <section v-if="deals.length" class="home__section">
       <div class="home__section-head">

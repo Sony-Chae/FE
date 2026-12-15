@@ -72,6 +72,13 @@ export interface ProductSummaryResponse {
   categoryName: string
 }
 
+/** GET /api/products/best-sellers (최근 3일, 최대 10개. 품절 상품은 빠진다) */
+export interface BestSellersResponse {
+  products: { rank: number; product: ProductSummaryResponse; soldCount: number }[]
+  /** 순위를 계산한 시각 (KST). 아직 계산 전이면 null */
+  updatedAt: string | null
+}
+
 /** GET /api/products/suggestions 한 건. name으로 다시 검색한다 */
 export interface SearchSuggestion {
   name: string

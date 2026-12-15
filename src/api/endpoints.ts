@@ -25,6 +25,7 @@ export const API = {
     list: '/api/products',
     count: '/api/products/count',
     suggestions: '/api/products/suggestions',
+    bestSellers: '/api/products/best-sellers',
     detail: (productId: number) => `/api/products/${productId}`,
   },
   popularSearches: '/api/popular-searches',

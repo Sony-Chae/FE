@@ -2,6 +2,7 @@
 import { API } from './endpoints'
 import { http } from './http'
 import type {
+  BestSellersResponse,
   Category,
   CategoryResponse,
   CursorPage,
@@ -10,6 +11,7 @@ import type {
   ProductSort,
   ProductSummary,
   ProductSummaryResponse,
+  RankingItem,
   Tone,
 } from '@/types/domain'
 
@@ -78,3 +80,10 @@ export const fetchProductCount = async (params: ProductFilter) =>
 
 export const fetchProduct = async (productId: number) =>
   (await http.get<ProductDetailResponse>(API.products.detail(productId))).data
+
+/** 최근 3일 많이 팔린 상품 (1위부터 최대 10개). 판매 내역이 없으면 빈 배열 */
+export const fetchBestSellers = async (): Promise<RankingItem[]> =>
+  (await http.get<BestSellersResponse>(API.products.bestSellers)).data.products.map((b) => ({
+    ...b,
+    product: toProductSummary(b.product, b.product.categoryId),
+  }))
