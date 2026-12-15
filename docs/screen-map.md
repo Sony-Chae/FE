@@ -45,6 +45,7 @@
 | 09 | 주문 상세 · 취소 | `/orders/:id` | OrderDetailPage | OrderStepper, **OrderItemRow**, SectionCard, SummaryRow, BottomSheet, BaseButton(outline-danger) | 미정 |
 | 10 | 쿠폰함 | `/coupons` (탭, 로그인 필요) | CouponsPage | AppHeader(title), BaseTabs, CouponCard, BottomTabBar | (쿠폰) `GET /api/users/me/coupons?status=&cursor=` |
 | — | 쿠폰 받기 | `/coupons/today` | CouponClaimPage | AppHeader(back), **CouponReceiveCard**, NoticeBanner | (쿠폰) `GET /api/coupons/today`, `GET /api/coupons`, `GET /api/coupons/{id}/stock`, `GET·POST /api/users/me/coupons` |
+| — | 쿠폰 오픈 알림 ("20시 쿠폰이 열렸어요") | 모든 화면 (`meta.quiet` 제외) | App.vue | **BaseToast**(top), `useCouponOpenAlert` | (쿠폰) `GET /api/coupons/today`의 `secondsUntilOpen`으로 시간을 맞춘다. 서버 알림은 쓰지 않는다 |
 
 **굵게** = 디자인 v2에서 새로 만든 컴포넌트.
 

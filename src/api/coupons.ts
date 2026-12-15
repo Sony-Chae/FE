@@ -83,6 +83,21 @@ const getToday = async () => {
 /** 오늘의 회차 쿠폰 (12·14·16·20시). 마감·소진된 회차도 온다 */
 export const fetchTodayCoupons = async () => (await getToday()).map(fromToday)
 
+/** 아직 열리지 않은 오늘의 회차 */
+export interface CouponOpening {
+  /** 오픈 시 (12·14·16·20) */
+  hour: number
+  /** 오픈 시각(ms). 서버가 준 남은 초로 계산해서 기기 시계가 틀려도 맞다 */
+  opensAt: number
+}
+
+/** 오늘 남은 회차의 오픈 시각 (빠른 순). 오픈 알림용 */
+export const fetchCouponOpenings = async (): Promise<CouponOpening[]> =>
+  (await getToday())
+    .filter((c) => c.status === 'SCHEDULED')
+    .map((c) => ({ hour: kstHour(c.opensAt), opensAt: Date.now() + c.secondsUntilOpen * 1000 }))
+    .sort((a, b) => a.opensAt - b.opensAt)
+
 /**
  * 이 쿠폰들 중 내가 받은 것의 id (쓴 것·기한 지난 것 포함).
  * 내 쿠폰은 최신순이므로, 가장 먼저 열린 쿠폰의 오픈 시각보다 앞선 기록이 나오면 더 볼 필요가 없다.

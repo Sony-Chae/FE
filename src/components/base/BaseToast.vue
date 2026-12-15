@@ -2,6 +2,7 @@
 /**
  * 잠깐 떴다 사라지는 알림. 화면을 가리지 않고 방금 한 일의 결과를 알려 준다. (장바구니에 담았어요 · 보러 가기)
  * PageLayout의 footer 슬롯 안에 두면 하단 버튼 바로 위에 뜬다. 부모가 ref로 show()를 부른다.
+ * 어느 화면에서든 떠야 하는 알림은 placement="top"으로 App.vue에 둔다. (쿠폰이 열렸어요 · 받으러 가기)
  * 사용자가 답해야 하는 일이면 BottomSheet, 계속 보여야 하는 안내면 NoticeBanner를 쓴다.
  */
 import { onBeforeUnmount, ref } from 'vue'
@@ -14,8 +15,10 @@ const props = withDefaults(
     actionLabel?: string
     /** 떠 있는 시간(ms) */
     duration?: number
+    /** above-footer=하단 버튼 바로 위, top=화면 위쪽 헤더 아래에 고정 */
+    placement?: 'above-footer' | 'top'
   }>(),
-  { actionLabel: '보러 가기', duration: 4000 },
+  { actionLabel: '보러 가기', duration: 4000, placement: 'above-footer' },
 )
 
 const message = ref('')
@@ -44,7 +47,7 @@ defineExpose({ show })
 
 <template>
   <!-- 스크린리더가 읽도록 role=status 자리는 항상 그려 둔다 -->
-  <div class="base-toast" role="status">
+  <div class="base-toast" :class="`base-toast--${placement}`" role="status">
     <Transition name="toast">
       <div v-if="message" :key="shown" class="base-toast__box">
         <BaseIcon :name="to ? 'check' : 'alert'" :size="18" />
@@ -57,11 +60,23 @@ defineExpose({ show })
 
 <style scoped>
 .base-toast {
+  pointer-events: none;
+}
+
+.base-toast--above-footer {
   position: absolute;
   right: var(--space-4);
   bottom: calc(100% + var(--space-3));
   left: var(--space-4);
-  pointer-events: none;
+}
+
+.base-toast--top {
+  position: fixed;
+  top: calc(var(--size-header) + var(--space-3));
+  left: 50%;
+  z-index: var(--z-sticky);
+  width: calc(min(100%, var(--app-max-width)) - 2 * var(--space-4));
+  transform: translateX(-50%);
 }
 
 .base-toast__box {
