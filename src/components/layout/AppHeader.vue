@@ -4,18 +4,23 @@
  * - back: 뒤로가기 + 제목 (주문서, 주문 상세, 배송지 등 하위 화면). showCart면 오른쪽에 장바구니 버튼 (상품 상세)
  * - title: 큰 제목만 (쿠폰함, 주문 내역 등 탭 루트 화면). 아래 slot에 탭/필터를 넣는다.
  * - home: 로고 + (선택) 동네 + 장바구니 (홈 전용). 아래 slot에 검색창을 넣는다.
+ * - back + search slot: 제목 자리에 검색창 (검색, 검색 결과)
  *   장바구니 버튼은 cart-click을 보낸다 → 화면에서 /cart로 이동.
  */
-import { useRouter, type RouteLocationRaw } from 'vue-router'
+import type { RouteLocationRaw } from 'vue-router'
 import BaseIcon from '@/components/base/BaseIcon.vue'
+import { useGoBack } from '@/composables/useGoBack'
+import logo from '@/assets/logo.webp'
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     variant?: 'back' | 'title' | 'home'
     /** 제목 (home에서는 무시) */
     title?: string
-    /** 뒤로가기 목적지. 없으면 history.back() */
+    /** 뒤로가기 목적지. 어디서 왔든 항상 여기로 간다. 없으면 바로 전 화면 */
     backTo?: RouteLocationRaw
+    /** backTo가 없고 전 화면도 없을 때(주소로 바로 열었을 때) 갈 곳. 기본은 홈 */
+    backFallback?: RouteLocationRaw
     /** home: 현재 동네 이름. 비우면 동네 버튼을 숨김 */
     region?: string
     /** home·back(showCart): 장바구니 담긴 개수 */
@@ -36,21 +41,23 @@ defineEmits<{
 defineSlots<{
   /** 헤더 아래쪽 (탭, 필터 칩, 검색창) */
   default?(): unknown
+  /** back: 제목 대신 들어갈 검색창 (SearchInput) */
+  search?(): unknown
   /** back: 오른쪽 액션 */
   actions?(): unknown
 }>()
 
-const router = useRouter()
-const goBack = () => (props.backTo ? router.push(props.backTo) : router.back())
+const goBack = useGoBack()
 </script>
 
 <template>
   <header class="app-header" :class="`app-header--${variant}`">
     <div v-if="variant === 'back'" class="app-header__bar">
-      <button type="button" class="app-header__icon-btn" aria-label="뒤로" @click="goBack">
+      <button type="button" class="app-header__icon-btn" aria-label="뒤로" @click="goBack(backTo, backFallback)">
         <BaseIcon name="back" :stroke-width="2.2" />
       </button>
-      <h1 class="app-header__title">{{ title }}</h1>
+      <div v-if="$slots.search" class="app-header__search"><slot name="search" /></div>
+      <h1 v-else class="app-header__title">{{ title }}</h1>
       <div class="app-header__actions">
         <slot name="actions" />
         <button
@@ -70,7 +77,7 @@ const goBack = () => (props.backTo ? router.push(props.backTo) : router.back())
 
     <div v-else class="app-header__home">
       <div class="app-header__brand">
-        <span class="app-header__logo">[마트앱]</span>
+        <h1><img :src="logo" alt="채소니" class="app-header__logo" /></h1>
         <button v-if="region" type="button" class="app-header__region" @click="$emit('region-click')">{{ region }} ▾</button>
       </div>
       <button
@@ -130,6 +137,16 @@ const goBack = () => (props.backTo ? router.push(props.backTo) : router.back())
   font-weight: var(--weight-heavy);
 }
 
+.app-header__search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 검색창 옆에 장바구니가 없으면 오른쪽 여백을 준다 */
+.app-header__search:has(+ .app-header__actions:empty) {
+  margin-right: var(--space-2);
+}
+
 .app-header__page-title {
   font-size: var(--text-3xl);
   font-weight: var(--weight-black);
@@ -143,14 +160,14 @@ const goBack = () => (props.backTo ? router.push(props.backTo) : router.back())
 
 .app-header__brand {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-2);
 }
 
 .app-header__logo {
-  font-family: var(--font-display);
-  font-size: 24px;
-  color: var(--color-text-brand);
+  display: block;
+  width: auto;
+  height: 34px;
 }
 
 .app-header__region {

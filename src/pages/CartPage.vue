@@ -1,17 +1,15 @@
 <script setup lang="ts">
 /**
- * C1 장바구니 / C2 비어 있음
- * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
+ * C1 장바구니 / C2 비어 있음 (로그인 필요)
+ * API: GET /api/cart, PATCH·DELETE /api/cart/items/{id} — 모두 stores/cart.ts를 거친다
  * 규칙
  * - 담을 때·주문서 만들 때 재고는 확인만, 차감은 결제 시점 (ADR-006)
- * - 품절·판매 중지 상품은 따로 묶고 선택 불가, 합계에서 제외
- * - 쿠폰은 주문서에서 적용
- * - 결제가 끝나면 서버가 PAYMENT_COMPLETED 이벤트로 산 상품만 비움
- *
- * 목업: ?empty=1 이면 C2 빈 상태
+ * - 품절은 따로 묶고, 품절·재고 부족은 선택 불가에 합계에서 제외
+ * - 배송비·쿠폰은 주문서에서 계산
+ * 주문하기는 아직 목업 주문서로 간다.
  */
-import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomCTA from '@/components/layout/BottomCTA.vue'
@@ -20,24 +18,31 @@ import SectionCard from '@/components/composite/SectionCard.vue'
 import SummaryRow from '@/components/composite/SummaryRow.vue'
 import StatusHero from '@/components/composite/StatusHero.vue'
 import CartItemRow from '@/components/composite/CartItemRow.vue'
-import { cartItems, won } from '@/mocks/data'
+import NoticeBanner from '@/components/composite/NoticeBanner.vue'
+import { useCartStore } from '@/stores/cart'
+import type { CartItem } from '@/types/domain'
+import { won } from '@/utils/format'
 
-const route = useRoute()
 const router = useRouter()
+const cart = useCartStore()
+// 담은 뒤 가격·재고가 바뀌었을 수 있어 열 때마다 다시 불러온다
+onMounted(cart.load)
 
-const items = ref(route.query.empty ? [] : cartItems.map((i) => ({ ...i })))
-const selected = ref<Record<number, boolean>>(Object.fromEntries(items.value.map((i) => [i.cartItemId, !i.soldOut])))
+/** 선택을 푼 항목. 새로 담긴 항목은 선택된 채로 시작한다 */
+const unselected = ref<Record<number, boolean>>({})
+const orderable = (i: CartItem) => i.stockStatus !== 'SOLD_OUT' && i.stockStatus !== 'INSUFFICIENT'
 
-const sellable = computed(() => items.value.filter((i) => !i.soldOut))
-const soldOut = computed(() => items.value.filter((i) => i.soldOut))
-const picked = computed(() => sellable.value.filter((i) => selected.value[i.cartItemId]))
+const available = computed(() => cart.items.filter((i) => i.stockStatus !== 'SOLD_OUT'))
+const soldOut = computed(() => cart.items.filter((i) => i.stockStatus === 'SOLD_OUT'))
+const sellable = computed(() => available.value.filter(orderable))
+const picked = computed(() => sellable.value.filter((i) => !unselected.value[i.cartItemId]))
 const allSelected = computed({
   get: () => sellable.value.length > 0 && picked.value.length === sellable.value.length,
-  set: (v: boolean) => sellable.value.forEach((i) => (selected.value[i.cartItemId] = v)),
+  set: (v: boolean) => sellable.value.forEach((i) => (unselected.value[i.cartItemId] = !v)),
 })
 
 /**
- * 합계 — 화면 표시용. 서버가 주는 summary는 "전체 기준"이라,
+ * 합계 — 화면 표시용. 서버가 주는 합계는 "전체 기준"이라,
  * 선택을 바꿀 때마다 API를 부르지 않도록 선택한 행의 lineAmount로 다시 더한다.
  * 실제 결제 금액은 주문 생성 응답(서버 계산)이 기준이다.
  */
@@ -45,22 +50,10 @@ const originalTotal = computed(() => picked.value.reduce((s, i) => s + i.product
 const total = computed(() => picked.value.reduce((s, i) => s + i.lineAmount, 0))
 const discount = computed(() => originalTotal.value - total.value)
 
-const setQty = (id: number, q: number) => {
-  // TODO: 수량 변경 — 증감값이 아니라 최종 수량을 보낸다 (API 확정 후)
-  const it = items.value.find((i) => i.cartItemId === id)
-  if (it) {
-    it.quantity = q
-    it.lineAmount = it.product.salePrice * q
-  }
-}
-const remove = (ids: number[]) => {
-  // TODO: 선택 삭제 (API 확정 후)
-  items.value = items.value.filter((i) => !ids.includes(i.cartItemId))
-}
-const removeSelected = () => remove(picked.value.map((i) => i.cartItemId))
+const removeSelected = () => cart.remove(picked.value.map((i) => i.cartItemId))
 
 const order = () => {
-  // TODO: 고른 항목으로 주문 생성 → 응답 orderId의 주문서로 이동 (API 확정 후)
+  // TODO: 고른 항목으로 주문 생성 → 응답 orderId의 주문서로 이동 (주문 API 연동 때)
   router.push('/orders/48213/checkout')
 }
 </script>
@@ -69,7 +62,7 @@ const order = () => {
   <PageLayout>
     <template #header>
       <AppHeader title="장바구니">
-        <div v-if="items.length" class="cart__bar">
+        <div v-if="cart.items.length" class="cart__bar">
           <label class="cart__all">
             <input v-model="allSelected" type="checkbox" class="cart__check" />
             전체 선택 {{ picked.length }}/{{ sellable.length }}
@@ -79,39 +72,45 @@ const order = () => {
       </AppHeader>
     </template>
 
-    <template v-if="items.length">
-      <SectionCard v-if="sellable.length" class="cart__list">
+    <template v-if="cart.error">
+      <NoticeBanner dot>{{ cart.error }}</NoticeBanner>
+      <BaseButton v-if="!cart.loaded" variant="outline" size="md" block @click="cart.load">다시 시도</BaseButton>
+    </template>
+    <p v-else-if="!cart.loaded" class="cart__loading" role="status">불러오는 중…</p>
+
+    <template v-if="cart.items.length">
+      <SectionCard v-if="available.length" class="cart__list">
         <CartItemRow
-          v-for="i in sellable"
+          v-for="i in available"
           :key="i.cartItemId"
-          v-model:selected="selected[i.cartItemId]"
+          :selected="!unselected[i.cartItemId]"
           :item="i"
-          @update:quantity="(q) => setQty(i.cartItemId, q)"
-          @remove="remove([i.cartItemId])"
+          @update:selected="(v) => (unselected[i.cartItemId] = !v)"
+          @update:quantity="(q) => cart.setQuantity(i.cartItemId, q)"
+          @remove="cart.remove([i.cartItemId])"
         />
       </SectionCard>
 
       <SectionCard v-if="soldOut.length" :title="`품절 ${soldOut.length}`">
-        <CartItemRow v-for="i in soldOut" :key="i.cartItemId" :item="i" @remove="remove([i.cartItemId])" />
+        <CartItemRow v-for="i in soldOut" :key="i.cartItemId" :item="i" @remove="cart.remove([i.cartItemId])" />
       </SectionCard>
 
       <SectionCard>
         <SummaryRow label="상품 금액" :value="won(originalTotal)" />
         <SummaryRow v-if="discount" label="상품 할인" :value="`−${won(discount)}`" emphasis="discount" />
-        <SummaryRow label="배송비" value="0원" />
-        <SummaryRow label="결제 예정 금액" :value="won(total)" emphasis="total" />
-        <p class="cart__hint">쿠폰은 주문서에서 적용할 수 있어요</p>
+        <SummaryRow label="합계" :value="won(total)" emphasis="total" />
+        <p class="cart__hint">배송비와 쿠폰 할인은 주문서에서 확인할 수 있어요</p>
       </SectionCard>
     </template>
 
-    <div v-else class="cart__empty">
+    <div v-else-if="cart.loaded" class="cart__empty">
       <StatusHero title="장바구니가 비어 있어요" icon="cart" tone="brand" :size="88">
         상품 상세에서 담기를 누르면 여기에 모여요
       </StatusHero>
       <BaseButton size="md" to="/">상품 보러 가기</BaseButton>
     </div>
 
-    <template v-if="items.length" #footer>
+    <template v-if="cart.items.length" #footer>
       <BottomCTA>
         <BaseButton block :disabled="!picked.length" @click="order">
           {{ won(total) }} · {{ picked.length }}개 주문하기
@@ -158,6 +157,12 @@ const order = () => {
 .cart__list {
   padding-top: var(--space-1);
   padding-bottom: var(--space-1);
+}
+
+.cart__loading {
+  padding: var(--space-8) 0;
+  text-align: center;
+  color: var(--color-text-muted);
 }
 
 .cart__hint {

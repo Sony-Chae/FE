@@ -1,47 +1,100 @@
 <script setup lang="ts">
 /**
- * 02 홈 · 일반 피드 (캔버스: 02 홈 · 쿠폰 배너 + 일반 피드 + TOP 5)
- * 구성: 쿠폰 배너(누르면 쿠폰함) · 카테고리 · TOP 5(최근 3일 판매량) · 일반 피드 · 헤더 장바구니 배지
- * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
- * 타임세일 영역은 이 레포에 없다 (배너 아래 자리).
+ * 02 홈 · 일반 피드
+ * 구성: 쿠폰 배너(누르면 쿠폰 받기) · 카테고리 · 지금 할인 중 · 헤더 장바구니 배지
+ * API
+ * - (쿠폰) GET /api/coupons/today — 발급 중인 회차, 없으면 다음 회차
+ * - (상품) GET /api/categories
+ * - (상품) GET /api/products?discountOnly=true
+ * 영역마다 따로 불러와서 하나가 실패해도 나머지는 보인다.
+ * TOP 5(판매량 순위)는 API가 없어 뺐다. RankingList 컴포넌트는 Storybook에 남아 있다.
+ * 헤더 장바구니 개수는 stores/cart.ts (GET /api/cart). 타임세일 영역은 이 레포에 없다.
  */
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { fetchTodayCoupons, type ClaimableCoupon } from '@/api/coupons'
+import { toApiError } from '@/api/http'
+import { fetchCategories, fetchProducts, toCategory } from '@/api/products'
+import { wonShort } from '@/utils/format'
+import type { Category, ProductSummary } from '@/types/domain'
+import { useCartStore } from '@/stores/cart'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
 import SearchInput from '@/components/base/SearchInput.vue'
 import BaseCarousel from '@/components/base/BaseCarousel.vue'
 import CouponBanner from '@/components/composite/CouponBanner.vue'
 import CategoryGrid from '@/components/composite/CategoryGrid.vue'
-import RankingList from '@/components/composite/RankingList.vue'
 import ProductCard from '@/components/composite/ProductCard.vue'
-import { bestSellers, cartSummary, categories, couponPromos, deals } from '@/mocks/data'
+import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 
 const router = useRouter()
-const keyword = ref('')
+const cart = useCartStore()
+
+/* ---------- 쿠폰 배너 ---------- */
+const coupons = ref<ClaimableCoupon[]>([])
+const promos = computed(() => {
+  const open = coupons.value.filter((c) => c.status === 'available' || c.status === 'already')
+  // 대상 카테고리는 배너 제목에 있으므로 좁은 오른쪽 칸에는 금액 조건만 쓴다
+  return (open.length ? open : coupons.value.filter((c) => c.status === 'upcoming').slice(0, 1)).map((c) => ({
+    ...c.promo,
+    condition: `${wonShort(c.minOrderAmount)} 이상`,
+  }))
+})
+/** 배너는 홍보라서 실패하면 조용히 숨긴다 */
+const loadCoupons = async () => {
+  coupons.value = await fetchTodayCoupons().catch(() => [])
+}
+
+/* ---------- 카테고리 · 할인 상품 ---------- */
+const categories = ref<Category[]>([])
+const deals = ref<ProductSummary[]>([])
+const error = ref('')
+const loadProducts = async () => {
+  error.value = ''
+  try {
+    const [tree, page] = await Promise.all([fetchCategories(), fetchProducts({ discountOnly: true, size: 10 })])
+    categories.value = tree.map(toCategory)
+    deals.value = page.content
+  } catch (e) {
+    error.value = toApiError(e).message
+  }
+}
+
+onMounted(() => {
+  loadCoupons()
+  loadProducts()
+})
 </script>
 
 <template>
   <PageLayout>
     <template #header>
-      <AppHeader variant="home" :cart-count="cartSummary.count" @cart-click="router.push('/cart')">
-        <SearchInput v-model="keyword" />
+      <AppHeader variant="home" :cart-count="cart.count" @cart-click="router.push('/cart')">
+        <SearchInput to="/search" />
       </AppHeader>
     </template>
 
-    <BaseCarousel :count="couponPromos.length" label="쿠폰 이벤트" :autoplay="5000">
-      <CouponBanner v-for="p in couponPromos" :key="p.id" :promo="p" to="/coupons" />
+    <BaseCarousel v-if="promos.length" :count="promos.length" label="쿠폰 이벤트" :autoplay="5000">
+      <CouponBanner v-for="p in promos" :key="p.id" :promo="p" to="/coupons/today" @timeout="loadCoupons" />
     </BaseCarousel>
 
-    <CategoryGrid :items="categories" />
+    <template v-if="error">
+      <NoticeBanner dot>{{ error }}</NoticeBanner>
+      <BaseButton variant="outline" size="md" block @click="loadProducts">다시 시도</BaseButton>
+    </template>
 
-    <RankingList :items="bestSellers" updated-label="10분 전 갱신" />
+    <CategoryGrid
+      v-if="categories.length"
+      :items="categories"
+      @select="(key) => router.push({ path: '/products', query: { categoryId: key } })"
+    />
 
-    <section class="home__section">
+    <section v-if="deals.length" class="home__section">
       <div class="home__section-head">
         <h2 class="home__section-title">지금 할인 중</h2>
-        <RouterLink to="/" class="home__more">전체보기</RouterLink>
+        <RouterLink to="/products?discountOnly=true" class="home__more">전체보기</RouterLink>
       </div>
       <div class="home__deals">
         <ProductCard
@@ -50,6 +103,7 @@ const keyword = ref('')
           layout="vertical"
           :name="d.name"
           :tone="d.tone"
+          :image-url="d.imageUrl"
           :price="d.salePrice"
           :rate="d.discountRate"
           :to="`/products/${d.id}`"
@@ -80,7 +134,7 @@ const keyword = ref('')
 }
 
 .home__more {
-  min-height: 32px;
+  min-height: var(--size-touch);
   display: flex;
   align-items: center;
   font-size: var(--text-sm);

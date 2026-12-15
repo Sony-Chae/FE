@@ -1,7 +1,10 @@
 <script setup lang="ts">
 /**
  * 장바구니 한 행: [선택 체크] [썸네일] 상품명 ×  /  [수량 − +]  가격(할인이면 정가 취소선 위).
- * 품절·판매 중지(item.soldOut)면 체크·수량을 막고 회색으로, "품절 · 주문에서 빠져요"를 보여 준다.
+ * 재고 상태(item.stockStatus)별 모양
+ * - SOLD_OUT: 체크·수량을 막고 회색으로, "품절 · 주문에서 빠져요"
+ * - INSUFFICIENT: 담은 수량이 재고보다 많아 체크를 막는다. − 를 누르면 남은 재고로 맞춰진다
+ * - LOW_STOCK: "N개 남음"
  *
  * 가격은 장바구니 조회 때마다 상품 쪽 최신 값이다 (주문은 생성 시점 스냅샷).
  * 수량을 바꾸면 update:quantity로 "최종 수량"을 보낸다 → 화면이 그 값으로 수량 변경을 요청한다.
@@ -13,14 +16,10 @@ import QuantityStepper from '@/components/base/QuantityStepper.vue'
 import ProductThumb from './ProductThumb.vue'
 import PriceTag from './PriceTag.vue'
 
-const props = withDefaults(
-  defineProps<{
-    item: CartItem
-    /** 수량 최대 (남은 재고 또는 1회 최대) */
-    max?: number
-  }>(),
-  { max: 99 },
-)
+const props = defineProps<{
+  /** 장바구니 항목 */
+  item: CartItem
+}>()
 
 const emit = defineEmits<{
   /** 수량 변경 (최종 수량) */
@@ -29,20 +28,22 @@ const emit = defineEmits<{
   remove: []
 }>()
 
-/** 주문에 넣을지 (품절이면 항상 false) */
+/** 주문에 넣을지 (품절·재고 부족이면 고를 수 없다) */
 const selected = defineModel<boolean>('selected', { default: true })
 
 const qty = computed({
   get: () => props.item.quantity,
-  set: (v: number) => emit('update:quantity', v),
+  // 재고보다 많은 수량은 서버가 거절하므로 한 번에 남은 재고까지 줄인다
+  set: (v: number) => emit('update:quantity', Math.min(v, props.item.stockQuantity)),
 })
-const reasonLabel = computed(() => (props.item.reason === 'NOT_ON_SALE' ? '판매 중지' : '품절'))
+const soldOut = computed(() => props.item.stockStatus === 'SOLD_OUT')
+const insufficient = computed(() => props.item.stockStatus === 'INSUFFICIENT')
 </script>
 
 <template>
-  <div class="cart-row" :class="{ 'cart-row--soldout': item.soldOut }">
+  <div class="cart-row" :class="{ 'cart-row--soldout': soldOut }">
     <input
-      v-if="!item.soldOut"
+      v-if="!soldOut && !insufficient"
       v-model="selected"
       type="checkbox"
       class="cart-row__check"
@@ -53,8 +54,8 @@ const reasonLabel = computed(() => (props.item.reason === 'NOT_ON_SALE' ? '판�
       :name="item.product.name"
       :tone="item.product.tone"
       :src="item.product.imageUrl"
-      :size="item.soldOut ? 48 : 64"
-      :muted="item.soldOut"
+      :size="soldOut ? 48 : 64"
+      :muted="soldOut"
     />
     <div class="cart-row__body">
       <div class="cart-row__top">
@@ -63,11 +64,13 @@ const reasonLabel = computed(() => (props.item.reason === 'NOT_ON_SALE' ? '판�
           <BaseIcon name="close" :size="16" />
         </button>
       </div>
-      <span v-if="item.soldOut" class="cart-row__soldout">{{ reasonLabel }} · 주문에서 빠져요</span>
+      <span v-if="soldOut" class="cart-row__soldout">품절 · 주문에서 빠져요</span>
       <div v-else class="cart-row__bottom">
-        <QuantityStepper v-model="qty" :max="max" :label="`${item.product.name} 수량`" />
+        <QuantityStepper v-model="qty" :max="item.stockQuantity" :label="`${item.product.name} 수량`" />
         <PriceTag :price="item.lineAmount" :original="item.product.originalPrice * item.quantity" layout="stacked" size="sm" />
       </div>
+      <span v-if="insufficient" class="cart-row__soldout">{{ item.stockQuantity }}개만 남았어요 · 수량을 줄여 주세요</span>
+      <span v-else-if="item.stockStatus === 'LOW_STOCK'" class="cart-row__soldout">{{ item.stockQuantity }}개 남음</span>
     </div>
   </div>
 </template>

@@ -8,6 +8,7 @@ import BaseTabs from '../base/BaseTabs.vue'
  * - back: 뒤로가기 + 제목 (주문서, 주문 상세, 배송지 등 하위 화면). showCart면 오른쪽에 장바구니 버튼 (상품 상세)
  * - title: 큰 제목만 (쿠폰함, 주문 내역 등 탭 루트 화면). 아래 slot에 탭/필터를 넣는다.
  * - home: 로고 + (선택) 동네 + 장바구니 (홈 전용). 아래 slot에 검색창을 넣는다.
+ * - back + search slot: 제목 자리에 검색창 (검색, 검색 결과)
  *   장바구니 버튼은 cart-click을 보낸다 → 화면에서 /cart로 이동.
  */
 const meta = {
@@ -43,5 +44,13 @@ export const Home: Story = {
     components: { AppHeader, SearchInput },
     setup: () => ({ args }),
     template: '<AppHeader v-bind="args"><SearchInput /></AppHeader>',
+  }),
+}
+
+/** 검색 화면: 뒤로가기 + 검색창 */
+export const Search: Story = {
+  render: () => ({
+    components: { AppHeader, SearchInput },
+    template: '<AppHeader><template #search><SearchInput model-value="두부" /></template></AppHeader>',
   }),
 }

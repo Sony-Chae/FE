@@ -4,6 +4,7 @@ import BaseChip from './BaseChip.vue'
 
 /**
  * 필터 칩. 여러 개 중 하나를 고르는 필터(주문 내역의 전체/결제 완료/취소·실패)에 쓴다.
+ * tone="soft"는 탭 아래 세부 항목처럼 한 단계 낮은 필터에 쓴다.
  * 콘텐츠 영역을 바꾸는 전환이면 BaseTabs를 쓴다.
  */
 const meta = {
@@ -29,3 +30,6 @@ export const FilterGroup: Story = {
     </div>`,
   }),
 }
+
+/** 세부 카테고리처럼 한 단계 낮은 필터 */
+export const Soft: Story = { args: { tone: 'soft', selected: true } }

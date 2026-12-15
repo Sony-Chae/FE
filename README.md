@@ -10,6 +10,7 @@ Vue 3 + TypeScript + Vite 모바일 웹앱입니다. 들어 있는 것:
 
 ```bash
 npm install
+cp .env.example .env.local   # VITE_KAKAO_CLIENT_ID 채우기 (백엔드 .env의 KAKAO_CLIENT_ID와 같은 값)
 npm run dev            # 앱  → http://localhost:5173
 npm run storybook      # 디자인 시스템 + MCP → http://localhost:6006
 ```
@@ -26,15 +27,17 @@ npm run storybook      # 디자인 시스템 + MCP → http://localhost:6006
 
 ## 2. 화면 둘러보기 (목업 상태 전환)
 
-API 연결 전이라 `src/mocks/data.ts`의 목업으로 그립니다. 금액은 캔버스 예시와 같습니다.
-쿼리로 상태를 바꿔 각 캔버스 보드를 볼 수 있습니다.
+로그인·상품·쿠폰·장바구니 화면은 백엔드(`http://localhost:8080`)를 켜야 데이터가 나옵니다.
+주문·결제·잔액은 API 연결 전이라 `src/mocks/data.ts`의 목업으로 그립니다. 쿼리로 상태를 바꿔 각 캔버스 보드를 볼 수 있습니다.
 
 | 주소 | 캔버스 | 보이는 것 |
 |---|---|---|
-| `/login` | 01 | 카카오 로그인 |
-| `/` | 02 | 쿠폰 배너 슬라이드(5초 자동) · 카테고리 · TOP 5 · 피드 |
+| `/login` | 01 | 카카오 로그인 (비로그인으로 `/`를 처음 열면 여기부터) |
+| `/` | 02 | 쿠폰 배너 슬라이드(5초 자동) · 카테고리 · 할인 상품 |
+| `/search` | S1 | 검색 · 자동완성 · 최근/인기 검색어 |
+| `/products` · `/products?keyword=두부` | — | 상품 목록 / 검색 결과 |
 | `/products/1` | D1 | 상품 상세 · 쿠폰 받기 · 장바구니/바로 구매 |
-| `/cart` · `/cart?empty=1` | C1 · C2 | 장바구니 / 빈 장바구니 |
+| `/cart` | C1 · C2 | 장바구니 / 비었을 때 (로그인 필요) |
 | `/orders/48213/checkout` | O1 + P1 | 주문서 · 쿠폰 적용 · 결제 수단(잔액 / 토스 바로) · 잔액 부족 → 충전 후 결제 |
 | `/orders/48213/checkout?state=enough` | P5 | 잔액 충분 → 바로 결제 |
 | `/orders/48213/checkout?state=none` | O1 | 쿠폰 없음 |
@@ -50,9 +53,10 @@ API 연결 전이라 `src/mocks/data.ts`의 목업으로 그립니다. 금액은
 | `/payments/fail?orderId=48213&method=toss` | P11 | 결제 직전 품절 (돈 안 나감) |
 | `/wallet` · `/wallet/charge` | P6 · P7 | 잔액·거래 내역 / 직접 충전 |
 | `/orders` · `/orders/48213` | 08 · 09 | 주문 내역 / 주문 상세·취소 |
-| `/coupons` | 10 | 쿠폰함 |
+| `/coupons` · `/coupons/today` | 10 | 쿠폰함(로그인 필요) / 쿠폰 받기 |
+| `/my` | — | 내 정보 · 로그아웃 (로그인 필요) |
 
-하단 탭은 **홈 · 쿠폰 · 주문 · 잔액** 4개입니다. 타임세일 화면·탭은 이 레포에 없습니다.
+하단 탭은 **홈 · 쿠폰 · 주문 · 잔액 · 마이** 5개입니다. 타임세일 화면·탭은 이 레포에 없습니다.
 
 화면별 컴포넌트·API 대응 전체: [`docs/screen-map.md`](docs/screen-map.md)
 
@@ -66,7 +70,7 @@ src/components/
   layout/     페이지 틀 (PageLayout, AppHeader, BottomTabBar, BottomCTA)
 src/pages/              화면 = 위 컴포넌트 조립 + 데이터 연결
 src/composables/        useCountdown (서버 시각 기준 남은 시간)
-src/api/endpoints.ts    API 경로 (Notion API 명세서와 같음)
+src/api/endpoints.ts    API 경로. 호출 함수는 같은 폴더의 도메인별 파일
 src/types/domain.ts     응답 타입
 src/mocks/data.ts       목업
 ```
@@ -94,7 +98,7 @@ src/mocks/data.ts       목업
 - 사용자 ID는 URL에 넣지 않습니다 (토큰에서 꺼냄).
 - 남은 시간은 `useCountdown(target, { serverTime })`. API가 주는 `serverTime`을 넘기면 기기 시계가 틀려도 모두 같은 시간을 봅니다.
 - 각 페이지 상단 JSDoc에 그 화면이 호출할 API가 있고, 연동할 곳에 `TODO`가 있습니다.
-- http 클라이언트(axios 인스턴스·인터셉터)는 아직 없습니다. 인증 방식이 정해지면 추가합니다.
+- http 클라이언트는 `src/api/http.ts` 하나입니다. 액세스 토큰은 메모리에만 두고, 만료되면 리프레시 쿠키로 재발급받아 한 번 다시 보냅니다.
 
 ## 5. Storybook MCP 연결 (Claude Code)
 

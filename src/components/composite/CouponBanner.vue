@@ -6,8 +6,9 @@
  *
  * 여러 장을 넘기려면 BaseCarousel 안에 넣는다.
  * 남은 시간은 useCountdown이 계산한다 (serverTime을 주면 기기 시계 오차 보정).
- * 선착순 수량 제한 쿠폰은 쿠폰 API가 생기면 remaining을 추가한다.
+ * 내용은 쿠폰 API의 오늘의 쿠폰(GET /api/coupons/today)에서 온다. endsAt이 없으면 남은 시간을 숨기고, remaining이 있으면 남은 수량을 보여 준다.
  */
+import { watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useCountdown } from '@/composables/useCountdown'
 import type { CouponPromo } from '@/types/domain'
@@ -21,7 +22,13 @@ const props = defineProps<{
   serverTime?: string
 }>()
 
-const { hours, minutes, seconds } = useCountdown(() => props.promo.endsAt, { serverTime: props.serverTime })
+const emit = defineEmits<{
+  /** 남은 시간이 0이 됐을 때. 화면에서 쿠폰을 다시 불러온다 */
+  timeout: []
+}>()
+
+const { hours, minutes, seconds, isDone } = useCountdown(() => props.promo.endsAt ?? 0, { serverTime: props.serverTime })
+watch(isDone, (done) => done && emit('timeout'))
 const won = (n: number) => n.toLocaleString('ko-KR')
 </script>
 
@@ -30,7 +37,7 @@ const won = (n: number) => n.toLocaleString('ko-KR')
     <div class="coupon-banner__main">
       <span class="coupon-banner__tag">{{ promo.tag }}</span>
       <span class="coupon-banner__title">{{ promo.title }}</span>
-      <span class="coupon-banner__timer tabular" :aria-label="`${hours}시간 ${minutes}분 ${seconds}초 남음`">
+      <span v-if="promo.endsAt" class="coupon-banner__timer tabular" :aria-label="`${hours}시간 ${minutes}분 ${seconds}초 남음`">
         <span class="coupon-banner__chip">{{ hours }}</span>:<span class="coupon-banner__chip">{{ minutes }}</span>:<span class="coupon-banner__chip">{{ seconds }}</span>
         <span class="coupon-banner__left">남음</span>
       </span>
@@ -39,6 +46,7 @@ const won = (n: number) => n.toLocaleString('ko-KR')
     <div class="coupon-banner__side">
       <strong class="coupon-banner__amount tabular">{{ won(promo.amount) }}<small>원</small></strong>
       <span class="coupon-banner__cond">{{ promo.condition }}</span>
+      <span v-if="promo.remaining !== undefined" class="coupon-banner__cond tabular">{{ won(promo.remaining) }}장 남음</span>
       <span class="coupon-banner__cta">쿠폰 받기</span>
     </div>
     <span class="coupon-banner__notch coupon-banner__notch--top" aria-hidden="true" />

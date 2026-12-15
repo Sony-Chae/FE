@@ -30,7 +30,7 @@ const charge = () => {
 
 <template>
   <PageLayout>
-    <template #header><AppHeader title="잔액 충전" back-to="/wallet" /></template>
+    <template #header><AppHeader title="잔액 충전" back-fallback="/wallet" /></template>
 
     <SectionCard title="충전할 금액">
       <ChargeAmountPicker v-model="amount" :options="chargeOptions" />

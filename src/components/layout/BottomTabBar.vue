@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 하단 탭바 (홈 / 쿠폰함 / 주문내역 / 잔액).
+ * 하단 탭바 (홈 / 쿠폰함 / 주문내역 / 잔액 / 마이).
  * 타임세일 탭은 타임세일 화면을 붙일 때 추가한다.
  * 활성 탭은 현재 라우트의 meta.tab 으로 자동 결정된다. (router/index.ts 참고)
  * 탭 루트 화면(PageLayout footer 슬롯)에서만 쓰고, 하위 화면은 BottomCTA를 쓴다.
@@ -9,7 +9,7 @@ import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import BaseIcon, { type IconName } from '@/components/base/BaseIcon.vue'
 
-export type TabKey = 'home' | 'coupons' | 'orders' | 'wallet'
+export type TabKey = 'home' | 'coupons' | 'orders' | 'wallet' | 'my'
 
 const props = defineProps<{
   /** 강제로 활성 탭 지정 (Storybook 등 라우트 밖에서 쓸 때) */
@@ -24,6 +24,7 @@ const tabs: { key: TabKey; label: string; icon: IconName; to: string }[] = [
   { key: 'coupons', label: '쿠폰함', icon: 'ticket', to: '/coupons' },
   { key: 'orders', label: '주문내역', icon: 'receipt', to: '/orders' },
   { key: 'wallet', label: '잔액', icon: 'wallet', to: '/wallet' },
+  { key: 'my', label: '마이', icon: 'user', to: '/my' },
 ]
 </script>
 
@@ -46,7 +47,7 @@ const tabs: { key: TabKey; label: string; icon: IconName; to: string }[] = [
 <style scoped>
 .tab-bar {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   height: calc(var(--size-tabbar) + var(--safe-bottom));
   padding-bottom: var(--safe-bottom);
   background: var(--color-bg-surface);

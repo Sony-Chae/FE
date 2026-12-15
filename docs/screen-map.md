@@ -1,21 +1,25 @@
 # 화면 → 컴포넌트 → API 매핑
 
 캔버스 **디자인 v2** 보드 = 라우트 = 페이지 파일. 새 기능을 붙일 때 이 표부터 갱신한다.
-API 명세는 Notion > API 명세서 (결제 / 주문 / 재고). 상품·쿠폰·회원 API는 표에서 (상품)(쿠폰)(회원)으로 표시한다.
+상품·쿠폰·회원·장바구니 API는 백엔드 SonChae 저장소(Swagger) 기준으로 연동됨. 주문·결제·잔액은 아직 목업이라 "미정"으로 둔다.
 
 ## 시작 · 홈 · 상품
 
-| 캔버스 | 화면 | 라우트 | 페이지 | 주요 컴포넌트 | API (미정) |
+| 캔버스 | 화면 | 라우트 | 페이지 | 주요 컴포넌트 | API |
 |---|---|---|---|---|---|
-| 01 | 로그인 | `/login` | LoginPage | BaseButton(kakao, ghost), BaseBadge | 미정 |
-| 02 | 홈 · 쿠폰 배너 + 피드 + TOP 5 | `/` | HomePage | AppHeader(home), SearchInput, **BaseCarousel + CouponBanner**, CategoryGrid, **RankingList**, ProductCard(vertical), BottomTabBar | 미정 |
-| D1 | 상품 상세 · 쿠폰 받기(옵션) | `/products/:id` | ProductDetailPage | AppHeader(back, showCart), ProductThumb, PriceTag(lg), **CouponReceiveCard**, SectionCard, SummaryRow, BottomCTA | 미정 |
+| 01 | 로그인 | `/login?redirect=` | LoginPage | BaseButton(kakao, ghost), BaseBadge | 카카오 인가 페이지로 이동 |
+| — | 카카오 로그인 콜백 | `/oauth/kakao` | KakaoCallbackPage | StatusHero, BottomCTA | (회원) `POST /api/auth/kakao` |
+| — | 마이 · 로그아웃 | `/my` (탭, 로그인 필요) | MyPage | AppHeader(title), SectionCard, SummaryRow | (회원) `GET /api/users/me`, `POST /api/auth/logout` |
+| 02 | 홈 · 쿠폰 배너 + 카테고리 + 할인 상품 | `/` | HomePage | AppHeader(home), SearchInput, **BaseCarousel + CouponBanner**, CategoryGrid, ProductCard(vertical), BottomTabBar | (쿠폰) `GET /api/coupons/today` · (상품) `GET /api/categories`, `GET /api/products?discountOnly=true`. TOP 5는 API가 없어 뺌 |
+| S1 | 검색 · 자동완성 · 최근/인기 검색어 | `/search?keyword=` | SearchPage | AppHeader(search slot), SearchInput, **SearchSuggestList**, **RecentKeywords**, **PopularKeywords** | (상품) `GET /api/products/suggestions`, `GET /api/popular-searches` · (회원) `GET·DELETE /api/users/me/recent-searches` |
+| S2 | 상품 목록 · 검색 결과 | `/products?keyword=&categoryId=&discountOnly=&includeSoldOut=&sort=` | ProductListPage | AppHeader(back, search slot, showCart), SearchInput(to), **CategoryFilter**, BaseChip, **ProductCard(grid)**, BottomSheet | (상품) `GET /api/products`, `GET /api/products/count`, `GET /api/categories` |
+| D1 | 상품 상세 · 쿠폰 받기(옵션) | `/products/:id` | ProductDetailPage | AppHeader(back, showCart), ProductThumb, PriceTag(lg), **CouponReceiveCard**, SectionCard, SummaryRow, BottomCTA, **BaseToast** | (상품) `GET /api/products/{id}` · (쿠폰) `GET /api/coupons/today`, `POST /api/users/me/coupons`. (장바구니) `POST /api/cart/items`. 바로 구매는 목업, 재입고 알림은 API가 없어 뺌 |
 
 ## 장바구니 · 주문서
 
-| 캔버스 | 화면 | 라우트 | 페이지 | 주요 컴포넌트 | API (미정) |
+| 캔버스 | 화면 | 라우트 | 페이지 | 주요 컴포넌트 | API |
 |---|---|---|---|---|---|
-| C1 · C2 | 장바구니 / 비어 있음 | `/cart` (`?empty=1`) | CartPage | AppHeader, **CartItemRow**(QuantityStepper), SectionCard, SummaryRow, StatusHero, BottomCTA | 미정 |
+| C1 · C2 | 장바구니 / 비어 있음 | `/cart` (로그인 필요) | CartPage | AppHeader, **CartItemRow**(QuantityStepper), SectionCard, SummaryRow, StatusHero, BottomCTA | `GET /api/cart`, `PATCH·DELETE /api/cart/items/{id}` (stores/cart.ts) |
 | O1 · P1 · P5 | 주문서 · 결제 수단 2개 | `/orders/:id/checkout` (`?state=enough\|none\|expired`) | CheckoutPage | SectionCard, PriceTag(stacked), **CouponField**, **PaymentMethodOption** + WalletPanel(embedded), SummaryRow, BottomCTA | 미정 |
 | O2 | 쿠폰 선택 시트 | (CheckoutPage 안) | — | BottomSheet, **CouponOption** | 미정 |
 | 13 | 주문서 만료 (30분) | (CheckoutPage 안) | — | BottomSheet, StatusHero(neutral), NoticeBanner | 미정 |
@@ -23,7 +27,7 @@ API 명세는 Notion > API 명세서 (결제 / 주문 / 재고). 상품·쿠폰�
 
 ## 결제 · 충전
 
-| 캔버스 | 화면 | 라우트 | 페이지 | 주요 컴포넌트 | API (미정) |
+| 캔버스 | 화면 | 라우트 | 페이지 | 주요 컴포넌트 | API |
 |---|---|---|---|---|---|
 | P2 | 토스 결제창 | — (토스 SDK) | — | — | `requestPayment({orderId: tossOrderId, amount, successUrl, failUrl})` |
 | P3 → P4 · P8 · P9 | 충전 승인 처리 중 → 완료 / 확인 중 / 충전됨·결제 실패 | `/charges/success` (`?result=pending\|charged-not-paid`) | ChargeSuccessPage | StatusHero, **ProcessSteps**, SectionCard, SummaryRow, NoticeBanner, BottomCTA | 미정 |
@@ -35,11 +39,12 @@ API 명세는 Notion > API 명세서 (결제 / 주문 / 재고). 상품·쿠폰�
 
 ## 주문 내역 · 쿠폰함
 
-| 캔버스 | 화면 | 라우트 | 페이지 | 주요 컴포넌트 | API (미정) |
+| 캔버스 | 화면 | 라우트 | 페이지 | 주요 컴포넌트 | API |
 |---|---|---|---|---|---|
 | 08 | 주문 내역 | `/orders` (탭) | OrdersPage | AppHeader(title), BaseChip, OrderCard, BottomTabBar | 미정 |
 | 09 | 주문 상세 · 취소 | `/orders/:id` | OrderDetailPage | OrderStepper, **OrderItemRow**, SectionCard, SummaryRow, BottomSheet, BaseButton(outline-danger) | 미정 |
-| 10 | 쿠폰함 | `/coupons` (탭) | CouponsPage | AppHeader(title), BaseTabs, CouponCard, BottomTabBar | 미정 |
+| 10 | 쿠폰함 | `/coupons` (탭, 로그인 필요) | CouponsPage | AppHeader(title), BaseTabs, CouponCard, BottomTabBar | (쿠폰) `GET /api/users/me/coupons?status=&cursor=` |
+| — | 쿠폰 받기 | `/coupons/today` | CouponClaimPage | AppHeader(back), **CouponReceiveCard**, NoticeBanner | (쿠폰) `GET /api/coupons/today`, `GET /api/coupons`, `GET /api/coupons/{id}/stock`, `GET·POST /api/users/me/coupons` |
 
 **굵게** = 디자인 v2에서 새로 만든 컴포넌트.
 

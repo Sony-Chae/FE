@@ -6,6 +6,8 @@ import BaseButton from '../base/BaseButton.vue'
  * 상품 카드.
  * - vertical: 홈 "오늘만 이 가격" 가로 스크롤 카드 (썸네일 위, 텍스트 아래)
  * - horizontal: 타임세일 목록 행 (썸네일 왼쪽, 오른쪽에 action 슬롯 버튼)
+ * - grid: 상품 목록·검색 결과의 2열 카드 (썸네일이 칸 너비를 채움)
+ * soldOut이면 썸네일과 가격을 흐리게 하고 "품절"을 붙인다.
  * `to`를 주면 카드 전체가 링크가 된다. horizontal + action 버튼을 같이 쓸 땐 to를 주지 않는다
  * (링크 안에 버튼을 넣으면 접근성 위반).
  */
@@ -47,4 +49,17 @@ export const HorizontalLive: Story = {
 /** 홈 "오늘만 이 가격" 카드 — 카드 전체가 링크 */
 export const Vertical: Story = {
   args: { layout: 'vertical', name: '유기농 방울토마토 500g', price: 5520, rate: 20, original: undefined, meta: undefined, to: '/time-sales/101' },
+}
+
+/** 상품 목록·검색 결과의 2열 카드. 오른쪽은 품절 */
+export const Grid: Story = {
+  args: { layout: 'grid', name: '유기농 방울토마토 500g', price: 8000, rate: 11, original: 9000, meta: undefined, to: '/products/101' },
+  render: (args) => ({
+    components: { ProductCard },
+    setup: () => ({ args }),
+    template: `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px">
+      <ProductCard v-bind="args" />
+      <ProductCard v-bind="args" sold-out />
+    </div>`,
+  }),
 }

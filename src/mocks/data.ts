@@ -6,7 +6,6 @@ import type {
   Address,
   ApplicableCoupon,
   CartItem,
-  CartSummary,
   Category,
   Coupon,
   CouponPromo,
@@ -29,8 +28,7 @@ const endOfToday = () => {
   return d.toISOString()
 }
 
-/** 숫자 → "1,000원" */
-export const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
+export { won } from '@/utils/format'
 
 /* ---------------- 상품 ---------------- */
 
@@ -107,14 +105,13 @@ export const addresses: Address[] = [
 
 /* ---------------- 장바구니 ---------------- */
 
+/** Storybook용. 화면은 stores/cart.ts를 쓴다 */
 export const cartItems: CartItem[] = [
-  { cartItemId: 11, product: products.tomato!, quantity: 1, lineAmount: 8000, soldOut: false, reason: null },
-  { cartItemId: 12, product: products.yogurt!, quantity: 1, lineAmount: 8000, soldOut: false, reason: null },
-  { cartItemId: 13, product: products.apple!, quantity: 1, lineAmount: 8000, soldOut: false, reason: null },
-  { cartItemId: 14, product: products.hallabong!, quantity: 1, lineAmount: 19900, soldOut: true, reason: 'OUT_OF_STOCK' },
+  { cartItemId: 11, product: products.tomato!, quantity: 1, lineAmount: 8000, stockQuantity: 50, stockStatus: 'SUFFICIENT' },
+  { cartItemId: 12, product: products.yogurt!, quantity: 1, lineAmount: 8000, stockQuantity: 50, stockStatus: 'SUFFICIENT' },
+  { cartItemId: 13, product: products.apple!, quantity: 1, lineAmount: 8000, stockQuantity: 50, stockStatus: 'SUFFICIENT' },
+  { cartItemId: 14, product: products.hallabong!, quantity: 1, lineAmount: 19900, stockQuantity: 0, stockStatus: 'SOLD_OUT' },
 ]
-
-export const cartSummary: CartSummary = { count: 3, originalTotal: 27000, productDiscount: 3000, totalAmount: 24000 }
 
 /* ---------------- 주문 ---------------- */
 
