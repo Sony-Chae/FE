@@ -24,6 +24,8 @@ export type IconName =
   | 'minus'
   | 'eye'
   | 'box'
+  | 'user'
+  | 'search'
 
 const props = withDefaults(
   defineProps<{
@@ -57,6 +59,8 @@ const PATHS: Record<IconName, string[]> = {
   minus: ['M5 12h14'],
   eye: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
   box: ['M3 7l9-4 9 4v10l-9 4-9-4z', 'M3 7l9 4 9-4', 'M12 11v10'],
+  search: ['M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'M20 20l-4-4'],
+  user: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'],
 }
 
 const paths = computed(() => PATHS[props.name])

@@ -4,6 +4,7 @@ import BaseTabs from './BaseTabs.vue'
 
 /**
  * 밑줄형 탭. v-model로 선택된 key를 주고받는다. (쿠폰함: 사용 가능 / 사용 완료 / 만료)
+ * 탭이 많아 한 화면에 안 들어가면 scrollable로 옆으로 밀어 넘긴다. (상품 목록의 대분류)
  */
 const meta = {
   title: 'Base/BaseTabs',
@@ -28,3 +29,13 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const CouponTabs: Story = {}
+
+/** 탭이 많을 때: 옆으로 밀어 넘긴다 */
+export const Scrollable: Story = {
+  args: {
+    label: '카테고리',
+    scrollable: true,
+    tabs: ['전체', '과자·간식', '음료·커피·차', '정육·가공육', '면·간편식', '소스·양념·오일', '수산·해산물'].map((label, i) => ({ key: String(i), label })),
+    modelValue: '0',
+  },
+}

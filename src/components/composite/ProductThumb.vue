@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
  * 상품 썸네일. 이미지가 없으면 톤 배경 + 상품명 첫 글자를 보여 준다.
- * 와이어프레임의 일러스트 자리. 실제 연동 시 src만 넘기면 된다.
+ * 이미지 주소가 깨져 있어도 첫 글자로 대신한다. fluid면 size 대신 부모 너비에 맞춘 정사각형이 된다.
  */
+import { ref, watch } from 'vue'
 import type { Tone } from '@/types/domain'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     /** 상품명 (대체 텍스트·이니셜에 사용) */
     name: string
@@ -17,18 +18,27 @@ withDefaults(
     size?: number
     /** 흑백 처리 (매진) */
     muted?: boolean
+    /** 부모 너비를 채우는 정사각형 (2열 상품 목록). size는 무시한다 */
+    fluid?: boolean
   }>(),
-  { tone: 'neutral', size: 84, muted: false },
+  { tone: 'neutral', size: 84, muted: false, fluid: false },
+)
+
+/** 이미지를 못 불러왔는지 */
+const failed = ref(false)
+watch(
+  () => props.src,
+  () => (failed.value = false),
 )
 </script>
 
 <template>
   <div
     class="product-thumb"
-    :class="[`product-thumb--${tone}`, { 'product-thumb--muted': muted }]"
-    :style="{ width: `${size}px`, height: `${size}px` }"
+    :class="[`product-thumb--${tone}`, { 'product-thumb--muted': muted, 'product-thumb--fluid': fluid }]"
+    :style="fluid ? undefined : { width: `${size}px`, height: `${size}px` }"
   >
-    <img v-if="src" :src="src" :alt="name" class="product-thumb__img" />
+    <img v-if="src && !failed" :src="src" :alt="name" loading="lazy" class="product-thumb__img" @error="failed = true" />
     <span v-else class="product-thumb__initial" aria-hidden="true">{{ name.slice(0, 1) }}</span>
   </div>
 </template>
@@ -41,6 +51,11 @@ withDefaults(
   justify-content: center;
   overflow: hidden;
   border-radius: var(--radius-md);
+}
+
+.product-thumb--fluid {
+  width: 100%;
+  aspect-ratio: 1;
 }
 
 .product-thumb__img {
