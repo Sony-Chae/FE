@@ -435,3 +435,19 @@ export type PayMethod = 'WALLET' | 'TOSS'
 
 /** 쿠폰 받기 버튼 상태 (쿠폰 API 응답 기준). upcoming = 오픈 전, closed = 발급 마감 */
 export type CouponClaimStatus = 'available' | 'claiming' | 'claimed' | 'already' | 'soldOut' | 'upcoming' | 'closed'
+
+/* ---------------- 알림 ---------------- */
+
+/** GET /api/users/me/notifications 한 건. 실시간(SSE)으로 오는 것도 같은 모양이다 */
+export interface NotificationResponse {
+  notificationId: number
+  /** RESTOCK=재입고. 나중에 종류가 늘 수 있다 */
+  type: string
+  title: string
+  message: string
+  /** 눌렀을 때 갈 대상. RESTOCK이면 상품 id */
+  targetId: number | null
+  read: boolean
+  /** 받은 시각 (KST) */
+  createdAt: string
+}
