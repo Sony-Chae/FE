@@ -65,9 +65,38 @@ const fromSpecial = (c: CouponResponse): ClaimableCoupon => ({
   },
 })
 
+/** 빈 목록을 받았을 때 다시 물어보기까지 기다리는 시간 */
+const EMPTY_RETRY_MS = 3_000
+
+/**
+ * 오늘의 회차. 서버는 자정에 그날 회차를 만든다. 20시 쿠폰이 마감되는 자정에 바로 부르면
+ * 아직 만들기 전이라 빈 목록이 올 수 있어서, 비어 있으면 잠시 뒤 한 번 더 확인한다.
+ */
+const getToday = async () => {
+  const request = async () => (await http.get<{ coupons: TodayCouponResponse[] }>(API.coupons.today)).data.coupons
+  const coupons = await request()
+  if (coupons.length) return coupons
+  await new Promise((resolve) => setTimeout(resolve, EMPTY_RETRY_MS))
+  return request()
+}
+
 /** 오늘의 회차 쿠폰 (12·14·16·20시). 마감·소진된 회차도 온다 */
-export const fetchTodayCoupons = async () =>
-  (await http.get<{ coupons: TodayCouponResponse[] }>(API.coupons.today)).data.coupons.map(fromToday)
+export const fetchTodayCoupons = async () => (await getToday()).map(fromToday)
+
+/** 아직 열리지 않은 오늘의 회차 */
+export interface CouponOpening {
+  /** 오픈 시 (12·14·16·20) */
+  hour: number
+  /** 오픈 시각(ms). 서버가 준 남은 초로 계산해서 기기 시계가 틀려도 맞다 */
+  opensAt: number
+}
+
+/** 오늘 남은 회차의 오픈 시각 (빠른 순). 오픈 알림용 */
+export const fetchCouponOpenings = async (): Promise<CouponOpening[]> =>
+  (await getToday())
+    .filter((c) => c.status === 'SCHEDULED')
+    .map((c) => ({ hour: kstHour(c.opensAt), opensAt: Date.now() + c.secondsUntilOpen * 1000 }))
+    .sort((a, b) => a.opensAt - b.opensAt)
 
 /**
  * 이 쿠폰들 중 내가 받은 것의 id (쓴 것·기한 지난 것 포함).

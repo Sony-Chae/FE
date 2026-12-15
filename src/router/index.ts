@@ -5,6 +5,7 @@ import { createRouter, createWebHistory, START_LOCATION, type RouteRecordRaw } f
  * 라우트 = 캔버스(디자인 v2) 화면. 주석은 캔버스 보드 이름.
  * meta.tab: BottomTabBar 활성 탭. 탭 루트 화면에만 붙인다.
  * meta.requiresAuth: 로그인해야 볼 수 있는 화면. 비로그인이면 /login?redirect=로 보낸다.
+ * meta.quiet: 쿠폰 오픈 알림을 띄우지 않는 화면. 로그인·결제처럼 방해되면 안 되거나, 쿠폰 받기처럼 이미 보이는 곳.
  * 페이지는 lazy import라서 화면별로 번들이 나뉜다.
  *
  * 타임세일 화면(03·04·05·12)은 이 레포에 없다.
@@ -12,8 +13,8 @@ import { createRouter, createWebHistory, START_LOCATION, type RouteRecordRaw } f
  */
 export const routes: RouteRecordRaw[] = [
   // 시작 · 홈 · 상품
-  { path: '/login', name: 'login', component: () => import('@/pages/LoginPage.vue') }, // 01
-  { path: '/oauth/kakao', name: 'kakao-callback', component: () => import('@/pages/KakaoCallbackPage.vue') }, // 카카오 인가 후 돌아오는 주소
+  { path: '/login', name: 'login', component: () => import('@/pages/LoginPage.vue'), meta: { quiet: true } }, // 01
+  { path: '/oauth/kakao', name: 'kakao-callback', component: () => import('@/pages/KakaoCallbackPage.vue'), meta: { quiet: true } }, // 카카오 인가 후 돌아오는 주소
   { path: '/', name: 'home', component: () => import('@/pages/HomePage.vue'), meta: { tab: 'home' } }, // 02
   { path: '/search', name: 'search', component: () => import('@/pages/SearchPage.vue') }, // S1
   { path: '/products', name: 'products', component: () => import('@/pages/ProductListPage.vue') }, // 목록 · 검색 결과
@@ -21,22 +22,22 @@ export const routes: RouteRecordRaw[] = [
 
   // 장바구니 · 주문서
   { path: '/cart', name: 'cart', component: () => import('@/pages/CartPage.vue'), meta: { requiresAuth: true } }, // C1 · C2(비었을 때)
-  { path: '/orders/:id/checkout', name: 'checkout', component: () => import('@/pages/CheckoutPage.vue') }, // O1 · P1 · P5 · O2 · 13
+  { path: '/orders/:id/checkout', name: 'checkout', component: () => import('@/pages/CheckoutPage.vue'), meta: { quiet: true } }, // O1 · P1 · P5 · O2 · 13
   { path: '/addresses', name: 'addresses', component: () => import('@/pages/AddressPage.vue') }, // 11
 
   // 결제 · 충전
-  { path: '/charges/success', name: 'charge-success', component: () => import('@/pages/ChargeSuccessPage.vue') }, // P3 → P4 · P8 · P9
-  { path: '/charges/fail', name: 'charge-fail', component: () => import('@/pages/ChargeFailPage.vue') }, // P10
-  { path: '/payments/success', name: 'pay-success', component: () => import('@/pages/PaySuccessPage.vue') }, // P4 · P4-T(?method=toss)
-  { path: '/payments/fail', name: 'pay-fail', component: () => import('@/pages/PayFailPage.vue') }, // P11 결제 직전 품절
+  { path: '/charges/success', name: 'charge-success', component: () => import('@/pages/ChargeSuccessPage.vue'), meta: { quiet: true } }, // P3 → P4 · P8 · P9
+  { path: '/charges/fail', name: 'charge-fail', component: () => import('@/pages/ChargeFailPage.vue'), meta: { quiet: true } }, // P10
+  { path: '/payments/success', name: 'pay-success', component: () => import('@/pages/PaySuccessPage.vue'), meta: { quiet: true } }, // P4 · P4-T(?method=toss)
+  { path: '/payments/fail', name: 'pay-fail', component: () => import('@/pages/PayFailPage.vue'), meta: { quiet: true } }, // P11 결제 직전 품절
   { path: '/wallet', name: 'wallet', component: () => import('@/pages/WalletPage.vue'), meta: { tab: 'wallet' } }, // P6
-  { path: '/wallet/charge', name: 'wallet-charge', component: () => import('@/pages/ChargePage.vue') }, // P7
+  { path: '/wallet/charge', name: 'wallet-charge', component: () => import('@/pages/ChargePage.vue'), meta: { quiet: true } }, // P7
 
   // 주문 내역 · 쿠폰함
   { path: '/orders', name: 'orders', component: () => import('@/pages/OrdersPage.vue'), meta: { tab: 'orders' } }, // 08
   { path: '/orders/:id', name: 'order-detail', component: () => import('@/pages/OrderDetailPage.vue') }, // 09
   { path: '/coupons', name: 'coupons', component: () => import('@/pages/CouponsPage.vue'), meta: { tab: 'coupons', requiresAuth: true } }, // 10
-  { path: '/coupons/today', name: 'coupons-today', component: () => import('@/pages/CouponClaimPage.vue') }, // 쿠폰 받기
+  { path: '/coupons/today', name: 'coupons-today', component: () => import('@/pages/CouponClaimPage.vue'), meta: { quiet: true } }, // 쿠폰 받기
 
   // 마이
   { path: '/my', name: 'my', component: () => import('@/pages/MyPage.vue'), meta: { tab: 'my', requiresAuth: true } },
