@@ -32,8 +32,11 @@ export interface CursorPage<T> {
 export interface Category {
   key: string
   name: string
+  /** 그림이 없을 때 원 안에 보여 줄 약칭 */
   short: string
   tone: Tone
+  /** 카테고리 그림 주소 */
+  icon?: string
 }
 
 /** 목록·카드에 쓰는 상품 요약. salePrice === originalPrice 면 할인 없음 */

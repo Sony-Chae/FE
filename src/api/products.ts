@@ -14,6 +14,7 @@ import type {
   RankingItem,
   Tone,
 } from '@/types/domain'
+import { CATEGORY_ICON } from '@/utils/categoryIcons'
 
 /** 대분류 id → 썸네일 배경 톤. 서버에는 색이 없어서 화면에서 정한다 */
 const CATEGORY_TONE: Record<number, Tone> = {
@@ -52,6 +53,7 @@ export const toCategory = (c: CategoryResponse): Category => ({
   name: c.name,
   short: c.name.split('·')[0]!.slice(0, 3),
   tone: toneOfCategory(c.id),
+  icon: CATEGORY_ICON[c.id],
 })
 
 let categories: Promise<CategoryResponse[]> | null = null

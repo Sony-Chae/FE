@@ -1,10 +1,14 @@
 <script setup lang="ts">
 /**
- * 홈의 4열 카테고리 아이콘 그리드. 각 항목은 톤 배경 원 + 약칭 + 이름. 대분류는 카테고리 API에서 온다.
+ * 홈의 4열 카테고리 아이콘 그리드. 각 항목은 톤 배경 원 + 그림 + 이름. 대분류는 카테고리 API에서 온다.
+ * 그림(icon)이 없는 카테고리는 원 안에 약칭(short)을 보여 준다.
  */
 import type { Category } from '@/types/domain'
 
-defineProps<{ items: Category[] }>()
+defineProps<{
+  /** 대분류 목록 */
+  items: Category[]
+}>()
 
 defineEmits<{
   /** 카테고리 선택 */
@@ -21,8 +25,12 @@ defineEmits<{
       class="category-grid__item"
       @click="$emit('select', c.key)"
     >
-      <span class="category-grid__icon" :class="`category-grid__icon--${c.tone}`" aria-hidden="true">{{ c.short }}</span>
-      {{ c.name }}
+      <span class="category-grid__icon" :class="`category-grid__icon--${c.tone}`" aria-hidden="true">
+        <img v-if="c.icon" :src="c.icon" alt="" class="category-grid__image" />
+        <template v-else>{{ c.short }}</template>
+      </span>
+      <!-- 이름이 길면 단어 중간이 아니라 "·" 뒤에서 줄을 바꾼다 -->
+      <span class="category-grid__name"><template v-for="(word, i) in c.name.split('·')" :key="i"><template v-if="i">·<wbr /></template>{{ word }}</template></span>
     </button>
   </nav>
 </template>
@@ -59,6 +67,16 @@ defineEmits<{
   font-size: var(--text-sm);
   font-weight: var(--weight-black);
   color: var(--color-text-secondary);
+}
+
+.category-grid__name {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.category-grid__image {
+  width: 36px;
+  height: 36px;
 }
 
 .category-grid__icon--red { background: var(--tint-red); }
