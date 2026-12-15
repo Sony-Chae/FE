@@ -2,8 +2,9 @@
 /**
  * 상단 헤더.
  * - back: 뒤로가기 + 제목 (주문서, 주문 상세, 배송지 등 하위 화면). showCart면 오른쪽에 장바구니 버튼 (상품 상세)
+ * - back·title + showNotice: 오른쪽에 알림 종. 결제처럼 집중해야 하는 화면에는 켜지 않는다.
  * - title: 큰 제목만 (쿠폰함, 주문 내역 등 탭 루트 화면). 아래 slot에 탭/필터를 넣는다.
- * - home: 로고 + (선택) 동네 + 장바구니 (홈 전용). 아래 slot에 검색창을 넣는다.
+ * - home: 로고 + (선택) 동네 + 알림 종 + 장바구니 (홈 전용). 아래 slot에 검색창을 넣는다.
  * - back + search slot: 제목 자리에 검색창 (검색, 검색 결과)
  *   장바구니 버튼은 cart-click을 보낸다 → 화면에서 /cart로 이동.
  */
@@ -27,8 +28,12 @@ withDefaults(
     cartCount?: number
     /** back: 오른쪽에 장바구니 버튼 표시 */
     showCart?: boolean
+    /** back·title: 오른쪽에 알림 종 표시 (home은 항상 표시) */
+    showNotice?: boolean
+    /** home·showNotice: 안 읽은 알림 수. 99개가 넘으면 99+ */
+    noticeCount?: number
   }>(),
-  { variant: 'back', title: '', region: '', cartCount: 0, showCart: false },
+  { variant: 'back', title: '', region: '', cartCount: 0, showCart: false, showNotice: false, noticeCount: 0 },
 )
 
 defineEmits<{
@@ -36,6 +41,8 @@ defineEmits<{
   'region-click': []
   /** home·back(showCart): 장바구니 버튼 눌림 */
   'cart-click': []
+  /** home·showNotice: 알림 종 눌림 */
+  'notice-click': []
 }>()
 
 defineSlots<{
@@ -61,6 +68,16 @@ const goBack = useGoBack()
       <div class="app-header__actions">
         <slot name="actions" />
         <button
+          v-if="showNotice"
+          type="button"
+          class="app-header__cart app-header__cart--plain"
+          :aria-label="noticeCount > 0 ? `알림, 안 읽은 알림 ${noticeCount}개` : '알림'"
+          @click="$emit('notice-click')"
+        >
+          <BaseIcon name="bell" />
+          <span v-if="noticeCount > 0" class="app-header__cart-count" aria-hidden="true">{{ noticeCount > 99 ? '99+' : noticeCount }}</span>
+        </button>
+        <button
           v-if="showCart"
           type="button"
           class="app-header__cart app-header__cart--plain"
@@ -73,22 +90,45 @@ const goBack = useGoBack()
       </div>
     </div>
 
-    <h1 v-else-if="variant === 'title'" class="app-header__page-title">{{ title }}</h1>
+    <div v-else-if="variant === 'title'" class="app-header__title-row">
+      <h1 class="app-header__page-title">{{ title }}</h1>
+      <button
+        v-if="showNotice"
+        type="button"
+        class="app-header__cart app-header__cart--plain"
+        :aria-label="noticeCount > 0 ? `알림, 안 읽은 알림 ${noticeCount}개` : '알림'"
+        @click="$emit('notice-click')"
+      >
+        <BaseIcon name="bell" />
+        <span v-if="noticeCount > 0" class="app-header__cart-count" aria-hidden="true">{{ noticeCount > 99 ? '99+' : noticeCount }}</span>
+      </button>
+    </div>
 
     <div v-else class="app-header__home">
       <div class="app-header__brand">
         <h1><img :src="logo" alt="채소니" class="app-header__logo" /></h1>
         <button v-if="region" type="button" class="app-header__region" @click="$emit('region-click')">{{ region }} ▾</button>
       </div>
-      <button
-        type="button"
-        class="app-header__cart"
-        :aria-label="`장바구니, ${cartCount}개 담김`"
-        @click="$emit('cart-click')"
-      >
-        <BaseIcon name="cart" />
-        <span v-if="cartCount > 0" class="app-header__cart-count" aria-hidden="true">{{ cartCount }}</span>
-      </button>
+      <div class="app-header__home-actions">
+        <button
+          type="button"
+          class="app-header__cart"
+          :aria-label="noticeCount > 0 ? `알림, 안 읽은 알림 ${noticeCount}개` : '알림'"
+          @click="$emit('notice-click')"
+        >
+          <BaseIcon name="bell" />
+          <span v-if="noticeCount > 0" class="app-header__cart-count" aria-hidden="true">{{ noticeCount > 99 ? '99+' : noticeCount }}</span>
+        </button>
+        <button
+          type="button"
+          class="app-header__cart"
+          :aria-label="`장바구니, ${cartCount}개 담김`"
+          @click="$emit('cart-click')"
+        >
+          <BaseIcon name="cart" />
+          <span v-if="cartCount > 0" class="app-header__cart-count" aria-hidden="true">{{ cartCount }}</span>
+        </button>
+      </div>
     </div>
 
     <div v-if="$slots.default" class="app-header__below"><slot /></div>
@@ -118,6 +158,12 @@ const goBack = useGoBack()
   display: flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+.app-header__actions {
+  flex: none;
+  display: flex;
+  align-items: center;
 }
 
 .app-header__icon-btn {
@@ -152,6 +198,17 @@ const goBack = useGoBack()
   font-weight: var(--weight-black);
 }
 
+/* 종이 있어도 제목 줄 높이가 늘지 않게 위아래로 겹친다 */
+.app-header__title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.app-header__title-row .app-header__cart {
+  margin: calc(var(--space-2) * -1) calc(var(--space-2) * -1) calc(var(--space-2) * -1) 0;
+}
+
 .app-header__home {
   display: flex;
   justify-content: space-between;
@@ -161,6 +218,11 @@ const goBack = useGoBack()
 .app-header__brand {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
+}
+
+.app-header__home-actions {
+  display: flex;
   gap: var(--space-2);
 }
 
@@ -203,6 +265,7 @@ const goBack = useGoBack()
   right: 4px;
   min-width: 18px;
   height: 18px;
+  padding: 0 4px;
   border-radius: 9px;
   background: var(--color-sale);
   color: var(--color-text-on-brand);

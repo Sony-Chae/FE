@@ -16,6 +16,11 @@ import CouponCard from '@/components/composite/CouponCard.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import { useInfiniteList } from '@/composables/useInfiniteList'
 import type { CouponStatus } from '@/types/domain'
+import { useNotificationStore } from '@/stores/notifications'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+const notifications = useNotificationStore()
 
 const tab = ref<CouponStatus>('AVAILABLE')
 const tabs: TabItem[] = [
@@ -32,7 +37,7 @@ watch(tab, reset, { immediate: true })
 <template>
   <PageLayout>
     <template #header>
-      <AppHeader variant="title" title="쿠폰함">
+      <AppHeader variant="title" title="쿠폰함" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')">
         <BaseTabs v-model="tab" :tabs="tabs" label="쿠폰 상태" />
       </AppHeader>
     </template>

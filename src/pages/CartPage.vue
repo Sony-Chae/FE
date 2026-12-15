@@ -22,6 +22,9 @@ import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import { useCartStore } from '@/stores/cart'
 import type { CartItem } from '@/types/domain'
 import { won } from '@/utils/format'
+import { useNotificationStore } from '@/stores/notifications'
+
+const notifications = useNotificationStore()
 
 const router = useRouter()
 const cart = useCartStore()
@@ -61,7 +64,7 @@ const order = () => {
 <template>
   <PageLayout>
     <template #header>
-      <AppHeader title="장바구니">
+      <AppHeader title="장바구니" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')">
         <div v-if="cart.items.length" class="cart__bar">
           <label class="cart__all">
             <input v-model="allSelected" type="checkbox" class="cart__check" />

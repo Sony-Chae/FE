@@ -8,7 +8,7 @@
  * - (상품) GET /api/products?discountOnly=true
  * - (상품) GET /api/products/best-sellers — 최근 3일 판매 순위
  * 영역마다 따로 불러와서 하나가 실패해도 나머지는 보인다.
- * 헤더 장바구니 개수는 stores/cart.ts (GET /api/cart). 타임세일 영역은 이 레포에 없다.
+ * 헤더 장바구니 개수는 stores/cart.ts (GET /api/cart), 안 읽은 알림 수는 stores/notifications.ts. 타임세일 영역은 이 레포에 없다.
  */
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -18,6 +18,7 @@ import { fetchBestSellers, fetchCategories, fetchProducts, toCategory } from '@/
 import { wonShort } from '@/utils/format'
 import type { Category, ProductSummary, RankingItem } from '@/types/domain'
 import { useCartStore } from '@/stores/cart'
+import { useNotificationStore } from '@/stores/notifications'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
@@ -32,6 +33,7 @@ import RankingList from '@/components/composite/RankingList.vue'
 
 const router = useRouter()
 const cart = useCartStore()
+const notifications = useNotificationStore()
 
 /* ---------- 쿠폰 배너 ---------- */
 const coupons = ref<ClaimableCoupon[]>([])
@@ -80,7 +82,13 @@ onMounted(() => {
 <template>
   <PageLayout>
     <template #header>
-      <AppHeader variant="home" :cart-count="cart.count" @cart-click="router.push('/cart')">
+      <AppHeader
+        variant="home"
+        :cart-count="cart.count"
+        :notice-count="notifications.unread"
+        @cart-click="router.push('/cart')"
+        @notice-click="router.push('/notifications')"
+      >
         <SearchInput to="/search" />
       </AppHeader>
     </template>

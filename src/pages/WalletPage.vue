@@ -15,6 +15,11 @@ import SectionCard from '@/components/composite/SectionCard.vue'
 import LedgerRow from '@/components/composite/LedgerRow.vue'
 import type { LedgerType } from '@/types/domain'
 import { ledger, walletEnough, won } from '@/mocks/data'
+import { useNotificationStore } from '@/stores/notifications'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+const notifications = useNotificationStore()
 
 type Filter = 'all' | 'charge' | 'pay'
 const filter = ref<Filter>('all')
@@ -34,7 +39,7 @@ const rows = computed(() => ledger.filter((e) => MATCH[filter.value].includes(e.
 <template>
   <PageLayout>
     <template #header>
-      <AppHeader variant="title" title="잔액">
+      <AppHeader variant="title" title="잔액" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')">
         <div class="wallet__filters">
           <BaseChip v-for="f in filters" :key="f.key" :selected="filter === f.key" @click="filter = f.key">{{ f.label }}</BaseChip>
         </div>

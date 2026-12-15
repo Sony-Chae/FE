@@ -24,6 +24,9 @@ import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import ProductCard from '@/components/composite/ProductCard.vue'
 import { useInfiniteList } from '@/composables/useInfiniteList'
 import type { CategoryResponse, ProductFilter, ProductSort } from '@/types/domain'
+import { useNotificationStore } from '@/stores/notifications'
+
+const notifications = useNotificationStore()
 
 const SORTS: { key: ProductSort; label: string }[] = [
   { key: 'LATEST', label: '최신순' },
@@ -90,7 +93,7 @@ watch(
 <template>
   <PageLayout>
     <template #header>
-      <AppHeader :title="parent?.name ?? '전체 상품'" :back-to="filter.keyword ? '/' : undefined" show-cart :cart-count="cart.count" @cart-click="router.push('/cart')">
+      <AppHeader :title="parent?.name ?? '전체 상품'" :back-to="filter.keyword ? '/' : undefined" show-cart :cart-count="cart.count" @cart-click="router.push('/cart')" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')">
         <template v-if="filter.keyword" #search>
           <SearchInput :model-value="filter.keyword" label="검색어 바꾸기" replace :to="{ path: '/search', query: { keyword: filter.keyword } }" />
         </template>
