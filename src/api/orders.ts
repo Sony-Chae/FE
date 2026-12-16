@@ -23,11 +23,11 @@ export const fetchOrderCoupons = async (orderId: number) =>
   (await http.get<{ coupons: OrderCouponResponse[] }>(API.orders.coupons(orderId))).data.coupons
 
 /**
- * 쿠폰을 적용한다. **보낸 목록이 최종 상태다** — 빈 배열이면 전부 해제된다.
+ * 쿠폰을 적용한다. **보낸 목록이 최종 상태다** — 빈 배열이면 전부 해제된다 (그래서 PUT 이다).
  * 응답은 금액이 다시 계산된 주문서다.
  */
 export const applyOrderCoupons = async (orderId: number, couponHistoryIds: number[]) =>
-  (await http.post<OrderResponse>(API.orders.coupons(orderId), { couponHistoryIds })).data
+  (await http.put<OrderResponse>(API.orders.coupons(orderId), { couponHistoryIds })).data
 
 /** 주문 취소. 결제 전이면 상태만 바뀌고, 결제 후면 환불까지 된다 (수단은 서버가 안다) */
 export const cancelOrder = async (orderId: number) =>

@@ -54,11 +54,13 @@ const toast = ref<InstanceType<typeof BaseToast> | null>(null)
 
 const load = async () => {
   try {
-    const [o, c, w] = await Promise.all([fetchOrder(orderId), fetchOrderCoupons(orderId), fetchWallet()])
+    // 쿠폰은 실패해도 주문서를 막지 않는다 — 만료된 주문서는 서버가 쿠폰 조회를 409 로 거절한다.
+    // 그걸 같이 묶으면 "만료됐다" 를 알려 줄 화면조차 못 그린다
+    const [o, w, c] = await Promise.all([fetchOrder(orderId), fetchWallet(), fetchOrderCoupons(orderId).catch(() => [])])
     order.value = o
     coupons.value = c
     balance.value = w.balance
-    if (!o.payable && o.status === 'PENDING') expiredOpen.value = true
+    if (!o.payable) expiredOpen.value = true
   } catch (e) {
     loadError.value = toApiError(e).message
   }

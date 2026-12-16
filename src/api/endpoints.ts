@@ -47,7 +47,7 @@ export const API = {
     detail: (orderId: number) => `/api/orders/${orderId}`,
     mine: '/api/users/me/orders',
     cancel: (orderId: number) => `/api/orders/${orderId}/cancel`,
-    /** 주문서에서 고를 수 있는 쿠폰. 적용도 같은 경로에 POST */
+    /** 주문서에서 고를 수 있는 쿠폰 (GET). 적용은 같은 경로에 PUT — 보낸 목록으로 통째로 바뀐다 */
     coupons: (orderId: number) => `/api/orders/${orderId}/coupons`,
     payments: (orderId: number) => `/api/orders/${orderId}/payments`,
     paymentConfirm: (orderId: number) => `/api/orders/${orderId}/payments/confirm`,
