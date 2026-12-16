@@ -18,6 +18,7 @@ import { toApiError } from '@/api/http'
 import { fetchRestockSubscribed, subscribeRestock, unsubscribeRestock } from '@/api/notifications'
 import { fetchProduct, toProductSummary } from '@/api/products'
 import { useAuthStore } from '@/stores/auth'
+import { useLoginPromptStore } from '@/stores/loginPrompt'
 import type { ProductDetailResponse } from '@/types/domain'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
@@ -37,6 +38,7 @@ import { useNotificationStore } from '@/stores/notifications'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const loginPrompt = useLoginPromptStore()
 const cart = useCartStore()
 
 /* ---------- 상품 ---------- */
@@ -69,7 +71,7 @@ const claim = async () => {
   const target = coupon.value
   if (!target) return
   if (!auth.isLoggedIn) {
-    router.push({ name: 'login', query: { redirect: route.fullPath } })
+    loginPrompt.ask(route.fullPath)
     return
   }
   claimError.value = ''
@@ -91,7 +93,7 @@ const loadRestock = async () => {
 }
 const toggleRestock = async () => {
   if (!auth.isLoggedIn) {
-    router.push({ name: 'login', query: { redirect: route.fullPath } })
+    loginPrompt.ask(route.fullPath)
     return
   }
   const id = Number(route.params.id)
@@ -155,7 +157,7 @@ const toast = useTemplateRef<InstanceType<typeof BaseToast>>('toast')
 const adding = ref(false)
 const addToCart = async () => {
   if (!auth.isLoggedIn) {
-    router.push({ name: 'login', query: { redirect: route.fullPath } })
+    loginPrompt.ask(route.fullPath)
     return
   }
   adding.value = true

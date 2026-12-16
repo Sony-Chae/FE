@@ -43,12 +43,16 @@ defineSlots<{
   text-align: left;
 }
 
+/* 배경을 정하는 쪽이 글자색도 정한다 — 안 정하면 부모 색을 물려받아,
+   초록 배경 화면(PageLayout background="brand")에서 흰 글씨가 되어 읽히지 않는다 */
 .notice-banner--warning {
   background: var(--color-bg-warning);
+  color: var(--color-text-primary);
 }
 
 .notice-banner--brand {
   background: var(--color-bg-brand-soft);
+  color: var(--color-text-primary);
 }
 
 .notice-banner__dot {

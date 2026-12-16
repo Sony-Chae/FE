@@ -8,7 +8,7 @@
  * 오픈·마감 시각이 되면 목록을 다시 불러와 상태를 바꾼다.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { applyStock, claimCoupon, fetchCouponStock, fetchSpecialCoupons, fetchTodayCoupons, type ClaimableCoupon } from '@/api/coupons'
 import { toApiError } from '@/api/http'
 import PageLayout from '@/components/layout/PageLayout.vue'
@@ -17,12 +17,13 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import CouponReceiveCard from '@/components/composite/CouponReceiveCard.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useLoginPromptStore } from '@/stores/loginPrompt'
 
 const STOCK_INTERVAL = 3_000
 
 const route = useRoute()
-const router = useRouter()
 const auth = useAuthStore()
+const loginPrompt = useLoginPromptStore()
 
 const today = ref<ClaimableCoupon[]>([])
 const special = ref<ClaimableCoupon[]>([])
@@ -50,7 +51,7 @@ const load = async () => {
 
 const claim = async (coupon: ClaimableCoupon) => {
   if (!auth.isLoggedIn) {
-    router.push({ name: 'login', query: { redirect: route.fullPath } })
+    loginPrompt.ask(route.fullPath)
     return
   }
   error.value = ''

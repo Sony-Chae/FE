@@ -26,6 +26,18 @@ const redirect = computed(() => {
   const to = route.query.redirect
   return typeof to === 'string' && /^\/(?![/\\])/.test(to) ? to : '/'
 })
+
+/**
+ * 왜 이 화면으로 왔는지 한 줄로 알린다 (utils/loginRoute가 reason을 붙인다).
+ * 키가 없으면 로그인 자체가 막히므로 그 안내가 먼저다.
+ * 만료와 "로그인이 필요함"을 같은 문구로 쓰면 "방금까지 되던데?"가 된다.
+ */
+const notice = computed(() => {
+  if (!isKakaoConfigured) return '.env.local에 VITE_KAKAO_CLIENT_ID를 넣어야 로그인할 수 있어요.'
+  if (route.query.reason === 'session-expired') return '로그인이 풀렸어요. 다시 로그인해 주세요.'
+  if (route.query.reason === 'auth-required') return '로그인하면 이어서 진행할 수 있어요.'
+  return ''
+})
 </script>
 
 <template>
@@ -45,7 +57,7 @@ const redirect = computed(() => {
     <div class="login__art"><img :src="illustration" alt="" class="login__art-img" /></div>
 
     <div class="login__actions">
-      <NoticeBanner v-if="!isKakaoConfigured" dot>.env.local에 VITE_KAKAO_CLIENT_ID를 넣어야 로그인할 수 있어요.</NoticeBanner>
+      <NoticeBanner v-if="notice" dot>{{ notice }}</NoticeBanner>
       <BaseButton variant="kakao" block :disabled="!isKakaoConfigured" @click="startKakaoLogin(redirect)">
         <template #icon><BaseIcon name="kakao" :size="20" /></template>
         카카오로 3초 만에 시작하기
