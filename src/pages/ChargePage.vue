@@ -24,8 +24,10 @@ import ChargeAmountPicker from '@/components/composite/ChargeAmountPicker.vue'
 import { fetchWallet, startCharge } from '@/api/wallet'
 import { isTossConfigured, renderPaymentWidget, requestTossPayment } from '@/api/toss'
 import { toApiError } from '@/api/http'
-import { chargeOptions } from '@/mocks/data'
 import { won } from '@/utils/format'
+
+/** 자주 쓰는 금액. 서버 값이 아니라 화면 선택지다 */
+const chargeOptions = [10000, 30000, 50000]
 
 const route = useRoute()
 /** 주문서에서 부족분을 채우러 왔으면 그 주문으로 돌아간다 */

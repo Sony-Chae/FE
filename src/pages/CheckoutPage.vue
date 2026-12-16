@@ -23,8 +23,7 @@ import BottomCTA from '@/components/layout/BottomCTA.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import SectionCard from '@/components/composite/SectionCard.vue'
 import SummaryRow from '@/components/composite/SummaryRow.vue'
-import ProductThumb from '@/components/composite/ProductThumb.vue'
-import PriceTag from '@/components/composite/PriceTag.vue'
+import OrderItemRow from '@/components/composite/OrderItemRow.vue'
 import CouponField from '@/components/composite/CouponField.vue'
 import CouponOption from '@/components/composite/CouponOption.vue'
 import WalletPanel from '@/components/composite/WalletPanel.vue'
@@ -69,30 +68,46 @@ const load = async () => {
 load()
 
 /* ---------- 표시값 (모두 서버 응답 그대로) ---------- */
-const items = computed(() => order.value?.items ?? [])
-const first = computed(() => items.value[0])
-const itemsTitle = computed(() =>
-  items.value.length > 1 ? `${first.value?.productName} 외 ${items.value.length - 1}건` : (first.value?.productName ?? ''),
+/** 쿠폰이 상품마다 붙으므로 줄마다 보여 준다 — 합계만 보면 어디서 깎였는지 알 수 없다 */
+const items = computed(() =>
+  (order.value?.items ?? []).map((i) => ({
+    row: {
+      productId: i.productId,
+      name: i.productName,
+      tone: 'neutral' as const,
+      quantity: i.quantity,
+      originalPrice: i.originalPrice,
+      salePrice: i.unitPrice,
+      lineAmount: i.lineAmount,
+    },
+    couponDiscount: i.discountAmount,
+  })),
 )
-const itemsQty = computed(() => items.value.reduce((s, i) => s + i.quantity, 0))
 
 /* ---------- ② 쿠폰 (O2) ---------- */
 const applicable = computed(() => coupons.value.filter((c) => c.applicable))
 const unavailable = computed(() => coupons.value.filter((c) => !c.applicable))
-/** 서버는 상품당 한 장을 허용한다. 지금 시트는 한 장만 고르게 돼 있어 첫 장만 보여 준다 */
+/** 서버는 상품당 한 장씩 **여러 장**을 허용한다 (카테고리가 다르면 같이 쓸 수 있다) */
+const applied = computed(() => coupons.value.filter((c) => c.applied))
+/** CouponField 는 한 줄만 보여 준다 — 여러 장이면 장수로 말한다 */
 const appliedCoupon = computed(() => {
-  const c = coupons.value.find((x) => x.applied)
-  return c ? { userCouponId: c.couponHistoryId, name: c.name, discountAmount: c.expectedDiscountAmount } : null
+  if (!applied.value.length) return null
+  const sum = applied.value.reduce((n, c) => n + c.expectedDiscountAmount, 0)
+  return applied.value.length === 1
+    ? { userCouponId: applied.value[0]!.couponHistoryId, name: applied.value[0]!.name, discountAmount: sum }
+    : { userCouponId: applied.value[0]!.couponHistoryId, name: `${applied.value.length}장`, discountAmount: sum }
 })
 const couponOpen = ref(false)
-const picked = ref<number | null>(null)
-watch(appliedCoupon, (c) => (picked.value = c?.userCouponId ?? null), { immediate: true })
-const pickedAmount = computed(() => applicable.value.find((c) => c.couponHistoryId === picked.value)?.expectedDiscountAmount ?? 0)
+const picked = ref<number[]>([])
+watch(applied, (list) => (picked.value = list.map((c) => c.couponHistoryId)), { immediate: true })
+const pickedAmount = computed(() =>
+  applicable.value.filter((c) => picked.value.includes(c.couponHistoryId)).reduce((n, c) => n + c.expectedDiscountAmount, 0),
+)
 
 /** 보낸 목록이 최종 상태다 — 비우면 전부 해제된다. 응답이 다시 계산된 주문서다 */
 const applyCoupon = async () => {
   try {
-    order.value = await applyOrderCoupons(orderId, picked.value ? [picked.value] : [])
+    order.value = await applyOrderCoupons(orderId, picked.value)
     coupons.value = await fetchOrderCoupons(orderId)
     couponOpen.value = false
   } catch (e) {
@@ -202,18 +217,9 @@ const pay = async () => {
       <span class="checkout__eta">내일 아침 7시 전 도착</span>
     </SectionCard>
 
-    <!-- ① 상품 가격 -->
-    <SectionCard direction="row">
-      <div class="checkout__item">
-        <ProductThumb :name="first?.productName ?? ''" :src="first?.imageUrl ?? undefined" :size="56" />
-        <div class="checkout__item-text">
-          <span class="checkout__strong">{{ itemsTitle }}</span>
-          <span class="checkout__label">{{ itemsQty }}개</span>
-        </div>
-      </div>
-      <template #action>
-        <PriceTag :price="order.itemsAmount" :original="order.listAmount" layout="stacked" size="sm" />
-      </template>
+    <!-- ① 상품 — 쿠폰이 붙은 줄에는 그 상품의 할인을 같이 보여 준다 -->
+    <SectionCard>
+      <OrderItemRow v-for="i in items" :key="i.row.productId" :item="i.row" :coupon-discount="i.couponDiscount" />
     </SectionCard>
 
     <!-- ② 쿠폰 -->
@@ -276,13 +282,13 @@ const pay = async () => {
           v-for="c in applicable"
           :key="c.couponHistoryId"
           v-model="picked"
+          multiple
           name="coupon"
           :coupon-id="c.couponHistoryId"
           :label="c.name"
           :amount="c.expectedDiscountAmount"
           :detail="`${won(c.minOrderAmount)} 이상 · ${c.expiresAt.slice(0, 10)}까지`"
         />
-        <CouponOption v-model="picked" name="coupon" :coupon-id="null" label="쿠폰 사용 안 함" />
         <template v-if="unavailable.length">
           <span class="sheet__group">이 주문에 사용 불가 {{ unavailable.length }}장</span>
           <CouponOption
@@ -298,7 +304,7 @@ const pay = async () => {
         </template>
       </fieldset>
       <SummaryRow label="적용 후 결제 금액" :value="won((order?.itemsAmount ?? 0) + (order?.shippingAmount ?? 0) - pickedAmount)" emphasis="strong" />
-      <BaseButton block @click="applyCoupon">이 쿠폰 적용하기</BaseButton>
+      <BaseButton block @click="applyCoupon">{{ picked.length ? `${picked.length}장 적용하기` : '쿠폰 없이 진행하기' }}</BaseButton>
     </BottomSheet>
 
     <!-- 13 주문서 만료 -->

@@ -1,6 +1,10 @@
 <script setup lang="ts">
 /**
- * 쿠폰 선택 시트의 한 줄 (라디오). 같은 name으로 여러 개를 묶고 v-model로 선택한 userCouponId를 받는다.
+ * 쿠폰 선택 시트의 한 줄.
+ * - 기본(라디오): 같은 name으로 묶고 v-model로 고른 쿠폰 id 하나를 받는다
+ * - multiple(체크박스): v-model이 배열이다. **서버가 상품당 한 장씩 여러 장을 허용**하므로
+ *   주문서 시트는 이쪽을 쓴다. 겹치는 쿠폰(같은 상품에 두 장)은 서버가 거절하고,
+ *   프론트는 그 사유를 그대로 보여 준다 — 할인 규칙을 프론트가 다시 판단하지 않는다
  * - 사용 가능: 금액(파랑/초록) + 이름 + 조건·기한. 선택되면 초록 테두리 + 연두 배경
  * - 사용 불가(disabledReason): 회색 + 빨간 사유, 선택 불가 (사유는 서버가 계산한 문구 그대로)
  * - "쿠폰 사용 안 함": couponId=null, 금액 없이 label만
@@ -26,15 +30,20 @@ const props = withDefaults(
     tone?: 'brand' | 'info'
     /** 사용 불가 사유. 주면 비활성 */
     disabledReason?: string
+    /** 여러 장 고르기. v-model 이 배열이 된다 */
+    multiple?: boolean
   }>(),
-  { tone: 'info' },
+  { tone: 'info', multiple: false },
 )
 
-/** 선택된 쿠폰 ID (null = 사용 안 함) */
-const model = defineModel<number | null>()
+/** 한 장이면 쿠폰 ID(null = 사용 안 함), 여러 장이면 고른 ID 배열 */
+const model = defineModel<number | null | number[]>()
 const id = useId()
 const disabled = computed(() => !!props.disabledReason)
-const checked = computed(() => !disabled.value && model.value === props.couponId)
+const checked = computed(() => {
+  if (disabled.value) return false
+  return Array.isArray(model.value) ? model.value.includes(props.couponId as number) : model.value === props.couponId
+})
 const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 </script>
 
@@ -48,7 +57,7 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
     <input
       :id="id"
       v-model="model"
-      type="radio"
+      :type="multiple ? 'checkbox' : 'radio'"
       class="coupon-option__radio"
       :name="name"
       :value="couponId"
