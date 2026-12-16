@@ -32,12 +32,12 @@ export const routes: RouteRecordRaw[] = [
   { path: '/charges/fail', name: 'charge-fail', component: () => import('@/pages/ChargeFailPage.vue'), meta: { quiet: true } }, // P10
   { path: '/payments/success', name: 'pay-success', component: () => import('@/pages/PaySuccessPage.vue'), meta: { quiet: true } }, // P4 · P4-T(?method=toss)
   { path: '/payments/fail', name: 'pay-fail', component: () => import('@/pages/PayFailPage.vue'), meta: { quiet: true } }, // P11 결제 직전 품절
-  { path: '/wallet', name: 'wallet', component: () => import('@/pages/WalletPage.vue'), meta: { tab: 'wallet' } }, // P6
+  { path: '/wallet', name: 'wallet', component: () => import('@/pages/WalletPage.vue'), meta: { tab: 'wallet', requiresAuth: true } }, // P6
   { path: '/wallet/charge', name: 'wallet-charge', component: () => import('@/pages/ChargePage.vue'), meta: { quiet: true } }, // P7
 
   // 주문 내역 · 쿠폰함
-  { path: '/orders', name: 'orders', component: () => import('@/pages/OrdersPage.vue'), meta: { tab: 'orders' } }, // 08
-  { path: '/orders/:id', name: 'order-detail', component: () => import('@/pages/OrderDetailPage.vue') }, // 09
+  { path: '/orders', name: 'orders', component: () => import('@/pages/OrdersPage.vue'), meta: { tab: 'orders', requiresAuth: true } }, // 08
+  { path: '/orders/:id', name: 'order-detail', component: () => import('@/pages/OrderDetailPage.vue'), meta: { requiresAuth: true } }, // 09
   { path: '/coupons', name: 'coupons', component: () => import('@/pages/CouponsPage.vue'), meta: { tab: 'coupons', requiresAuth: true } }, // 10
   { path: '/coupons/today', name: 'coupons-today', component: () => import('@/pages/CouponClaimPage.vue'), meta: { quiet: true } }, // 쿠폰 받기
 

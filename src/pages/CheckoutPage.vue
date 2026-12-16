@@ -37,6 +37,7 @@ import { useCountdown } from '@/composables/useCountdown'
 import { applyOrderCoupons, fetchOrder, fetchOrderCoupons } from '@/api/orders'
 import { startPayment } from '@/api/payments'
 import { fetchWallet } from '@/api/wallet'
+import { isTossConfigured, renderPaymentWidget, requestTossPayment } from '@/api/toss'
 import { forgetCartItems, takeCartItems } from '@/utils/orderCartItems'
 import { isPendingResult, toApiError } from '@/api/http'
 import type { OrderCouponResponse, OrderResponse, PayMethod } from '@/types/domain'
@@ -117,6 +118,8 @@ const reorder = () => {
 
 /* ---------- ⑤ 결제 ---------- */
 const paying = ref(false)
+/** 토스 결제수단 UI 가 떠 있는 동안은 금액·쿠폰을 바꿀 수 없다 */
+const tossOpen = ref(false)
 
 /** 금액·재고·쿠폰이 바뀌어 거절되면 다시 조회해 보여 주고, 다시 누를지는 사용자가 정한다 */
 const onPayFailed = async (e: unknown) => {
@@ -133,13 +136,39 @@ const onPayFailed = async (e: unknown) => {
   toast.value?.show(err.message)
 }
 
+/**
+ * 토스 바로 결제. **이 호출이 재고를 점유한다** — 승인 전에 잡아 두고, 결제창을 닫아도
+ * 바로 풀리지 않는다(서버 대사가 푼다). 그래서 "닫으면 바로 풀려요" 라고 안내하지 않는다.
+ *
+ * 승인은 결제창에서 돌아온 뒤 /payments/success 가 한다.
+ * successUrl 에 우리 주문 id 를 `order` 로 싣는다 — `orderId` 로 쓰면 토스가 자기 주문번호를
+ * 같은 이름으로 덧붙여 겹친다.
+ */
+const payWithToss = async () => {
+  if (!isTossConfigured) {
+    toast.value?.show('.env.local 에 VITE_TOSS_CLIENT_KEY 를 넣어야 결제창을 띄울 수 있어요')
+    return
+  }
+  const started = await startPayment(orderId, 'TOSS')
+  tossOpen.value = true
+  const widgets = await renderPaymentWidget(started.amount, '#toss-method', '#toss-agreement')
+  const back = new URL('/payments/success', location.origin)
+  back.searchParams.set('order', String(orderId))
+  back.searchParams.set('method', 'toss')
+  await requestTossPayment(widgets, {
+    orderId: started.pgOrderId!,
+    orderName: started.orderName ?? '주문 결제',
+    successUrl: back.toString(),
+    failUrl: new URL(`/payments/fail?order=${orderId}&method=toss`, location.origin).toString(),
+  })
+}
+
 const pay = async () => {
   if (!order.value) return
   paying.value = true
   try {
     if (payMethod.value === 'TOSS') {
-      // 토스 결제창은 #10에서 붙인다. 지금 호출하면 재고만 점유되고 승인이 없어 대사가 풀어야 한다
-      toast.value?.show('토스 바로 결제는 준비 중이에요')
+      await payWithToss()
       return
     }
     if (shortfall.value > 0) {
@@ -151,6 +180,7 @@ const pay = async () => {
     forgetCartItems(orderId)
     router.replace({ path: '/payments/success', query: { order: paid.orderId, method: 'wallet' } })
   } catch (e) {
+    tossOpen.value = false
     await onPayFailed(e)
   } finally {
     paying.value = false
@@ -207,7 +237,13 @@ const pay = async () => {
       </fieldset>
     </SectionCard>
 
-    <!-- ③ 금액 -->
+      <!-- 토스 결제수단·약관 UI 가 그려지는 자리 -->
+      <SectionCard v-show="tossOpen">
+        <div id="toss-method" />
+        <div id="toss-agreement" />
+      </SectionCard>
+
+      <!-- ③ 금액 -->
     <SectionCard>
       <SummaryRow label="상품 금액" :value="won(order.listAmount)" />
       <SummaryRow v-if="order.productDiscountAmount" label="상품 할인" :value="`−${won(order.productDiscountAmount)}`" emphasis="discount" />

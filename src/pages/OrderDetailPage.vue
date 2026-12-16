@@ -1,38 +1,99 @@
 <script setup lang="ts">
 /**
  * 09 주문 상세 · 취소
- * 취소하면 환불 + 재고·쿠폰 복구. 같은 주문을 다시 취소해도 처음 결과가 그대로 온다 (중복 환불 없음).
- * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
- * 배송 단계 기본안: 결제 완료 → 배송 준비 → 배송 중 → 도착. 배송 준비 전까지만 취소
+ *
+ * **취소는 수단에 따라 결과가 다르다.**
+ * - 잔액 결제: 바로 잔액으로 돌아온다 (`balanceAfter` 가 온다)
+ * - 토스 결제: 카드사·결제수단이 환급 시점을 정한다 (`balanceAfter` 가 없다)
+ * 그래서 취소 전에는 단정하지 않고, 응답을 받고 나서 실제 결과를 보여 준다.
+ *
+ * 503 은 실패가 아니다 — 서버도 아직 모르는 상태이고 대사가 끝낸다. "확인 중" 으로 알린다.
+ *
+ * API: GET /api/orders/{id} · POST /api/orders/{id}/cancel
  */
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import SectionCard from '@/components/composite/SectionCard.vue'
 import SummaryRow from '@/components/composite/SummaryRow.vue'
-import OrderStepper from '@/components/composite/OrderStepper.vue'
 import OrderItemRow from '@/components/composite/OrderItemRow.vue'
 import BottomSheet from '@/components/composite/BottomSheet.vue'
 import StatusHero from '@/components/composite/StatusHero.vue'
-import { orderSteps, paidOrder, won } from '@/mocks/data'
+import NoticeBanner from '@/components/composite/NoticeBanner.vue'
+import { cancelOrder, fetchOrder } from '@/api/orders'
+import { isPendingResult, toApiError } from '@/api/http'
+import type { OrderItem, OrderResponse } from '@/types/domain'
+import { kstDateTime, won } from '@/utils/format'
 import { useNotificationStore } from '@/stores/notifications'
-import { useRouter } from 'vue-router'
 
 const router = useRouter()
+const route = useRoute()
 const notifications = useNotificationStore()
+const orderId = Number(route.params.id)
 
-const order = ref({ ...paidOrder })
-const a = computed(() => order.value.amounts)
-/** 배송 준비 전(PAID이고 deliveryStatus 없음)까지만 취소 가능 */
-const cancellable = computed(() => order.value.status === 'PAID' && !order.value.deliveryStatus)
+const order = ref<OrderResponse | null>(null)
+const loadError = ref('')
+const load = async () => {
+  try {
+    order.value = await fetchOrder(orderId)
+  } catch (e) {
+    loadError.value = toApiError(e).message
+  }
+}
+load()
+
+const items = computed<OrderItem[]>(() =>
+  (order.value?.items ?? []).map((i) => ({
+    productId: i.productId,
+    name: i.productName,
+    tone: 'neutral',
+    quantity: i.quantity,
+    originalPrice: i.originalPrice,
+    salePrice: i.unitPrice,
+    lineAmount: i.lineAmount,
+  })),
+)
+
+/** 결제 전(PENDING)과 결제 후(PAID) 둘 다 취소할 수 있다. 되돌릴 대상이 다를 뿐이다 */
+const cancellable = computed(() => order.value?.status === 'PENDING' || order.value?.status === 'PAID')
+const paid = computed(() => order.value?.status === 'PAID')
+
 const confirmOpen = ref(false)
+const canceling = ref(false)
+const result = ref('')
+const resultTone = ref<'ok' | 'pending' | 'error'>('ok')
 
-const cancel = () => {
-  // TODO: 주문 취소 요청 → 응답으로 다시 그린다 (API 확정 후)
-  order.value = { ...order.value, status: 'CANCELED' }
-  confirmOpen.value = false
+const cancel = async () => {
+  canceling.value = true
+  try {
+    const r = await cancelOrder(orderId)
+    confirmOpen.value = false
+    // 수단은 응답이 알려 준다 — 잔액 결제만 balanceAfter 가 온다
+    result.value = !r.refunded
+      ? '주문을 취소했어요.'
+      : r.balanceAfter !== null
+        ? `${won(r.refundedAmount ?? 0)}이 잔액으로 돌아왔어요. 현재 잔액 ${won(r.balanceAfter)}`
+        : `취소를 접수했어요. ${won(r.refundedAmount ?? 0)}은 결제하신 수단으로 환급돼요 (카드사에 따라 며칠 걸려요).`
+    resultTone.value = 'ok'
+    await load()
+  } catch (e) {
+    confirmOpen.value = false
+    if (isPendingResult(e)) {
+      // CANCELING 으로 남았다. 서버 대사가 확정한다 — 다시 누르게 하지 않는다
+      result.value = '취소를 처리하고 있어요. 잠시 후 주문 상태를 다시 확인해 주세요.'
+      resultTone.value = 'pending'
+    } else {
+      result.value = toApiError(e).message
+      resultTone.value = 'error'
+    }
+    await load()
+  } finally {
+    canceling.value = false
+  }
 }
 </script>
 
@@ -40,53 +101,53 @@ const cancel = () => {
   <PageLayout>
     <template #header><AppHeader title="주문 상세" back-to="/orders" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')" /></template>
 
+    <NoticeBanner v-if="loadError" dot>{{ loadError }}</NoticeBanner>
+    <NoticeBanner v-if="result" :tone="resultTone === 'ok' ? 'brand' : 'warning'" :dot="resultTone !== 'ok'">{{ result }}</NoticeBanner>
+
+    <template v-if="order">
     <SectionCard>
       <div class="detail__top">
-        <span class="detail__muted">11.29 15:00 · 주문번호 {{ order.orderId }}</span>
-        <BaseBadge :tone="order.status === 'PAID' ? 'brand-soft' : 'neutral'" shape="pill">
-          {{ order.status === 'PAID' ? '결제 완료' : '주문 취소' }}
+        <span class="detail__muted">{{ kstDateTime(order!.createdAt) }} · 주문번호 {{ order!.orderId }}</span>
+        <BaseBadge :tone="paid ? 'brand-soft' : 'neutral'" shape="pill">
+          {{ paid ? '결제 완료' : order!.status === 'CANCELED' ? '주문 취소' : order!.payable ? '결제 대기' : '주문서 만료' }}
         </BaseBadge>
       </div>
-      <OrderStepper v-if="order.status === 'PAID'" :steps="orderSteps" class="detail__stepper" />
+      
     </SectionCard>
 
     <SectionCard class="detail__items">
-      <OrderItemRow v-for="i in order.items" :key="i.productId" :item="i" />
+      <OrderItemRow v-for="i in items" :key="i.productId" :item="i" />
     </SectionCard>
 
     <SectionCard title="결제 정보">
-      <SummaryRow label="상품 금액" :value="won(a.originalTotal)" />
-      <SummaryRow v-if="a.productDiscount" label="상품 할인" :value="`−${won(a.productDiscount)}`" emphasis="discount" />
-      <SummaryRow
-        v-if="order.appliedCoupon"
-        :label="`쿠폰 할인 · ${order.appliedCoupon.name}`"
-        :value="`−${won(a.couponDiscount)}`"
-        emphasis="discount"
-      />
-      <SummaryRow
-        label="결제 수단"
-        :value="order.chargedAmount ? `잔액 결제 (${won(order.chargedAmount)} 충전 포함)` : '잔액 결제'"
-      />
-      <SummaryRow label="결제 금액" :value="won(a.totalAmount)" emphasis="total" />
+      <SummaryRow label="상품 금액" :value="won(order!.listAmount)" />
+      <SummaryRow v-if="order!.productDiscountAmount" label="상품 할인" :value="`−${won(order!.productDiscountAmount)}`" emphasis="discount" />
+      <SummaryRow v-if="order!.discountAmount" label="쿠폰 할인" :value="`−${won(order!.discountAmount)}`" emphasis="discount" />
+      <SummaryRow label="배송비" :value="won(order!.shippingAmount)" />
+
+      <SummaryRow label="결제 금액" :value="won(order!.totalAmount)" emphasis="total" />
     </SectionCard>
 
+    <!-- 배송지는 아직 서버에 없다 -->
     <SectionCard title="배송지">
-      <span>{{ order.address.line }}</span>
+      <span>서울 마포구 서교동</span>
       <span class="detail__muted">문 앞에 놓아 주세요</span>
     </SectionCard>
 
     <div v-if="cancellable" class="detail__cancel">
       <BaseButton variant="outline-danger" block @click="confirmOpen = true">주문 취소하기</BaseButton>
       <p class="detail__notice">
-        배송 준비 전까지 취소할 수 있어요. 취소하면 결제 금액이<br />바로 잔액으로 돌아가고, 쿠폰도 쿠폰함으로 돌아가요.
+        취소하면 재고와 쿠폰이 돌아가요.<br />환불은 결제한 수단으로 돼요 — 잔액은 바로, 카드는 카드사에 따라 며칠 걸려요.
       </p>
     </div>
 
+    </template>
+
     <BottomSheet v-model:open="confirmOpen" label="주문을 취소할까요?">
       <StatusHero title="주문을 취소할까요?" icon="alert" tone="sale" :size="76">
-        {{ won(a.totalAmount) }}이 잔액으로 바로 환불돼요.
+        {{ paid ? `${won(order!.totalAmount)}을 환불해요. 결제한 수단으로 돌아가요.` : '아직 결제 전이라 환불할 금액은 없어요.' }}
       </StatusHero>
-      <BaseButton variant="outline-danger" block @click="cancel">주문 취소하기</BaseButton>
+      <BaseButton variant="outline-danger" block :disabled="canceling" @click="cancel">주문 취소하기</BaseButton>
       <BaseButton variant="ghost" size="md" block @click="confirmOpen = false">취소하지 않을게요</BaseButton>
     </BottomSheet>
   </PageLayout>

@@ -8,6 +8,7 @@
  */
 import { computed } from 'vue'
 import type { LedgerEntry, LedgerType } from '@/types/domain'
+import { kstDateTime } from '@/utils/format'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 
 const props = defineProps<{
@@ -30,7 +31,7 @@ const won = (n: number) => `${Math.abs(n).toLocaleString('ko-KR')}원`
     <div class="ledger-row__left">
       <BaseBadge :tone="type.tone">{{ type.label }}</BaseBadge>
       <span class="ledger-row__title">{{ entry.title }}</span>
-      <span class="ledger-row__time">{{ entry.createdAt }}</span>
+      <span class="ledger-row__time">{{ kstDateTime(entry.createdAt) }}</span>
     </div>
     <div class="ledger-row__right tabular">
       <strong class="ledger-row__amount" :class="{ 'ledger-row__amount--plus': plus }">{{ plus ? '+' : '−' }}{{ won(entry.amount) }}</strong>

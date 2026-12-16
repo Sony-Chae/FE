@@ -12,7 +12,7 @@
  * 쿼리: ?order=&method=wallet|toss&charged=&pending=
  */
 import { computed, onUnmounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -22,12 +22,14 @@ import SummaryRow from '@/components/composite/SummaryRow.vue'
 import OrderItemRow from '@/components/composite/OrderItemRow.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import { fetchOrder } from '@/api/orders'
+import { confirmPayment } from '@/api/payments'
 import { fetchWallet } from '@/api/wallet'
-import { toApiError } from '@/api/http'
+import { isPendingResult, toApiError } from '@/api/http'
 import type { OrderItem, OrderResponse } from '@/types/domain'
 import { won } from '@/utils/format'
 
 const route = useRoute()
+const router = useRouter()
 const orderId = Number(route.query.order)
 const isToss = computed(() => route.query.method === 'toss')
 /** 부족분을 충전하고 결제했으면 그 금액 */
@@ -49,11 +51,40 @@ const load = async () => {
     loadError.value = toApiError(e).message
   }
 }
-load()
+
+/**
+ * 토스 결제창에서 돌아왔으면 **승인은 아직 안 끝났다** — 여기서 확정을 요청한다.
+ * 받은 paymentKey·amount 를 그대로 넘긴다 (프론트가 만들면 위조를 승인하게 된다).
+ *
+ * 새로고침해도 서버가 같은 결과를 돌려준다 — 이미 PAID 면 200 으로 현재 상태를 준다.
+ */
+const confirmToss = async () => {
+  const paymentKey = String(route.query.paymentKey ?? '')
+  const amount = Number(route.query.amount ?? 0)
+  if (!paymentKey) return
+  try {
+    await confirmPayment(orderId, paymentKey, amount)
+  } catch (e) {
+    if (isPendingResult(e)) {
+      pending.value = true
+      return
+    }
+    const err = toApiError(e)
+    // 승인이 거절됐다. 돈은 나가지 않았고 서버가 점유한 재고도 푼다
+    router.replace({ path: '/payments/fail', query: { order: orderId, method: 'toss', code: err.code, message: err.message } })
+  }
+}
+
+const start = async () => {
+  if (isToss.value) await confirmToss()
+  await load()
+  if (pending.value) poll()
+}
+start()
 
 /** 확정될 때까지 몇 번 더 물어본다. 대사가 끝내면 상태가 바뀐다 */
 let timer: ReturnType<typeof setInterval> | undefined
-if (pending.value) {
+const poll = () => {
   let left = 10
   timer = setInterval(async () => {
     if (!pending.value || left-- <= 0) return clearInterval(timer)

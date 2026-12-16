@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { RouterLink } from 'vue-router'
 import type { DeliveryStatus, OrderStatus, OrderSummary } from '@/types/domain'
+import { kstDateTime } from '@/utils/format'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import ProductThumb from './ProductThumb.vue'
 
@@ -41,7 +42,7 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
     <ProductThumb :name="order.thumbnail.name" :tone="order.thumbnail.tone" :size="64" />
     <div class="order-card__body">
       <div class="order-card__top">
-        <span class="order-card__meta">{{ order.createdAt }} · {{ order.orderId }}</span>
+        <span class="order-card__meta">{{ kstDateTime(order.createdAt) }} · {{ order.orderId }}</span>
         <BaseBadge :tone="badge.tone" shape="pill">{{ badge.label }}</BaseBadge>
       </div>
       <span class="order-card__title">{{ order.title }}</span>
