@@ -25,10 +25,11 @@ npm run storybook      # 디자인 시스템 + MCP → http://localhost:6006
 > Node 20 이상. Storybook은 AI 기능(MCP)이 아직 프리뷰라 `10.6.9`로 고정했습니다. 올릴 때는 팀이 같이 올리세요.
 > 브라우저 개발자 도구에서 모바일 크기(390×844)로 보면 캔버스와 같은 모양입니다.
 
-## 2. 화면 둘러보기 (목업 상태 전환)
+## 2. 화면 둘러보기
 
-로그인·상품·쿠폰·장바구니 화면은 백엔드(`http://localhost:8080`)를 켜야 데이터가 나옵니다.
-주문·결제·잔액은 API 연결 전이라 `src/mocks/data.ts`의 목업으로 그립니다. 쿼리로 상태를 바꿔 각 캔버스 보드를 볼 수 있습니다.
+**백엔드(`http://localhost:8080`)를 먼저 켜세요.** 모든 화면이 실제 API를 씁니다.
+주문·결제 화면은 주소를 직접 치지 말고 **장바구니에서 시작**하세요 — 주문서는 `POST /api/orders` 로 만들어지고
+그 id로 이동합니다 (고정된 주문 번호가 없습니다).
 
 | 주소 | 캔버스 | 보이는 것 |
 |---|---|---|
@@ -36,27 +37,19 @@ npm run storybook      # 디자인 시스템 + MCP → http://localhost:6006
 | `/` | 02 | 쿠폰 배너 슬라이드(5초 자동) · 카테고리 · 많이 팔린 TOP 10 · 할인 상품 |
 | `/search` | S1 | 검색 · 자동완성 · 최근/인기 검색어 |
 | `/products` · `/products?keyword=두부` | — | 상품 목록 / 검색 결과 |
-| `/products/1` | D1 | 상품 상세 · 쿠폰 받기 · 장바구니/바로 구매 |
+| `/products/{id}` | D1 | 상품 상세 · 쿠폰 받기 · 장바구니 담기 / 바로 구매 |
 | `/cart` | C1 · C2 | 장바구니 / 비었을 때 (로그인 필요) |
-| `/orders/48213/checkout` | O1 + P1 | 주문서 · 쿠폰 적용 · 결제 수단(잔액 / 토스 바로) · 잔액 부족 → 충전 후 결제 |
-| `/orders/48213/checkout?state=enough` | P5 | 잔액 충분 → 바로 결제 |
-| `/orders/48213/checkout?state=none` | O1 | 쿠폰 없음 |
-| 주문서에서 쿠폰 줄 누르기 | O2 | 쿠폰 선택 시트 |
-| `/orders/48213/checkout?state=expired` | 13 | 주문서 만료 시트 (실제로는 생성 후 30분) |
-| `/addresses?orderId=48213` | 11 | 배송지 선택 |
-| `/charges/success` | P3 → P4 | 충전 승인 → 결제 완료 |
-| `/charges/success?result=pending` | P8 | 확인 중 (202) |
-| `/charges/success?result=charged-not-paid` | P9 | 충전됨·결제 실패 |
-| `/charges/fail` | P10 | 충전 실패 |
-| `/payments/success?orderId=48213` | P4 | 결제 완료 · 잔액 결제 |
-| `/payments/success?orderId=48213&method=toss` | P4-T | 결제 완료 · 토스 바로 결제 |
-| `/payments/fail?orderId=48213&method=toss` | P11 | 결제 직전 품절 (돈 안 나감) |
-| `/wallet` · `/wallet/charge` | P6 · P7 | 잔액·거래 내역 / 직접 충전 |
-| `/orders` · `/orders/48213` | 08 · 09 | 주문 내역 / 주문 상세·취소 |
+| 장바구니 → **주문하기** | O1 · P1 · P5 · O2 · 13 | 주문서 — 쿠폰 시트(여러 장) · 결제 수단 · 잔액 부족 → 충전 후 결제 · 만료 시트 |
+| 주문서 → **결제하기** | P4 · P4-T | 결제 완료 (잔액 / 토스) |
+| 결제 실패 시 | P11 | 품절 · 만료 · 쿠폰 불가 · 승인 거절을 코드로 갈라 다른 문구 |
+| `/wallet` · `/wallet/charge` | P6 · P7 | 잔액·거래 내역 / 직접 충전 (토스 결제창) |
+| 충전 후 복귀 | P3 → P4 · P8 · P9 | 승인 처리 중 → 완료 / 확인 중 / 충전됐지만 결제 실패 |
+| `/orders` · `/orders/{id}` | 08 · 09 | 주문 내역 / 주문 상세 · 취소 |
 | `/coupons` · `/coupons/today` | 10 | 쿠폰함(로그인 필요) / 쿠폰 받기 |
 | `/notifications` | — | 알림 목록 (로그인 필요). 헤더의 종에서 연다 |
 | `/my` | — | 내 정보 · 알림 켜기/끄기 · 로그아웃 (로그인 필요) |
 
+로그인이 필요한 화면·행동은 **먼저 물어보고** 로그인으로 보냅니다 (바로 튕기지 않습니다).
 하단 탭은 **홈 · 쿠폰 · 주문 · 잔액 · 마이** 5개입니다. 타임세일 화면·탭은 이 레포에 없습니다.
 
 화면별 컴포넌트·API 대응 전체: [`docs/screen-map.md`](docs/screen-map.md)
@@ -83,23 +76,20 @@ src/mocks/data.ts       목업
 
 ## 4. API 연동
 
-구현 순서와 장애 대응은 [마트앱 설계 문서](https://claude.ai/artifact/FHpvDsbBMcRmswYai1Ekfm), 기능 범위는 마트앱 프로젝트 기획서를 기준으로 해요.
+**계약은 백엔드가 진실입니다.** 백엔드를 띄우고 Swagger(`http://localhost:8080/v3/api-docs`)를 보세요.
+기획 문서나 Notion 명세는 구현보다 먼저 쓰인 것이라 어긋날 수 있습니다.
 
-| 도메인 | API 위치 |
+| 무엇 | 어디 |
 |---|---|
-| 결제·잔액·충전(토스) | Notion > API 명세서 > 결제 |
-| 주문·장바구니 | Notion > API 명세서 > 주문 |
-| 재고·재입고 알림·TOP 5 | Notion > API 명세서 > 재고 |
-| 상품 / 쿠폰 / 회원 | 각 도메인 명세 (endpoints.ts에 "(상품)" 등으로 표시) |
+| 경로·요청/응답·에러 코드 | 백엔드 Swagger `/v3/api-docs` |
+| 화면 ↔ API 대응 | [`docs/screen-map.md`](docs/screen-map.md) |
+| 서버가 왜 그렇게 동작하는지 | 백엔드 저장소 `engineering/` |
 
-연동할 때 지킬 것 (자세한 건 `CLAUDE.md` 4절):
+연동할 때 지킬 것은 `CLAUDE.md` 4절에 모아 뒀습니다. 여기서 두 번 적지 않습니다 — 두 곳에 적으면 한 곳이 조용히 낡습니다.
 
-- 금액은 서버가 계산하고, 프론트는 응답의 `amounts`를 그대로 표시합니다.
-- 주문 생성·결제는 `Idempotency-Key` 헤더(시도마다 새 UUID)를 붙입니다.
-- 사용자 ID는 URL에 넣지 않습니다 (토큰에서 꺼냄).
-- 남은 시간은 `useCountdown(target, { serverTime })`. API가 주는 `serverTime`을 넘기면 기기 시계가 틀려도 모두 같은 시간을 봅니다.
-- 각 페이지 상단 JSDoc에 그 화면이 호출할 API가 있고, 연동할 곳에 `TODO`가 있습니다.
+- 계약(경로·요청/응답·에러 코드)은 **백엔드 Swagger(`/v3/api-docs`)와 [`docs/screen-map.md`](docs/screen-map.md)** 가 기준입니다.
 - http 클라이언트는 `src/api/http.ts` 하나입니다. 액세스 토큰은 메모리에만 두고, 만료되면 리프레시 쿠키로 재발급받아 한 번 다시 보냅니다.
+- 각 페이지 상단 JSDoc에 그 화면이 호출하는 API가 적혀 있습니다.
 
 ## 5. Storybook MCP 연결 (Claude Code)
 

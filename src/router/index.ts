@@ -25,7 +25,7 @@ export const routes: RouteRecordRaw[] = [
   // 장바구니 · 주문서
   { path: '/cart', name: 'cart', component: () => import('@/pages/CartPage.vue'), meta: { requiresAuth: true } }, // C1 · C2(비었을 때)
   { path: '/orders/:id/checkout', name: 'checkout', component: () => import('@/pages/CheckoutPage.vue'), meta: { quiet: true } }, // O1 · P1 · P5 · O2 · 13
-  { path: '/addresses', name: 'addresses', component: () => import('@/pages/AddressPage.vue') }, // 11
+  // 배송지 선택(캔버스 11)은 흐름에서 뺐다 — 서버에 배송지 API 가 없어 주문서에 고정 표시한다
 
   // 결제 · 충전
   { path: '/charges/success', name: 'charge-success', component: () => import('@/pages/ChargeSuccessPage.vue'), meta: { quiet: true } }, // P3 → P4 · P8 · P9

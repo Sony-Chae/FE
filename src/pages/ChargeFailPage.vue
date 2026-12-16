@@ -17,12 +17,13 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import StatusHero from '@/components/composite/StatusHero.vue'
 import SectionCard from '@/components/composite/SectionCard.vue'
 import SummaryRow from '@/components/composite/SummaryRow.vue'
-import { checkoutOrder, won } from '@/mocks/data'
+import { won } from '@/utils/format'
 
 const route = useRoute()
-const code = String(route.query.code ?? 'REJECT_CARD_COMPANY')
-const amount = Number(route.query.amount ?? 9000)
-const orderId = checkoutOrder.orderId
+const code = String(route.query.code ?? '')
+const amount = Number(route.query.amount ?? 0)
+/** 주문서에서 부족분을 채우러 왔으면 그 주문으로 돌아간다 */
+const nextOrderId = Number(route.query['next-order'] ?? 0) || null
 
 /** 토스 실패 코드 → 화면 문구 (자주 나오는 것만. 나머지는 토스 message 사용) */
 const TOSS_MESSAGE: Record<string, string> = {
@@ -36,7 +37,7 @@ const reason = computed(() => TOSS_MESSAGE[code] ?? String(route.query.message ?
 
 <template>
   <PageLayout>
-    <template #header><AppHeader title="결제 결과" :back-to="`/orders/${orderId}/checkout`" /></template>
+    <template #header><AppHeader title="결제 결과" :back-to="nextOrderId ? `/orders/${nextOrderId}/checkout` : '/wallet'" /></template>
 
     <StatusHero title="충전이 완료되지 않았어요" icon="alert" tone="sale">
       {{ reason }}<br />돈은 빠져나가지 않았고, 잔액도 그대로예요.
@@ -46,13 +47,13 @@ const reason = computed(() => TOSS_MESSAGE[code] ?? String(route.query.message ?
       <SummaryRow label="충전 요청" :value="won(amount)" />
       <SummaryRow label="실패 사유" :value="code" />
       <SummaryRow label="현재 잔액" :value="won(3000)" />
-      <SummaryRow :label="`주문 ${orderId}`" value="결제 대기 유지" emphasis="strong" />
+      <SummaryRow v-if="nextOrderId" :label="`주문 ${nextOrderId}`" value="결제 대기 유지" emphasis="strong" />
     </SectionCard>
 
     <template #footer>
       <BottomCTA direction="column">
-        <BaseButton block :to="`/orders/${orderId}/checkout`">다른 결제 수단으로 충전</BaseButton>
-        <BaseButton variant="ghost" size="md" block :to="`/orders/${orderId}/checkout`">주문서로 돌아가기</BaseButton>
+        <BaseButton block :to="nextOrderId ? `/orders/${nextOrderId}/checkout` : '/wallet/charge'">다시 충전하기</BaseButton>
+        <BaseButton variant="ghost" size="md" block :to="nextOrderId ? `/orders/${nextOrderId}/checkout` : '/wallet'">{{ nextOrderId ? '주문서로 돌아가기' : '잔액 내역 보기' }}</BaseButton>
       </BottomCTA>
     </template>
   </PageLayout>
