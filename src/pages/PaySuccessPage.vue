@@ -127,6 +127,14 @@ const paid = computed(() => order.value?.totalAmount ?? 0)
         <OrderItemRow v-for="item in items" :key="item.productId" :item="item" />
       </SectionCard>
 
+      <SectionCard v-if="order">
+        <h2 class="success__title">금액</h2>
+        <SummaryRow label="상품 금액" :value="won(order.listAmount)" />
+        <SummaryRow v-if="order.productDiscountAmount" label="상품 할인" :value="`−${won(order.productDiscountAmount)}`" emphasis="discount" />
+        <SummaryRow v-if="order.discountAmount" label="쿠폰 할인" :value="`−${won(order.discountAmount)}`" emphasis="discount" />
+        <SummaryRow label="배송비" :value="won(order.shippingAmount)" />
+      </SectionCard>
+
       <SectionCard>
         <h2 class="success__title">결제 정보 · {{ isToss ? '토스로 바로 결제' : '잔액 결제' }}</h2>
         <template v-if="isToss">
