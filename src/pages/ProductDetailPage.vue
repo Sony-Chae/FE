@@ -18,6 +18,7 @@ import { toApiError } from '@/api/http'
 import { fetchRestockSubscribed, subscribeRestock, unsubscribeRestock } from '@/api/notifications'
 import { fetchProduct, toProductSummary } from '@/api/products'
 import { useAuthStore } from '@/stores/auth'
+import { createOrder } from '@/api/orders'
 import { useLoginPromptStore } from '@/stores/loginPrompt'
 import type { ProductDetailResponse } from '@/types/domain'
 import PageLayout from '@/components/layout/PageLayout.vue'
@@ -170,9 +171,25 @@ const addToCart = async () => {
     adding.value = false
   }
 }
-const buyNow = () => {
-  // TODO: 바로 구매 — 주문 생성 → 응답 orderId의 주문서로 이동 (API 확정 후)
-  router.push('/orders/48213/checkout')
+/**
+ * 바로 구매 — 장바구니를 거치지 않고 이 상품만으로 주문서를 만든다.
+ * **장바구니 항목을 기억하지 않는다** — 같은 상품이 장바구니에 있어도 결제 후 지우면 안 된다.
+ */
+const buying = ref(false)
+const buyNow = async () => {
+  if (!auth.isLoggedIn) {
+    loginPrompt.ask(route.fullPath)
+    return
+  }
+  buying.value = true
+  try {
+    const created = await createOrder([{ productId: Number(route.params.id), quantity: 1 }])
+    router.push(`/orders/${created.orderId}/checkout`)
+  } catch (e) {
+    toast.value?.show(toApiError(e).message)
+  } finally {
+    buying.value = false
+  }
 }
 </script>
 
@@ -219,7 +236,7 @@ const buyNow = () => {
       <BottomCTA>
         <template v-if="!detail.soldOut">
           <BaseButton variant="outline-brand" block :disabled="adding" @click="addToCart">장바구니 담기</BaseButton>
-          <BaseButton block @click="buyNow">바로 구매</BaseButton>
+          <BaseButton block :disabled="buying" @click="buyNow">바로 구매</BaseButton>
         </template>
         <BaseButton v-else :variant="subscribed ? 'outline' : 'primary'" block :disabled="subscribed === null || subscribing" @click="toggleRestock">
           {{ subscribed ? '재입고 알림 취소' : '재입고 알림 받기' }}
