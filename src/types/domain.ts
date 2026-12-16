@@ -436,6 +436,147 @@ export type PayMethod = 'WALLET' | 'TOSS'
 /** 쿠폰 받기 버튼 상태 (쿠폰 API 응답 기준). upcoming = 오픈 전, closed = 발급 마감 */
 export type CouponClaimStatus = 'available' | 'claiming' | 'claimed' | 'already' | 'soldOut' | 'upcoming' | 'closed'
 
+/* ---------------- 주문·결제 서버 응답 (BE Swagger /v3/api-docs 기준) ----------------
+ * 위쪽 "주문"·"결제·잔액" 절의 모델은 백엔드가 생기기 전에 만든 목업용이다.
+ * 화면을 연동할 때마다 아래 서버 타입으로 옮기고, 쓰는 곳이 없어진 목업 모델은 지운다.
+ * 배송지는 서버에 없다 — 주문서의 배송지는 목업 고정이고 선택 과정이 없다.
+ */
+
+/** 주문 상태. EXPIRED는 저장값이 아니라 payable=false인 PENDING으로 나타난다 */
+export type OrderStatusResponse = 'PENDING' | 'PAID' | 'CANCELED'
+
+/** GET·POST /api/orders 한 건. 금액은 모두 서버 계산값이라 더하거나 빼지 않는다 */
+export interface OrderResponse {
+  orderId: number
+  status: OrderStatusResponse
+  /** 지금 결제할 수 있나. PENDING이어도 유효시간이 지나면 false */
+  payable: boolean
+  /** 주문서 유효시각 (KST). 표시·기록용 */
+  expiresAt: string
+  /** 만료까지 남은 초. 카운트다운은 기기 시계 대신 이 값으로 센다 */
+  secondsUntilExpire: number
+  items: OrderItemResponse[]
+  /** 정가 합계 */
+  listAmount: number
+  /** 상품 자체 할인 */
+  productDiscountAmount: number
+  /** 상품 합계 (정가 − 상품할인) */
+  itemsAmount: number
+  /** 쿠폰 할인 */
+  discountAmount: number
+  shippingAmount: number
+  /** 실제로 결제할 금액 */
+  totalAmount: number
+  paidAt: string | null
+  canceledAt: string | null
+  createdAt: string
+}
+
+/** 주문 시점의 가격 스냅샷. couponHistoryId가 있으면 그 상품에 쿠폰이 붙었다 */
+export interface OrderItemResponse {
+  productId: number
+  productName: string
+  imageUrl: string | null
+  originalPrice: number
+  unitPrice: number
+  quantity: number
+  lineListAmount: number
+  lineAmount: number
+  discountAmount: number
+  couponHistoryId: number | null
+}
+
+/** GET /api/users/me/orders 한 행 */
+export interface OrderSummaryResponse {
+  orderId: number
+  status: OrderStatusResponse
+  payable: boolean
+  totalAmount: number
+  representativeProductName: string
+  representativeImageUrl: string | null
+  itemCount: number
+  expiresAt: string
+  createdAt: string
+}
+
+/** GET /api/orders/{id}/coupons 한 건. 쓸 수 있는지·얼마 깎이는지를 서버가 판정해 준다 */
+export interface OrderCouponResponse {
+  couponHistoryId: number
+  name: string
+  /** 전체 쿠폰이면 null */
+  categoryId: number | null
+  discountAmount: number
+  minOrderAmount: number
+  /** 이 주문에서 쿠폰 대상 상품들의 합계 */
+  targetAmount: number
+  /** 지금 쓸 수 있나 (최소 금액·대상 상품 판정 결과) */
+  applicable: boolean
+  expectedDiscountAmount: number
+  /** 이 주문에 이미 적용돼 있나 */
+  applied: boolean
+  expiresAt: string
+}
+
+/**
+ * POST /api/orders/{id}/payments 와 /confirm.
+ * 수단에 따라 채워지는 칸이 다르다 — WALLET은 balanceAfter, TOSS 시작은 pgOrderId·orderName.
+ */
+export interface PaymentResponse {
+  paymentId: number
+  orderId: number
+  method: PayMethod
+  status: 'READY' | 'PAID' | 'FAILED' | 'CANCELED'
+  amount: number
+  /** 잔액 결제 후 남은 잔액 */
+  balanceAfter: number | null
+  /** 토스에 넘길 주문번호 (우리 orderId가 아니다) */
+  pgOrderId: string | null
+  orderName: string | null
+}
+
+/** POST /api/orders/{id}/cancel. 토스 결제 취소는 잔액을 거치지 않아 balanceAfter가 없다 */
+export interface OrderCancelResponse {
+  orderId: number
+  orderStatus: OrderStatusResponse
+  refunded: boolean
+  paymentId: number | null
+  refundedAmount: number | null
+  balanceAfter: number | null
+}
+
+/** POST /api/wallet/charges. orderId는 토스에 넘길 주문번호(UUID)다 */
+export interface ChargeStartResponse {
+  orderId: string
+  amount: number
+  orderName: string
+}
+
+/** POST /api/wallet/charges/{orderId}/confirm */
+export interface ChargeConfirmResponse {
+  orderId: string
+  amount: number
+  /** 충전 후 잔액 */
+  balance: number
+}
+
+/** GET /api/wallet */
+export interface WalletResponse {
+  balance: number
+  updatedAt: string
+}
+
+/** GET /api/wallet/ledger 한 건. amount는 적립 +, 차감 − */
+export interface LedgerResponse {
+  ledgerId: number
+  type: LedgerType
+  amount: number
+  balanceAfter: number
+  /** 무엇 때문에 생긴 줄인지 (ORDER | WALLET_CHARGE) */
+  refType: string
+  refId: number
+  createdAt: string
+}
+
 /* ---------------- 알림 ---------------- */
 
 /** GET /api/users/me/notifications 한 건. 실시간(SSE)으로 오는 것도 같은 모양이다 */

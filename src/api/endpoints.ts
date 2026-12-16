@@ -42,6 +42,23 @@ export const API = {
     stock: (couponId: number) => `/api/coupons/${couponId}/stock`,
     mine: '/api/users/me/coupons',
   },
+  orders: {
+    create: '/api/orders',
+    detail: (orderId: number) => `/api/orders/${orderId}`,
+    mine: '/api/users/me/orders',
+    cancel: (orderId: number) => `/api/orders/${orderId}/cancel`,
+    /** 주문서에서 고를 수 있는 쿠폰. 적용도 같은 경로에 POST */
+    coupons: (orderId: number) => `/api/orders/${orderId}/coupons`,
+    payments: (orderId: number) => `/api/orders/${orderId}/payments`,
+    paymentConfirm: (orderId: number) => `/api/orders/${orderId}/payments/confirm`,
+  },
+  wallet: {
+    get: '/api/wallet',
+    ledger: '/api/wallet/ledger',
+    charges: '/api/wallet/charges',
+    /** 충전 확정. orderId는 충전 시작이 돌려준 UUID다 */
+    chargeConfirm: (pgOrderId: string) => `/api/wallet/charges/${pgOrderId}/confirm`,
+  },
   notifications: {
     list: '/api/users/me/notifications',
     unreadCount: '/api/users/me/notifications/unread-count',
