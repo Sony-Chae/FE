@@ -62,6 +62,15 @@ const items = computed<OrderItem[]>(() =>
 const cancellable = computed(() => order.value?.status === 'PENDING' || order.value?.status === 'PAID')
 const paid = computed(() => order.value?.status === 'PAID')
 
+/** 수단을 알면 정확히 말하고, 모르면(결제 전) 뭉뚱그리지 않고 말하지 않는다 */
+const refundNotice = computed(() =>
+  order.value?.paidMethod === 'WALLET'
+    ? '바로 잔액으로 돌아와요.'
+    : order.value?.paidMethod === 'TOSS'
+      ? '결제한 카드·수단으로 환급돼요. 카드사에 따라 며칠 걸려요.'
+      : '',
+)
+
 const confirmOpen = ref(false)
 const canceling = ref(false)
 const result = ref('')
@@ -125,6 +134,7 @@ const cancel = async () => {
       <SummaryRow v-if="order!.discountAmount" label="쿠폰 할인" :value="`−${won(order!.discountAmount)}`" emphasis="discount" />
       <SummaryRow label="배송비" :value="won(order!.shippingAmount)" />
 
+      <SummaryRow v-if="order!.paidMethod" label="결제 수단" :value="order!.paidMethod === 'WALLET' ? '잔액 결제' : '토스 바로 결제'" />
       <SummaryRow label="결제 금액" :value="won(order!.totalAmount)" emphasis="total" />
     </SectionCard>
 
@@ -137,7 +147,7 @@ const cancel = async () => {
     <div v-if="cancellable" class="detail__cancel">
       <BaseButton variant="outline-danger" block @click="confirmOpen = true">주문 취소하기</BaseButton>
       <p class="detail__notice">
-        취소하면 재고와 쿠폰이 돌아가요.<br />환불은 결제한 수단으로 돼요 — 잔액은 바로, 카드는 카드사에 따라 며칠 걸려요.
+        취소하면 재고와 쿠폰이 돌아가요.<br />{{ refundNotice }}
       </p>
     </div>
 
@@ -145,7 +155,7 @@ const cancel = async () => {
 
     <BottomSheet v-model:open="confirmOpen" label="주문을 취소할까요?">
       <StatusHero title="주문을 취소할까요?" icon="alert" tone="sale" :size="76">
-        {{ paid ? `${won(order!.totalAmount)}을 환불해요. 결제한 수단으로 돌아가요.` : '아직 결제 전이라 환불할 금액은 없어요.' }}
+        {{ paid ? `${won(order!.totalAmount)}을 환불해요. ${refundNotice}` : '아직 결제 전이라 환불할 금액은 없어요.' }}
       </StatusHero>
       <BaseButton variant="outline-danger" block :disabled="canceling" @click="cancel">주문 취소하기</BaseButton>
       <BaseButton variant="ghost" size="md" block @click="confirmOpen = false">취소하지 않을게요</BaseButton>

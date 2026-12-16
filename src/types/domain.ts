@@ -470,6 +470,8 @@ export interface OrderResponse {
   paidAt: string | null
   canceledAt: string | null
   createdAt: string
+  /** 돈이 오간 결제 수단. 결제 전이거나 실패만 있으면 null (취소된 주문도 기록은 남는다) */
+  paidMethod: PayMethod | null
 }
 
 /** 주문 시점의 가격 스냅샷. couponHistoryId가 있으면 그 상품에 쿠폰이 붙었다 */
