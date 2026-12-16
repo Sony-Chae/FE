@@ -1,5 +1,7 @@
 import { useAuthStore } from '@/stores/auth'
+import { useLoginPromptStore } from '@/stores/loginPrompt'
 import { createRouter, createWebHistory, START_LOCATION, type RouteRecordRaw } from 'vue-router'
+import { loginRoute } from '@/utils/loginRoute'
 
 /**
  * 라우트 = 캔버스(디자인 v2) 화면. 주석은 캔버스 보드 이름.
@@ -59,7 +61,12 @@ router.beforeEach(async (to, from) => {
   // 새로고침 직후에는 쿠키로 로그인을 되살릴 때까지 기다린다 (앱을 켤 때 한 번)
   const auth = useAuthStore()
   await auth.init()
-  if (to.meta.requiresAuth && !auth.isLoggedIn) return { name: 'login', query: { redirect: to.fullPath } }
+  if (to.meta.requiresAuth && !auth.isLoggedIn) {
+    // 앱을 처음 열며 바로 들어온 경우엔 물어볼 바탕 화면이 없다 — 로그인 화면이 안내 줄로 설명한다
+    if (from === START_LOCATION) return loginRoute(to.fullPath)
+    useLoginPromptStore().ask(to.fullPath)
+    return false
+  }
   if (auth.isLoggedIn) return to.name === 'login' ? { name: 'home' } : undefined
 
   if (to.name === 'home') {

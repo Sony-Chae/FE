@@ -9,16 +9,11 @@
  * ④ 잔액(WalletPanel): 항상. 부족하면 부족분 + 안내 띠
  * ⑤ 하단 버튼: 잔액 ≥ 결제 금액이면 "N원 결제하기", 아니면 "N원 충전하고 결제하기"
  *
- * 결제 수단: 잔액 결제 / 토스 바로 결제(재고를 먼저 처리한 뒤 승인)
- * 쿠폰을 바꾸면 서버가 다시 계산한 금액으로 그린다. 배송지 "변경" → /addresses?orderId=
- * 결제 결과별 화면
- *   · 성공 → 결제 완료
- *   · 잔액 부족 → 부족분만 충전(토스 결제창)한 뒤 결제
- *   · 주문서 만료 → 만료 시트
- *   · 품절 / 쿠폰 사용 불가 → 바뀐 금액을 보여 주고 사용자가 다시 누르게 한다 (자동 재결제 금지)
- * API 미정 — 화면은 src/mocks/data.ts 목업으로 그린다.
+ * **금액은 전부 서버 계산값이다.** 쿠폰을 바꾸면 서버가 다시 계산한 주문서로 그린다.
+ * 배송지는 서버에 없다 — 고정 문구이고 선택 과정이 없다.
  *
- * 목업: ?state=enough (P5 잔액 충분·쿠폰 미선택) / ?state=none (P1 쿠폰 없음·잔액 부족) / 없으면 O1
+ * API: GET·POST /api/orders/{id}/coupons · GET /api/orders/{id} · POST /api/orders/{id}/payments
+ *      GET /api/wallet
  */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -37,81 +32,126 @@ import BottomSheet from '@/components/composite/BottomSheet.vue'
 import StatusHero from '@/components/composite/StatusHero.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import PaymentMethodOption from '@/components/composite/PaymentMethodOption.vue'
+import BaseToast from '@/components/base/BaseToast.vue'
 import { useCountdown } from '@/composables/useCountdown'
-import type { OrderDetail, PayMethod } from '@/types/domain'
-import { applicableCoupons, checkoutOrder, unavailableCoupons, walletEnough, walletShort, won } from '@/mocks/data'
+import { applyOrderCoupons, fetchOrder, fetchOrderCoupons } from '@/api/orders'
+import { startPayment } from '@/api/payments'
+import { fetchWallet } from '@/api/wallet'
+import { forgetCartItems, takeCartItems } from '@/utils/orderCartItems'
+import { isPendingResult, toApiError } from '@/api/http'
+import type { OrderCouponResponse, OrderResponse, PayMethod } from '@/types/domain'
+import { won } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
 const orderId = Number(route.params.id)
 
-/* ---------- 목업 상태 ---------- */
-const mockState = String(route.query.state ?? 'o1')
-const order = ref<OrderDetail>(
-  mockState === 'enough'
-    ? { ...checkoutOrder, appliedCoupon: null, availableCouponCount: 1, amounts: { ...checkoutOrder.amounts, couponDiscount: 0, totalAmount: 10000 } }
-    : mockState === 'none'
-      ? { ...checkoutOrder, appliedCoupon: null, availableCouponCount: 0, amounts: { ...checkoutOrder.amounts, couponDiscount: 0, totalAmount: 10000 } }
-      : mockState === 'expired'
-        ? { ...checkoutOrder, orderId, expiresAt: new Date(Date.now() - 1000).toISOString() }
-        : { ...checkoutOrder, orderId },
-)
-const wallet = ref(mockState === 'enough' ? walletEnough : mockState === 'none' ? { balance: 3000 } : walletShort)
+const order = ref<OrderResponse | null>(null)
+const coupons = ref<OrderCouponResponse[]>([])
+const balance = ref(0)
+const loadError = ref('')
+const toast = ref<InstanceType<typeof BaseToast> | null>(null)
+
+const load = async () => {
+  try {
+    // 쿠폰은 실패해도 주문서를 막지 않는다 — 만료된 주문서는 서버가 쿠폰 조회를 409 로 거절한다.
+    // 그걸 같이 묶으면 "만료됐다" 를 알려 줄 화면조차 못 그린다
+    const [o, w, c] = await Promise.all([fetchOrder(orderId), fetchWallet(), fetchOrderCoupons(orderId).catch(() => [])])
+    order.value = o
+    coupons.value = c
+    balance.value = w.balance
+    if (!o.payable) expiredOpen.value = true
+  } catch (e) {
+    loadError.value = toApiError(e).message
+  }
+}
+load()
 
 /* ---------- 표시값 (모두 서버 응답 그대로) ---------- */
-const first = computed(() => order.value.items[0]!)
+const items = computed(() => order.value?.items ?? [])
+const first = computed(() => items.value[0])
 const itemsTitle = computed(() =>
-  order.value.items.length > 1 ? `${first.value.name} 외 ${order.value.items.length - 1}건` : first.value.name,
+  items.value.length > 1 ? `${first.value?.productName} 외 ${items.value.length - 1}건` : (first.value?.productName ?? ''),
 )
-const itemsQty = computed(() => order.value.items.reduce((s, i) => s + i.quantity, 0))
-const a = computed(() => order.value.amounts)
-/* ---------- ④ 결제 수단 ---------- */
-const payMethod = ref<PayMethod>('WALLET')
-const shortfall = computed(() => (payMethod.value === 'WALLET' ? Math.max(0, a.value.totalAmount - wallet.value.balance) : 0))
+const itemsQty = computed(() => items.value.reduce((s, i) => s + i.quantity, 0))
 
-/* ---------- ② 쿠폰 시트 (O2) ---------- */
+/* ---------- ② 쿠폰 (O2) ---------- */
+const applicable = computed(() => coupons.value.filter((c) => c.applicable))
+const unavailable = computed(() => coupons.value.filter((c) => !c.applicable))
+/** 서버는 상품당 한 장을 허용한다. 지금 시트는 한 장만 고르게 돼 있어 첫 장만 보여 준다 */
+const appliedCoupon = computed(() => {
+  const c = coupons.value.find((x) => x.applied)
+  return c ? { userCouponId: c.couponHistoryId, name: c.name, discountAmount: c.expectedDiscountAmount } : null
+})
 const couponOpen = ref(false)
-const pickedCoupon = ref<number | null>(order.value.appliedCoupon?.userCouponId ?? null)
-const pickedAmount = computed(() => applicableCoupons.find((c) => c.userCouponId === pickedCoupon.value)?.discountAmount ?? 0)
-const applyCoupon = () => {
-  // TODO: 쿠폰 적용·해제 → 서버가 다시 계산한 금액으로 그린다 (API 확정 후)
-  //       ↑ 서버가 재계산한 amounts·appliedCoupon을 그대로 쓴다. 아래는 목업 계산
-  const c = applicableCoupons.find((x) => x.userCouponId === pickedCoupon.value)
-  const base = a.value.originalTotal - a.value.productDiscount + a.value.shippingFee
-  order.value = {
-    ...order.value,
-    appliedCoupon: c ? { userCouponId: c.userCouponId, name: c.name.replace(' 쿠폰', ''), discountAmount: c.discountAmount } : null,
-    amounts: { ...a.value, couponDiscount: c?.discountAmount ?? 0, totalAmount: base - (c?.discountAmount ?? 0) },
+const picked = ref<number | null>(null)
+watch(appliedCoupon, (c) => (picked.value = c?.userCouponId ?? null), { immediate: true })
+const pickedAmount = computed(() => applicable.value.find((c) => c.couponHistoryId === picked.value)?.expectedDiscountAmount ?? 0)
+
+/** 보낸 목록이 최종 상태다 — 비우면 전부 해제된다. 응답이 다시 계산된 주문서다 */
+const applyCoupon = async () => {
+  try {
+    order.value = await applyOrderCoupons(orderId, picked.value ? [picked.value] : [])
+    coupons.value = await fetchOrderCoupons(orderId)
+    couponOpen.value = false
+  } catch (e) {
+    toast.value?.show(toApiError(e).message)
   }
-  couponOpen.value = false
 }
 
+/* ---------- ④ 결제 수단 ---------- */
+const payMethod = ref<PayMethod>('WALLET')
+const total = computed(() => order.value?.totalAmount ?? 0)
+const shortfall = computed(() => (payMethod.value === 'WALLET' ? Math.max(0, total.value - balance.value) : 0))
+
 /* ---------- 13 주문서 만료 ---------- */
-const { isDone: expired } = useCountdown(() => order.value.expiresAt)
+/** 기기 시계를 믿지 않는다 — 서버가 준 "남은 초"로 끝 시각을 잡는다 */
+const expiresTarget = computed(() => Date.now() + (order.value?.secondsUntilExpire ?? 0) * 1000)
+const { isDone: expired } = useCountdown(expiresTarget)
 const expiredOpen = ref(false)
-watch(expired, (v) => v && (expiredOpen.value = true), { immediate: true })
+watch(expired, (v) => v && order.value && (expiredOpen.value = true))
 const reorder = () => {
-  // TODO: 주문서를 새로 만들고 새 orderId로 replace (API 확정 후)
   expiredOpen.value = false
+  router.replace('/cart')
 }
 
 /* ---------- ⑤ 결제 ---------- */
 const paying = ref(false)
-/** 결제가 끝난 주문서로 뒤로가기하지 않도록 push가 아니라 replace로 넘어간다 */
+
+/** 금액·재고·쿠폰이 바뀌어 거절되면 다시 조회해 보여 주고, 다시 누를지는 사용자가 정한다 */
+const onPayFailed = async (e: unknown) => {
+  if (isPendingResult(e)) {
+    router.replace({ path: '/payments/success', query: { order: orderId, pending: 1 } })
+    return
+  }
+  const err = toApiError(e)
+  if (err.code === 'PAYMENT409-ORDER_NOT_PAYABLE') {
+    expiredOpen.value = true
+    return
+  }
+  await load()
+  toast.value?.show(err.message)
+}
+
 const pay = async () => {
+  if (!order.value) return
   paying.value = true
   try {
     if (payMethod.value === 'TOSS') {
-      // TODO: 토스 바로 결제 — 결제 준비 → 토스 결제창 → 돌아와서 승인 요청 (API 확정 후)
-      //       재고를 승인보다 먼저 확인하므로, 품절이면 결제 없이 /payments/fail로 간다
-      router.replace({ path: '/payments/success', query: { orderId, method: 'toss' } })
-    } else if (shortfall.value > 0) {
-      // TODO: 부족분 충전 — 토스 결제창(P2) → /charges/success로 돌아옴 (API 확정 후)
-      router.replace({ path: '/charges/success', query: { paymentKey: 'tgen_mock', orderId: 'CHG-mock', amount: shortfall.value } })
-    } else {
-      // TODO: 잔액으로 결제 (API 확정 후)
-      router.replace({ path: '/payments/success', query: { orderId, charged: 0 } })
+      // 토스 결제창은 #10에서 붙인다. 지금 호출하면 재고만 점유되고 승인이 없어 대사가 풀어야 한다
+      toast.value?.show('토스 바로 결제는 준비 중이에요')
+      return
     }
+    if (shortfall.value > 0) {
+      // 서버는 이 충전이 무엇 때문인지 모른다 — 돌아올 주문을 쿼리로 들고 간다
+      router.push({ path: '/wallet/charge', query: { next: 'order', order: orderId, amount: shortfall.value } })
+      return
+    }
+    const paid = await startPayment(orderId, 'WALLET', takeCartItems(orderId))
+    forgetCartItems(orderId)
+    router.replace({ path: '/payments/success', query: { order: paid.orderId, method: 'wallet' } })
+  } catch (e) {
+    await onPayFailed(e)
   } finally {
     paying.value = false
   }
@@ -122,31 +162,32 @@ const pay = async () => {
   <PageLayout>
     <template #header><AppHeader title="주문서" back-fallback="/cart" /></template>
 
+    <NoticeBanner v-if="loadError" dot>{{ loadError }}</NoticeBanner>
+
+    <template v-else-if="order">
+    <!-- 배송지는 아직 서버에 없다. 고정으로 보여 주고 고르는 과정을 두지 않는다 -->
     <SectionCard direction="row">
-      <span class="checkout__label">배송지 · {{ order.address.label }}</span>
-      <span class="checkout__strong">{{ order.address.line }}</span>
+      <span class="checkout__label">배송지</span>
+      <span class="checkout__strong">서울 마포구 서교동</span>
       <span class="checkout__eta">내일 아침 7시 전 도착</span>
-      <template #action>
-        <RouterLink :to="{ path: '/addresses', query: { orderId } }" class="checkout__change">변경</RouterLink>
-      </template>
     </SectionCard>
 
     <!-- ① 상품 가격 -->
     <SectionCard direction="row">
       <div class="checkout__item">
-        <ProductThumb :name="first.name" :tone="first.tone" :size="56" />
+        <ProductThumb :name="first?.productName ?? ''" :src="first?.imageUrl ?? undefined" :size="56" />
         <div class="checkout__item-text">
           <span class="checkout__strong">{{ itemsTitle }}</span>
           <span class="checkout__label">{{ itemsQty }}개</span>
         </div>
       </div>
       <template #action>
-        <PriceTag :price="a.originalTotal - a.productDiscount" :original="a.originalTotal" layout="stacked" size="sm" />
+        <PriceTag :price="order.itemsAmount" :original="order.listAmount" layout="stacked" size="sm" />
       </template>
     </SectionCard>
 
     <!-- ② 쿠폰 -->
-    <CouponField :applied="order.appliedCoupon" :available-count="order.availableCouponCount" @open="couponOpen = true" />
+    <CouponField :applied="appliedCoupon" :available-count="applicable.length" @open="couponOpen = true" />
 
     <!-- ④ 결제 수단 -->
     <SectionCard>
@@ -158,9 +199,9 @@ const pay = async () => {
           method="WALLET"
           name="payMethod"
           label="잔액 결제"
-          :detail="`잔액 ${won(wallet.balance)} · 부족한 만큼만 토스로 충전`"
+          :detail="`잔액 ${won(balance)} · 부족한 만큼만 토스로 충전`"
         >
-          <WalletPanel :balance="wallet.balance" :amount="a.totalAmount" embedded />
+          <WalletPanel :balance="balance" :amount="order.totalAmount" embedded />
         </PaymentMethodOption>
         <PaymentMethodOption v-model="payMethod" method="TOSS" name="payMethod" label="토스로 바로 결제" detail="카드·토스페이 · 잔액은 그대로 둬요" />
       </fieldset>
@@ -168,18 +209,19 @@ const pay = async () => {
 
     <!-- ③ 금액 -->
     <SectionCard>
-      <SummaryRow label="상품 금액" :value="won(a.originalTotal)" />
-      <SummaryRow v-if="a.productDiscount" label="상품 할인" :value="`−${won(a.productDiscount)}`" emphasis="discount" />
-      <SummaryRow v-if="a.couponDiscount" label="쿠폰 할인" :value="`−${won(a.couponDiscount)}`" emphasis="discount" />
-      <SummaryRow label="배송비" :value="won(a.shippingFee)" />
-      <SummaryRow label="결제 금액" :value="won(a.totalAmount)" emphasis="total" />
+      <SummaryRow label="상품 금액" :value="won(order.listAmount)" />
+      <SummaryRow v-if="order.productDiscountAmount" label="상품 할인" :value="`−${won(order.productDiscountAmount)}`" emphasis="discount" />
+      <SummaryRow v-if="order.discountAmount" label="쿠폰 할인" :value="`−${won(order.discountAmount)}`" emphasis="discount" />
+      <SummaryRow label="배송비" :value="won(order.shippingAmount)" />
+      <SummaryRow label="결제 금액" :value="won(order?.totalAmount ?? 0)" emphasis="total" />
     </SectionCard>
+    </template>
 
     <!-- ⑤ 하단 버튼 -->
     <template #footer>
       <BottomCTA :direction="shortfall > 0 ? 'column' : 'row'">
-        <BaseButton block :disabled="paying" @click="pay">
-          {{ payMethod === 'TOSS' ? `${won(a.totalAmount)} 토스로 결제하기` : shortfall > 0 ? `${won(shortfall)} 충전하고 결제하기` : `${won(a.totalAmount)} 결제하기` }}
+        <BaseButton block :disabled="paying || !order" @click="pay">
+          {{ payMethod === 'TOSS' ? `${won(order?.totalAmount ?? 0)} 토스로 결제하기` : shortfall > 0 ? `${won(shortfall)} 충전하고 결제하기` : `${won(order?.totalAmount ?? 0)} 결제하기` }}
         </BaseButton>
         <BaseButton v-if="shortfall > 0" variant="ghost" size="md" block to="/wallet/charge">잔액 먼저 충전하기</BaseButton>
       </BottomCTA>
@@ -189,44 +231,44 @@ const pay = async () => {
     <BottomSheet v-model:open="couponOpen" label="쿠폰 선택">
       <div class="sheet__head">
         <h2 class="sheet__title">쿠폰 선택</h2>
-        <span class="sheet__base">주문 금액 {{ won(a.originalTotal - a.productDiscount) }} 기준</span>
+        <span class="sheet__base">주문 금액 {{ won(order?.itemsAmount ?? 0) }} 기준</span>
       </div>
       <fieldset class="sheet__list">
         <legend class="sr-only">사용할 쿠폰</legend>
-        <span class="sheet__group">사용 가능 {{ applicableCoupons.length }}장</span>
+        <span class="sheet__group">사용 가능 {{ applicable.length }}장</span>
         <CouponOption
-          v-for="c in applicableCoupons"
-          :key="c.userCouponId"
-          v-model="pickedCoupon"
+          v-for="c in applicable"
+          :key="c.couponHistoryId"
+          v-model="picked"
           name="coupon"
-          :coupon-id="c.userCouponId"
+          :coupon-id="c.couponHistoryId"
           :label="c.name"
-          :amount="c.discountAmount"
-          :detail="`${c.condition} · ${c.expiresLabel}`"
+          :amount="c.expectedDiscountAmount"
+          :detail="`${won(c.minOrderAmount)} 이상 · ${c.expiresAt.slice(0, 10)}까지`"
         />
-        <CouponOption v-model="pickedCoupon" name="coupon" :coupon-id="null" label="쿠폰 사용 안 함" />
-        <template v-if="unavailableCoupons.length">
-          <span class="sheet__group">이 주문에 사용 불가 {{ unavailableCoupons.length }}장</span>
+        <CouponOption v-model="picked" name="coupon" :coupon-id="null" label="쿠폰 사용 안 함" />
+        <template v-if="unavailable.length">
+          <span class="sheet__group">이 주문에 사용 불가 {{ unavailable.length }}장</span>
           <CouponOption
-            v-for="c in unavailableCoupons"
-            :key="c.userCouponId"
-            v-model="pickedCoupon"
+            v-for="c in unavailable"
+            :key="c.couponHistoryId"
+            v-model="picked"
             name="coupon"
-            :coupon-id="c.userCouponId"
+            :coupon-id="c.couponHistoryId"
             :label="c.name"
-            :amount="c.discountAmount"
-            :disabled-reason="c.reason"
+            :amount="c.expectedDiscountAmount"
+            :disabled-reason="c.targetAmount < c.minOrderAmount ? `${won(c.minOrderAmount)} 이상부터` : '이 주문에 쓸 수 없어요'"
           />
         </template>
       </fieldset>
-      <SummaryRow label="적용 후 결제 금액" :value="won(a.originalTotal - a.productDiscount + a.shippingFee - pickedAmount)" emphasis="strong" />
+      <SummaryRow label="적용 후 결제 금액" :value="won((order?.itemsAmount ?? 0) + (order?.shippingAmount ?? 0) - pickedAmount)" emphasis="strong" />
       <BaseButton block @click="applyCoupon">이 쿠폰 적용하기</BaseButton>
     </BottomSheet>
 
     <!-- 13 주문서 만료 -->
     <BottomSheet v-model:open="expiredOpen" label="주문서 유효시간이 지났어요" :dismissible="false">
       <StatusHero title="주문서 유효시간이 지났어요" icon="clock" tone="neutral" :size="76">
-        주문서는 만든 뒤 30분 동안만 결제할 수 있어요.<br />가격이나 쿠폰이 바뀌었을 수 있어서 최신 정보로 다시 만들어 드릴게요.
+        주문서는 만든 뒤 10분 동안만 결제할 수 있어요.<br />가격이나 쿠폰이 바뀌었을 수 있어서 최신 정보로 다시 만들어 드릴게요.
       </StatusHero>
       <NoticeBanner tone="brand" dot>결제한 금액은 없어요. <strong>장바구니와 쿠폰은 그대로</strong> 남아 있어요.</NoticeBanner>
       <BaseButton block @click="reorder">다시 주문하기</BaseButton>

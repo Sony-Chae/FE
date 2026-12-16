@@ -102,6 +102,16 @@ http.interceptors.response.use(undefined, async (error: AxiosError) => {
 
 /* ---------- 에러 ---------- */
 
+/**
+ * **실패가 아니라 "아직 모른다"** — 결제·충전·취소에서 서버도 결과를 확정하지 못한 상태다(503).
+ *
+ * 외부 PG 응답이 유실되면 서버는 성공도 실패도 단정하지 않고 뒤에서 대사로 맞춘다.
+ * 이걸 실패 화면으로 보내면 **성공한 결제를 실패로 알리게 된다.**
+ * "확인 중"으로 보여 주고 다시 결제하지 말라고 안내한 뒤,
+ * 주문 상태(`GET /api/orders/{id}`)나 잔액(`GET /api/wallet`)을 다시 조회해 확인한다.
+ */
+export const isPendingResult = (e: unknown) => axios.isAxiosError(e) && e.response?.status === 503
+
 /** 실패를 화면에 쓸 모양으로 바꾼다. 서버에 닿지 못했으면 code가 NETWORK */
 export const toApiError = (e: unknown): ApiErrorBody => {
   if (axios.isAxiosError<ApiErrorBody>(e) && e.response?.data?.code) return e.response.data

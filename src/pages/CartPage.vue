@@ -6,10 +6,13 @@
  * - 담을 때·주문서 만들 때 재고는 확인만, 차감은 결제 시점 (ADR-006)
  * - 품절은 따로 묶고, 품절·재고 부족은 선택 불가에 합계에서 제외
  * - 배송비·쿠폰은 주문서에서 계산
- * 주문하기는 아직 목업 주문서로 간다.
+ * 주문하기 → POST /api/orders 로 주문서를 만들고 그 orderId의 주문서로 간다.
  */
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { createOrder } from '@/api/orders'
+import { rememberCartItems } from '@/utils/orderCartItems'
+import { toApiError } from '@/api/http'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomCTA from '@/components/layout/BottomCTA.vue'
@@ -55,9 +58,26 @@ const discount = computed(() => originalTotal.value - total.value)
 
 const removeSelected = () => cart.remove(picked.value.map((i) => i.cartItemId))
 
-const order = () => {
-  // TODO: 고른 항목으로 주문 생성 → 응답 orderId의 주문서로 이동 (주문 API 연동 때)
-  router.push('/orders/48213/checkout')
+/**
+ * 고른 항목으로 주문서를 만든다. **장바구니를 비우지는 않는다** — 서버가 보낸 상품만 담아 주문서를 만들고,
+ * 결제가 끝나야 의미가 생긴다. 품절처럼 담을 수 없는 항목은 선택에서 이미 빠져 있다.
+ */
+const ordering = ref(false)
+const orderError = ref('')
+const order = async () => {
+  if (!picked.value.length) return
+  ordering.value = true
+  orderError.value = ''
+  try {
+    const created = await createOrder(picked.value.map((i) => ({ productId: i.product.id, quantity: i.quantity })))
+    // 결제가 끝나면 이 행들을 치운다. 상품으로 추측하지 않고 고른 행 그대로 들고 간다
+    rememberCartItems(created.orderId, picked.value.map((i) => i.cartItemId))
+    router.push(`/orders/${created.orderId}/checkout`)
+  } catch (e) {
+    orderError.value = toApiError(e).message
+  } finally {
+    ordering.value = false
+  }
 }
 </script>
 
@@ -115,7 +135,8 @@ const order = () => {
 
     <template v-if="cart.items.length" #footer>
       <BottomCTA>
-        <BaseButton block :disabled="!picked.length" @click="order">
+        <NoticeBanner v-if="orderError" dot>{{ orderError }}</NoticeBanner>
+      <BaseButton block :disabled="!picked.length || ordering" @click="order">
           {{ won(total) }} · {{ picked.length }}개 주문하기
         </BaseButton>
       </BottomCTA>
