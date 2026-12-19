@@ -36,7 +36,7 @@ import { useCountdown } from '@/composables/useCountdown'
 import { applyOrderCoupons, fetchOrder, fetchOrderCoupons } from '@/api/orders'
 import { startPayment } from '@/api/payments'
 import { fetchWallet } from '@/api/wallet'
-import { isTossConfigured, renderPaymentWidget, requestTossPayment } from '@/api/toss'
+import { isTossConfigured, requestTossPayment } from '@/api/toss'
 import { forgetCartItems, takeCartItems } from '@/utils/orderCartItems'
 import { isPendingResult, toApiError } from '@/api/http'
 import type { OrderCouponResponse, OrderResponse, PayMethod } from '@/types/domain'
@@ -133,8 +133,6 @@ const reorder = () => {
 
 /* ---------- ⑤ 결제 ---------- */
 const paying = ref(false)
-/** 토스 결제수단 UI 가 떠 있는 동안은 금액·쿠폰을 바꿀 수 없다 */
-const tossOpen = ref(false)
 
 /** 금액·재고·쿠폰이 바뀌어 거절되면 다시 조회해 보여 주고, 다시 누를지는 사용자가 정한다 */
 const onPayFailed = async (e: unknown) => {
@@ -165,12 +163,11 @@ const payWithToss = async () => {
     return
   }
   const started = await startPayment(orderId, 'TOSS')
-  tossOpen.value = true
-  const widgets = await renderPaymentWidget(started.amount, '#toss-method', '#toss-agreement')
   const back = new URL('/payments/success', location.origin)
   back.searchParams.set('order', String(orderId))
   back.searchParams.set('method', 'toss')
-  await requestTossPayment(widgets, {
+  await requestTossPayment({
+    amount: started.amount,
     orderId: started.pgOrderId!,
     orderName: started.orderName ?? '주문 결제',
     successUrl: back.toString(),
@@ -195,7 +192,6 @@ const pay = async () => {
     forgetCartItems(orderId)
     router.replace({ path: '/payments/success', query: { order: paid.orderId, method: 'wallet' } })
   } catch (e) {
-    tossOpen.value = false
     await onPayFailed(e)
   } finally {
     paying.value = false
@@ -242,12 +238,6 @@ const pay = async () => {
         <PaymentMethodOption v-model="payMethod" method="TOSS" name="payMethod" label="토스로 바로 결제" detail="카드·토스페이 · 잔액은 그대로 둬요" />
       </fieldset>
     </SectionCard>
-
-      <!-- 토스 결제수단·약관 UI 가 그려지는 자리 -->
-      <SectionCard v-show="tossOpen">
-        <div id="toss-method" />
-        <div id="toss-agreement" />
-      </SectionCard>
 
       <!-- ③ 금액 -->
     <SectionCard>
@@ -350,26 +340,8 @@ const pay = async () => {
   color: var(--color-text-brand);
 }
 
-.checkout__change {
-  min-height: var(--size-touch);
-  display: flex;
-  align-items: center;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-heavy);
-  text-decoration: none;
-}
 
-.checkout__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
 
-.checkout__item-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 
 .sheet__head {
   display: flex;

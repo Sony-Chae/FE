@@ -22,7 +22,7 @@ import SummaryRow from '@/components/composite/SummaryRow.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import ChargeAmountPicker from '@/components/composite/ChargeAmountPicker.vue'
 import { fetchWallet, startCharge } from '@/api/wallet'
-import { isTossConfigured, renderPaymentWidget, requestTossPayment } from '@/api/toss'
+import { isTossConfigured, requestTossPayment } from '@/api/toss'
 import { toApiError } from '@/api/http'
 import { won } from '@/utils/format'
 
@@ -39,8 +39,6 @@ const balance = ref(0)
 const valid = computed(() => amount.value >= 1000)
 const error = ref('')
 const busy = ref(false)
-/** 결제수단 UI 가 떠 있으면 금액을 바꿀 수 없다 — 토스가 띄운 금액과 어긋나면 승인이 거절된다 */
-const widgetOpen = ref(false)
 
 onMounted(async () => {
   try {
@@ -60,20 +58,18 @@ const charge = async () => {
   try {
     // ① 서버가 거래를 기록하고 주문번호를 만든다
     const started = await startCharge(amount.value)
-    // ② 그 금액·주문번호로 결제창을 준비한다. 금액은 서버 값 그대로다
-    widgetOpen.value = true
-    const widgets = await renderPaymentWidget(started.amount, '#toss-method', '#toss-agreement')
-    // ③ 돌아올 주소에 우리 맥락을 실어 둔다 (토스가 paymentKey·orderId·amount 를 덧붙인다)
+    // ② 돌아올 주소에 우리 맥락을 실어 둔다 (토스가 paymentKey·orderId·amount 를 덧붙인다)
     const back = new URL('/charges/success', location.origin)
     if (nextOrderId) back.searchParams.set('next-order', String(nextOrderId))
-    await requestTossPayment(widgets, {
+    // ③ 결제창을 띄운다. 금액·주문번호는 서버가 만든 값 그대로다
+    await requestTossPayment({
+      amount: started.amount,
       orderId: started.orderId,
       orderName: started.orderName,
       successUrl: back.toString(),
       failUrl: new URL('/charges/fail', location.origin).toString(),
     })
   } catch (e) {
-    widgetOpen.value = false
     error.value = e instanceof Error && !('response' in e) ? e.message : toApiError(e).message
   } finally {
     busy.value = false
@@ -91,12 +87,6 @@ const charge = async () => {
 
     <NoticeBanner v-if="nextOrderId" dot>충전이 끝나면 주문서로 돌아가 바로 결제해요.</NoticeBanner>
     <NoticeBanner v-if="error" dot>{{ error }}</NoticeBanner>
-
-    <!-- 토스 결제수단·약관 UI 가 그려지는 자리 -->
-    <SectionCard v-show="widgetOpen">
-      <div id="toss-method" />
-      <div id="toss-agreement" />
-    </SectionCard>
 
     <SectionCard>
       <SummaryRow label="현재 잔액" :value="won(balance)" />
