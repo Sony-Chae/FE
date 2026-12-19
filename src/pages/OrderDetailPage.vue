@@ -170,9 +170,6 @@ const cancel = async () => {
   align-items: center;
 }
 
-.detail__stepper {
-  margin-top: 6px;
-}
 
 .detail__items {
   padding-top: var(--space-1);

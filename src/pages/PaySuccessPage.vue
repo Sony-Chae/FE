@@ -35,6 +35,8 @@ const isToss = computed(() => route.query.method === 'toss')
 /** 부족분을 충전하고 결제했으면 그 금액 */
 const charged = computed(() => Number(route.query.charged ?? 0))
 
+/** 첫 조회(토스는 승인까지)가 끝나기 전. 이때 금액을 그리면 0원이 보인다 */
+const loading = ref(true)
 const order = ref<OrderResponse | null>(null)
 const balance = ref<number | null>(null)
 const loadError = ref('')
@@ -76,8 +78,12 @@ const confirmToss = async () => {
 }
 
 const start = async () => {
-  if (isToss.value) await confirmToss()
-  await load()
+  try {
+    if (isToss.value) await confirmToss()
+    await load()
+  } finally {
+    loading.value = false
+  }
   if (pending.value) poll()
 }
 start()
@@ -106,60 +112,74 @@ const items = computed<OrderItem[]>(() =>
   })),
 )
 const paid = computed(() => order.value?.totalAmount ?? 0)
+
+const heroEta = computed(() => {
+  if (loading.value) return '잠시만 기다려 주세요'
+  if (pending.value) return '잠시만 기다려 주세요. 다시 결제하지 마세요'
+  return '내일 아침 7시 전에 도착해요'
+})
 </script>
 
 <template>
   <PageLayout :padded="false">
     <template #header>
       <section class="success-hero">
-        <div class="success-hero__check"><BaseIcon name="check" :size="42" :stroke-width="3" /></div>
-        <h1 class="success-hero__title">{{ pending ? '결제를 확인하고 있어요' : '결제 완료!' }}</h1>
-        <p class="success-hero__eta">{{ pending ? '잠시만 기다려 주세요. 다시 결제하지 마세요' : '내일 아침 7시 전에 도착해요' }}</p>
+        <div class="success-hero__check">
+          <BaseIcon :name="loading || pending ? 'clock' : 'check'" :size="42" :stroke-width="3" />
+        </div>
+        <h1 class="success-hero__title">{{ loading || pending ? '결제를 확인하고 있어요' : '결제 완료!' }}</h1>
+        <p class="success-hero__eta">{{ heroEta }}</p>
       </section>
     </template>
 
     <div class="success__body">
-      <SectionCard>
-        <div class="success__head">
-          <h2 class="success__title">주문 상품 {{ items.length }}건</h2>
-          <span class="success__muted">주문번호 {{ orderId }}</span>
+      <SectionCard v-if="loading">
+        <p class="success__status" role="status">불러오는 중…</p>
+      </SectionCard>
+      <NoticeBanner v-else-if="!order" dot>{{ loadError || '주문을 불러오지 못했어요.' }}</NoticeBanner>
+
+      <template v-else>
+        <SectionCard>
+          <div class="success__head">
+            <h2 class="success__title">주문 상품 {{ items.length }}건</h2>
+            <span class="success__muted">주문번호 {{ orderId }}</span>
+          </div>
+          <OrderItemRow v-for="item in items" :key="item.productId" :item="item" />
+        </SectionCard>
+
+        <SectionCard>
+          <h2 class="success__title">금액</h2>
+          <SummaryRow label="상품 금액" :value="won(order.listAmount)" />
+          <SummaryRow v-if="order.productDiscountAmount" label="상품 할인" :value="`−${won(order.productDiscountAmount)}`" emphasis="discount" />
+          <SummaryRow v-if="order.discountAmount" label="쿠폰 할인" :value="`−${won(order.discountAmount)}`" emphasis="discount" />
+          <SummaryRow label="배송비" :value="won(order.shippingAmount)" />
+        </SectionCard>
+
+        <SectionCard>
+          <h2 class="success__title">결제 정보 · {{ isToss ? '토스로 바로 결제' : '잔액 결제' }}</h2>
+          <template v-if="isToss">
+            <SummaryRow label="결제 수단" value="토스 바로 결제" />
+            <SummaryRow v-if="order?.paidAt" label="결제 시각" :value="order.paidAt.replace('T', ' ').slice(5, 16)" />
+            <SummaryRow label="잔액" value="변동 없음" />
+          </template>
+          <template v-else>
+            <SummaryRow v-if="charged" label="충전 (토스)" :value="`+${won(charged)}`" emphasis="positive" />
+            <SummaryRow label="잔액에서 결제" :value="`−${won(paid)}`" />
+            <SummaryRow v-if="balance !== null" label="남은 잔액" :value="won(balance)" />
+          </template>
+          <SummaryRow label="결제 금액" :value="won(paid)" emphasis="total" />
+        </SectionCard>
+
+        <NoticeBanner v-if="pending" dot>결과를 확인하는 중이에요. 결제가 됐는지 곧 알려 드릴게요 — 다시 결제하지 마세요.</NoticeBanner>
+        <NoticeBanner v-if="isToss" tone="brand">주문을 취소하면 결제한 카드로 환불돼요. 카드사에 따라 3~5영업일 걸려요.</NoticeBanner>
+        <NoticeBanner v-else-if="charged" tone="brand">충전과 결제가 한 번에 처리됐어요.</NoticeBanner>
+
+        <div class="success__actions">
+          <BaseButton v-if="isToss" variant="outline" to="/orders">주문 내역</BaseButton>
+          <BaseButton v-else variant="outline" to="/wallet">잔액 내역</BaseButton>
+          <BaseButton :to="`/orders/${orderId}`">주문 상세</BaseButton>
         </div>
-        <OrderItemRow v-for="item in items" :key="item.productId" :item="item" />
-      </SectionCard>
-
-      <SectionCard v-if="order">
-        <h2 class="success__title">금액</h2>
-        <SummaryRow label="상품 금액" :value="won(order.listAmount)" />
-        <SummaryRow v-if="order.productDiscountAmount" label="상품 할인" :value="`−${won(order.productDiscountAmount)}`" emphasis="discount" />
-        <SummaryRow v-if="order.discountAmount" label="쿠폰 할인" :value="`−${won(order.discountAmount)}`" emphasis="discount" />
-        <SummaryRow label="배송비" :value="won(order.shippingAmount)" />
-      </SectionCard>
-
-      <SectionCard>
-        <h2 class="success__title">결제 정보 · {{ isToss ? '토스로 바로 결제' : '잔액 결제' }}</h2>
-        <template v-if="isToss">
-          <SummaryRow label="결제 수단" value="토스 바로 결제" />
-          <SummaryRow v-if="order?.paidAt" label="결제 시각" :value="order.paidAt.replace('T', ' ').slice(5, 16)" />
-          <SummaryRow label="잔액" value="변동 없음" />
-        </template>
-        <template v-else>
-          <SummaryRow v-if="charged" label="충전 (토스)" :value="`+${won(charged)}`" emphasis="positive" />
-          <SummaryRow label="잔액에서 결제" :value="`−${won(paid)}`" />
-          <SummaryRow v-if="balance !== null" label="남은 잔액" :value="won(balance)" />
-        </template>
-        <SummaryRow label="결제 금액" :value="won(paid)" emphasis="total" />
-      </SectionCard>
-
-      <NoticeBanner v-if="pending" dot>결과를 확인하는 중이에요. 결제가 됐는지 곧 알려 드릴게요 — 다시 결제하지 마세요.</NoticeBanner>
-      <NoticeBanner v-if="loadError" dot>{{ loadError }}</NoticeBanner>
-      <NoticeBanner v-else-if="isToss" tone="brand">주문을 취소하면 결제한 카드로 환불돼요. 카드사에 따라 3~5영업일 걸려요.</NoticeBanner>
-      <NoticeBanner v-else-if="charged" tone="brand">충전과 결제가 한 번에 처리됐어요.</NoticeBanner>
-
-      <div class="success__actions">
-        <BaseButton v-if="isToss" variant="outline" to="/orders">주문 내역</BaseButton>
-        <BaseButton v-else variant="outline" to="/wallet">잔액 내역</BaseButton>
-        <BaseButton :to="`/orders/${orderId}`">주문 상세</BaseButton>
-      </div>
+      </template>
     </div>
 
     <template #footer><BottomTabBar active="orders" /></template>
@@ -167,6 +187,12 @@ const paid = computed(() => order.value?.totalAmount ?? 0)
 </template>
 
 <style scoped>
+.success__status {
+  padding: var(--space-4) 0;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
 .success-hero {
   height: 240px;
   display: flex;
