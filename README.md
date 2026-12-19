@@ -165,3 +165,18 @@ Storybook 사이드바: `Guide/사용 규칙`(컴포넌트 고르기 표) → `B
 | 컴포넌트 설명이 비어 있음 | stories의 `const meta` 바로 위에 `/** … */`가 있는지 |
 | 다른 호스트명으로 접속 | `.storybook/main.ts`의 `core.allowedHosts`에 추가 |
 | 글꼴이 다르게 보임 | Google Fonts(Noto Sans KR·Inter)를 CDN으로 불러옵니다. 오프라인이면 시스템 글꼴로 대체됩니다 |
+
+## 9. 배포 (Vercel)
+
+`develop` 을 Vercel 에 연결해 배포한다. 빌드 설정은 Vite 기본값(`npm run build` → `dist`)을 쓴다.
+
+| 환경 변수 | 값 |
+|---|---|
+| `VITE_API_BASE` | `https://api.chaesony.store` |
+| `VITE_KAKAO_CLIENT_ID` | 백엔드 `KAKAO_CLIENT_ID` 와 같은 값 |
+| `VITE_KAKAO_REDIRECT_URI` | `https://www.chaesony.store/oauth/kakao` (백엔드 `.env`, 카카오 콘솔과 같아야 함) |
+| `VITE_TOSS_CLIENT_KEY` | 백엔드 `TOSS_SECRET_KEY` 와 짝인 `test_gck_` 키 |
+
+- 빌드할 때 들어가는 값이라 **바꾸면 다시 배포해야** 적용된다.
+- `vercel.json` 은 파일이 없는 경로를 `index.html` 로 보낸다. 없으면 `/oauth/kakao` 로 바로 들어올 때 404 가 난다.
+- 프론트 주소가 바뀌면 백엔드 `.env` 의 `CORS_ALLOWED_ORIGINS` 도 바꾼다.
