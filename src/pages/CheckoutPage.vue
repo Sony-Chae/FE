@@ -340,26 +340,8 @@ const pay = async () => {
   color: var(--color-text-brand);
 }
 
-.checkout__change {
-  min-height: var(--size-touch);
-  display: flex;
-  align-items: center;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-heavy);
-  text-decoration: none;
-}
 
-.checkout__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
 
-.checkout__item-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 
 .sheet__head {
   display: flex;

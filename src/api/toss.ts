@@ -11,7 +11,7 @@
  */
 const SDK_URL = 'https://js.tosspayments.com/v2/standard'
 
-export const tossClientKey = import.meta.env.VITE_TOSS_CLIENT_KEY as string | undefined
+const tossClientKey = import.meta.env.VITE_TOSS_CLIENT_KEY as string | undefined
 export const isTossConfigured = Boolean(tossClientKey)
 
 type RequestPayment = (v: {
