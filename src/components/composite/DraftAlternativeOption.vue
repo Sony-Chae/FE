@@ -1,0 +1,65 @@
+<script setup lang="ts">
+/**
+ * 상품 시트의 "대신 담을 수 있는 상품" 한 줄 (라디오). [썸네일] 이름 + "지금 담긴 상품" / 용량 · 가격 / 무엇을 대신하는지.
+ * 데이터: 재료 상품은 GET /api/ai-cart/menu-ingredients/{id}/candidates, 완제품·묶음은 GET /api/ai-cart/substitutes
+ * (화면이 DraftAlternative 로 바꿔서 넘긴다). 고르면 PATCH 의 PIN(slotId, productId) 으로 고정한다.
+ */
+import type { DraftAlternative } from '@/types/domain'
+import OptionCard from '@/components/base/OptionCard.vue'
+import BaseBadge from '@/components/base/BaseBadge.vue'
+import ProductThumb from './ProductThumb.vue'
+import PriceTag from './PriceTag.vue'
+
+defineProps<{
+  alternative: DraftAlternative
+  /** 라디오 그룹 이름 */
+  name: string
+  /** 이 상품이 대신하는 재료 이름 (alternative.slotIds → 재료 이름) */
+  covers: string[]
+}>()
+
+/** 고른 상품 id */
+const model = defineModel<number | null>()
+</script>
+
+<template>
+  <OptionCard v-model="model" :value="alternative.productId" :name="name">
+    <template #media>
+      <ProductThumb :name="alternative.name" :src="alternative.imageUrl ?? undefined" :size="56" />
+    </template>
+    <span class="draft-alt__title">
+      <strong>{{ alternative.name }}</strong>
+      <BaseBadge v-if="alternative.current" tone="brand">지금 담긴 상품</BaseBadge>
+    </span>
+    <span class="draft-alt__line">
+      <span v-if="alternative.capacity">{{ alternative.capacity }} ·</span>
+      <PriceTag :price="alternative.salePrice" :rate="alternative.discountRate ?? undefined" size="sm" />
+    </span>
+    <span class="draft-alt__note">
+      {{ covers.join('·') }}{{ alternative.kind === 'SINGLE' ? ' 후보' : '를 대신해요' }}{{ alternative.kind === 'READY_MEAL' ? ' · 완제품' : '' }}
+    </span>
+  </OptionCard>
+</template>
+
+<style scoped>
+.draft-alt__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-lg);
+}
+
+.draft-alt__line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.draft-alt__note {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+</style>

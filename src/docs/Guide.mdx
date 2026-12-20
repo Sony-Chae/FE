@@ -35,7 +35,7 @@ import { Meta } from '@storybook/addon-docs/blocks'
 | 외부 페이지로 여는 버튼 (토스 영수증) | `BaseButton` + `href` |
 | 충전 금액 고르기 | `ChargeAmountPicker` |
 | 거래 내역 한 줄 | `LedgerRow` |
-| 처리 단계 (승인 → 충전 → 결제) | `ProcessSteps` |
+| 처리 단계 (승인 → 충전 → 결제, AI 장보기 준비 중) | `ProcessSteps` (진행 중 단계는 번호 둘레가 돈다) |
 | 주문 진행 단계 (결제 완료 → 배송) | `OrderStepper` |
 | 주문 내역 카드 | `OrderCard` |
 | 상품 행 / 상품 카드 | `ProductCard` layout (2열 목록은 `layout="grid"`, 품절은 `sold-out`) |
@@ -43,7 +43,8 @@ import { Meta } from '@storybook/addon-docs/blocks'
 | 자동완성 · 최근 검색어 · 인기 검색어 | `SearchSuggestList` · `RecentKeywords` · `PopularKeywords` |
 | 상품 목록 대분류 탭 + 세부 카테고리 | `CategoryFilter` |
 | 옆으로 밀어 넘기는 탭·칩 줄 | `BaseTabs scrollable` / `SwipeRow` |
-| 흰 둥근 블록 | `SectionCard` |
+| 흰 둥근 블록 (실패 안내는 빨간 테두리) | `SectionCard` / `SectionCard tone="danger"` |
+| 장바구니 안 메뉴별 묶음 (채소니가 담은 장바구니 영역 안) | `CartSubgroup` label, count |
 | 라벨 ···· 값 (빨강·초록 강조) | `SummaryRow` + `valueTone` |
 | 켜기·끄기 설정 | `BaseSwitch` |
 | 알림 목록 한 줄 | `NotificationRow` |
@@ -53,7 +54,18 @@ import { Meta } from '@storybook/addon-docs/blocks'
 | 결과 화면 아이콘+제목+설명 | `StatusHero` |
 | 하단 고정 버튼 | `BottomCTA` + `BaseButton` |
 | 상단 (홈 / 뒤로 / 제목, 장바구니 버튼, 알림 종) | `AppHeader` variant + `showCart` · `showNotice` |
-| 하단 5개 탭 (홈·쿠폰·주문·잔액·마이) | `BottomTabBar` (탭 루트 화면만) |
+| 하단 5개 탭 (홈·AI 장보기·주문·잔액·마이) | `BottomTabBar` (탭 루트 화면만) |
+| 대화 말풍선 (내 말 초록 / AI 흰색 + 채소니 얼굴) | `ChatBubble` role, avatar |
+| 대화 입력창 + 보내기 | `ChatInput` |
+| 제목·설명 라디오 카드 / 그림 있는 라디오 카드 | `OptionCard` title·description / media·default 슬롯 |
+| 미리 골라 둔 제안 칩 ("문장에서 찾음") | `BaseChip suggested` |
+| AI 장보기 장바구니 시트 본문 (머리·적용 조건·담긴 상품 ⓘ·못 찾은 재료·추가해도 좋을 재료·뺀 재료) | `DraftMenuSection` (적용 조건은 `conditions` 슬롯) |
+| AI 장보기 담긴 상품 한 줄 (대신하는 재료·완제품·비슷한 요리·내가 고름, 누르면 상세) | `DraftItemRow` (↻·✕는 `editable`, 찾는 중이면 `loading`) |
+| AI 장보기 후보 화면의 상품 하나 | `DraftAlternativeOption` (장바구니 시트 안) |
+| 화면 전체를 덮는 진행 로딩 (AI 장보기 첫 장바구니) | `ProgressOverlay` (오래 걸리면 `leavable`) |
+| AI 장보기 하단 "N개 · 금액 · 전체 보기" | `DraftTotalButton` + `ChatInput` 을 `BottomCTA direction="column"` 에 |
+| 알레르기 고르기 칩 | `AllergenPicker` |
+| AI 장보기 내역 한 건 | `DraftHistoryRow` |
 
 ## TimeSale 그룹
 

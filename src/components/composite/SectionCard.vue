@@ -2,12 +2,13 @@
 /**
  * 흰 둥근 카드 섹션. 주문서·주문 상세·결제 완료의 블록 단위.
  * title을 주면 15px 굵은 제목이 붙고, action 슬롯에는 "변경" 같은 링크를 둔다.
- * tone=brand-soft는 쿠폰 적용됨, inverse는 동네 순위 같은 강조 블록.
+ * tone=brand-soft는 쿠폰 적용됨, inverse는 동네 순위 같은 강조 블록, danger는 "준비하지 못했어요" 같은 실패 안내(흰 바탕 + 빨간 테두리).
  */
 withDefaults(
   defineProps<{
     title?: string
-    tone?: 'surface' | 'brand-soft' | 'inverse'
+    /** 배경. danger=흰 바탕 + 연한 빨간 테두리 (실패 안내) */
+    tone?: 'surface' | 'brand-soft' | 'inverse' | 'danger'
     /** 본문 방향. row는 [내용 | 액션] 가로 배치 */
     direction?: 'column' | 'row'
   }>(),
@@ -51,6 +52,11 @@ defineSlots<{
 
 .section-card--surface { background: var(--color-bg-surface); }
 .section-card--brand-soft { background: var(--color-bg-brand-soft); }
+
+.section-card--danger {
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-danger);
+}
 
 .section-card--inverse {
   background: var(--color-bg-inverse);

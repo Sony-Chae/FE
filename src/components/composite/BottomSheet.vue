@@ -75,6 +75,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-3);
+  max-height: 90dvh;
+  overflow-y: auto;
   padding: 14px 22px calc(26px + var(--safe-bottom));
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background: var(--color-bg-surface);

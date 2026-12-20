@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import SectionCard from './SectionCard.vue'
 import SummaryRow from './SummaryRow.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
 
 /**
  * 흰 둥근 카드 섹션. 주문서·주문 상세·결제 완료의 블록 단위.
  * title을 주면 15px 굵은 제목이 붙고, action 슬롯에는 "변경" 같은 링크를 둔다.
- * tone=brand-soft는 쿠폰 적용됨, inverse는 동네 순위 같은 강조 블록.
+ * tone=brand-soft는 쿠폰 적용됨, inverse는 동네 순위 같은 강조 블록, danger는 "준비하지 못했어요" 같은 실패 안내(흰 바탕 + 빨간 테두리).
  */
 const meta = {
   title: 'Composite/SectionCard',
@@ -40,6 +41,19 @@ export const RowWithAction: Story = {
       <span style="font-size:12px;font-weight:700">쿠폰</span>
       <strong>타임세일 5,000원 적용됨</strong>
       <template #action><a href="#">변경</a></template>
+    </SectionCard>`,
+  }),
+}
+
+/** 실패 안내 (AI 장보기 준비 실패) */
+export const Danger: Story = {
+  args: { tone: 'danger', title: '장바구니를 준비하지 못했어요' },
+  render: (args) => ({
+    components: { SectionCard, BaseButton },
+    setup: () => ({ args }),
+    template: `<SectionCard v-bind="args">
+      <span>다시 요청해 주세요.</span>
+      <div><BaseButton size="sm">다시 요청하기</BaseButton></div>
     </SectionCard>`,
   }),
 }

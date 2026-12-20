@@ -2,11 +2,12 @@
 /**
  * 세로 진행 단계 목록: ① 토스 결제 인증 완료 → ② 충전 승인·잔액 적립 진행 중 → ③ 주문 결제.
  * 서버가 여러 단계를 처리하는 동안 "지금 어디까지 됐는지"를 보여 준다 (충전 승인 처리 중 화면).
+ * 진행 중인 단계는 번호 둘레가 돌아서 기다리는 동안 멈춰 보이지 않는다 (움직임 줄이기 설정이면 멈춘다).
  * 주문 상세의 가로 배송 단계는 OrderStepper를 쓴다.
  */
 export interface ProcessStep {
   label: string
-  /** done=완료(초록 체크), active=진행 중(초록 테두리), pending=대기(회색) */
+  /** done=완료(초록 체크), active=진행 중(초록 테두리가 돈다), pending=대기(회색) */
   state: 'done' | 'active' | 'pending'
 }
 
@@ -48,6 +49,7 @@ const STATE_LABEL = { done: '완료', active: '진행 중', pending: '' } as con
 }
 
 .process-steps__num {
+  position: relative;
   flex: 0 0 auto;
   width: 28px;
   height: 28px;
@@ -68,8 +70,31 @@ const STATE_LABEL = { done: '완료', active: '진행 중', pending: '' } as con
 }
 
 .process-steps__item--active .process-steps__num {
-  border-color: var(--color-brand);
+  border-color: var(--color-border);
   color: var(--color-text-brand);
+}
+
+.process-steps__item--active .process-steps__num::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 2px solid transparent;
+  border-top-color: var(--color-brand);
+  border-radius: 50%;
+  animation: process-steps-spin 0.9s linear infinite;
+}
+
+@keyframes process-steps-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .process-steps__item--active .process-steps__num::after {
+    animation: none;
+    border-color: var(--color-brand);
+  }
 }
 
 .process-steps__label {

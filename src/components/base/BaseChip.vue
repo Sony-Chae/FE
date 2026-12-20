@@ -2,16 +2,20 @@
 /**
  * 필터 칩. 여러 개 중 하나를 고르는 필터(주문 내역의 전체/결제 완료/취소·실패)에 쓴다.
  * tone="soft"는 탭 아래 세부 항목처럼 한 단계 낮은 필터에 쓴다.
+ * tone="outline"은 흰 카드·시트 위에서 여러 개를 켜고 끄는 칩 (알레르기, 더 담을 재료). 선택하면 연한 초록.
  * 콘텐츠 영역을 바꾸는 전환이면 BaseTabs를 쓴다.
+ * suggested는 "문장에서 찾음"처럼 서버가 미리 골라 둔 칩 (점선 초록 테두리). 사용자가 확인해야 적용된다.
  */
 withDefaults(
   defineProps<{
     /** 선택 여부 (aria-pressed로도 노출됨) */
     selected?: boolean
-    /** solid=기본(선택하면 검정), soft=하위 단계(선택하면 연한 초록) */
-    tone?: 'solid' | 'soft'
+    /** solid=기본(선택하면 검정), soft=하위 단계(선택하면 연한 초록), outline=흰 바탕 위 여러 개 고르기(테두리, 선택하면 연한 초록) */
+    tone?: 'solid' | 'soft' | 'outline'
+    /** 미리 골라 둔 제안 (점선 초록 테두리). selected와 같이 쓸 수 있다 */
+    suggested?: boolean
   }>(),
-  { tone: 'solid' },
+  { tone: 'solid', suggested: false },
 )
 
 defineEmits<{ click: [event: MouseEvent] }>()
@@ -22,7 +26,7 @@ defineSlots<{ default(): unknown }>()
   <button
     type="button"
     class="base-chip"
-    :class="[`base-chip--${tone}`, { 'base-chip--selected': selected }]"
+    :class="[`base-chip--${tone}`, { 'base-chip--selected': selected, 'base-chip--suggested': suggested }]"
     :aria-pressed="selected ? 'true' : 'false'"
     @click="$emit('click', $event)"
   >
@@ -60,5 +64,15 @@ defineSlots<{ default(): unknown }>()
   border-color: var(--color-brand);
   color: var(--color-text-brand-strong);
   font-weight: var(--weight-heavy);
+}
+
+.base-chip--outline.base-chip--selected {
+  background: var(--color-bg-brand-soft);
+  border-color: var(--color-brand);
+  color: var(--color-text-brand-strong);
+}
+
+.base-chip--suggested {
+  border: 2px dashed var(--color-brand);
 }
 </style>

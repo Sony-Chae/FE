@@ -26,6 +26,10 @@ export type IconName =
   | 'box'
   | 'user'
   | 'search'
+  | 'send'
+  | 'sparkle'
+  | 'refresh'
+  | 'info'
 
 const props = withDefaults(
   defineProps<{
@@ -48,6 +52,8 @@ const PATHS: Record<IconName, string[]> = {
   receipt: ['M6 3h12v18l-3-2-3 2-3-2-3 2z', 'M9 8h6', 'M9 12h6'],
   cart: ['M3 4h2l2.4 11h11.2L21 7H6.2', 'M9 21.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z', 'M18 21.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z'],
   back: ['M15 18l-6-6 6-6'],
+  send: ['M5 12h14', 'M13 6l6 6-6 6'],
+  sparkle: ['M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z', 'M18 15v5', 'M15.5 17.5h5'],
   bell: ['M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9', 'M10 21h4'],
   check: ['M5 12l5 5 9-10'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
@@ -60,6 +66,8 @@ const PATHS: Record<IconName, string[]> = {
   eye: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'],
   box: ['M3 7l9-4 9 4v10l-9 4-9-4z', 'M3 7l9 4 9-4', 'M12 11v10'],
   search: ['M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'M20 20l-4-4'],
+  refresh: ['M20 11a8 8 0 0 0-14.3-4.9L4 8', 'M4 3v5h5', 'M4 13a8 8 0 0 0 14.3 4.9L20 16', 'M20 21v-5h-5'],
+  info: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M12 11v6', 'M12 7h.01'],
   user: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'],
 }
 

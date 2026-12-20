@@ -1,0 +1,246 @@
+<script setup lang="ts">
+/**
+ * AI 장보기 장바구니 시트의 본문 — 장바구니가 그려지는 유일한 곳 (2026-12-20 B안, docs ai-cart-plan.md 2절).
+ * 데이터: 초안 응답(POST·GET·PATCH /api/ai-cart/drafts)의 menus[] 한 건 + 화면이 더한 개수·금액.
+ *
+ * 위에서 아래로:
+ * 1. 머리: 요리 이름 · N개 · 금액 + [장바구니에 담기] → commit, [결제하기] → pay (담고 바로 주문서로)
+ * 2. conditions 슬롯 (적용 조건: 알레르기 [바꾸기])
+ * 3. 담긴 상품 ⓘ — ⓘ 를 누르면 기본으로 고른 기준을 보여 준다. 줄마다 ↻ → change, ✕ → remove (DraftItemRow)
+ * 4. 빠진 재료 — 이유별로 묶어 한 줄에 재료를 모은다 (missingGroups): 상품이 없어요 · 알레르기가 든 상품뿐 · 품절은 이름만,
+ *    알레르기 표시가 없음은 [재료 직접 고르기 ›] → confirm, 직접 뺐어요 · 집에 있어요는 [+ 재료] → add (2026-12-21)
+ * 5. 추가해도 좋을 재료 — 취향 재료·기본 조미료 (안 담음·집에 있음). ✕로 뺀 취향 재료도 여기로 돌아온다
+ *    [추가하기]·칩을 누르면 바로 담는다 (add → PATCH 한 번). 담을 상품이 없으면 빠진 재료로 옮겨 이유를 보인다
+ *
+ * 바꾸기 요청은 화면(페이지)이 보낸다 — 여기서는 무엇을 눌렀는지만 알린다.
+ */
+import { computed, ref } from 'vue'
+import type { DraftIngredientResponse, DraftItemResponse, DraftMenuResponse } from '@/types/domain'
+import BaseButton from '@/components/base/BaseButton.vue'
+import BaseChip from '@/components/base/BaseChip.vue'
+import BaseIcon from '@/components/base/BaseIcon.vue'
+import NoticeBanner from './NoticeBanner.vue'
+import DraftItemRow from './DraftItemRow.vue'
+import { addableIngredients, missingGroups, slotNames } from '@/utils/aiCartDraft'
+import { won } from '@/utils/format'
+
+const props = withDefaults(
+  defineProps<{
+    menu: DraftMenuResponse
+    /** 담긴 상품 수 (머리에 보인다) */
+    count: number
+    /** 담긴 상품 판매가 합(원). 표시용 */
+    amount: number
+    /** 바꾸는 중이라 버튼·칩을 막을 때 */
+    disabled?: boolean
+  }>(),
+  { disabled: false },
+)
+
+defineEmits<{
+  /** [장바구니에 담기] */
+  commit: []
+  /** [결제하기] — 담은 뒤 바로 주문서로 */
+  pay: []
+  /** ↻ 눌림 → 다른 상품 (후보 화면) */
+  change: [item: DraftItemResponse]
+  /** ✕ 눌림 → 이 상품 빼기 */
+  remove: [item: DraftItemResponse]
+  /** 재료 칩 눌림 → 이 칸 담기 */
+  add: [slotId: number]
+  /** [재료 직접 고르기] 눌림 → 알레르기 표시가 없는 상품을 경고와 함께 보고 고르기 */
+  confirm: [slotId: number]
+}>()
+
+defineSlots<{
+  /** 적용 조건 (알레르기 [바꾸기]) */
+  conditions?(): unknown
+}>()
+
+const optionalOnes = computed(() => addableIngredients(props.menu).filter((i) => i.type !== 'REQUIRED'))
+const missing = computed(() => missingGroups(props.menu))
+const covers = (item: DraftItemResponse) => slotNames(props.menu, item.slotIds)
+const chipLabel = (i: DraftIngredientResponse) => `+ ${i.ingredient}${i.state === 'HOME' ? ' (집에 있음)' : ''}`
+
+/** ⓘ 기본값 기준 보기 */
+const showBasis = ref(false)
+</script>
+
+<template>
+  <section class="draft-menu">
+    <div class="draft-menu__head">
+      <div class="draft-menu__title-box">
+        <h3 class="draft-menu__title">{{ menu.menuName }}</h3>
+        <span class="draft-menu__sum tabular">{{ count }}개 · {{ won(amount) }}</span>
+      </div>
+      <div class="draft-menu__actions">
+        <BaseButton variant="outline" size="sm" :disabled="disabled || !count" @click="$emit('commit')">장바구니에 담기</BaseButton>
+        <BaseButton size="sm" :disabled="disabled || !count" @click="$emit('pay')">결제하기</BaseButton>
+      </div>
+    </div>
+
+    <slot name="conditions" />
+
+    <div class="draft-menu__label-row">
+      <span class="draft-menu__label">담긴 상품</span>
+      <button
+        type="button"
+        class="draft-menu__info"
+        :aria-expanded="showBasis"
+        aria-label="상품을 고른 기준"
+        @click="showBasis = !showBasis"
+      >
+        <BaseIcon name="info" :size="16" />
+      </button>
+    </div>
+    <NoticeBanner v-if="showBasis">
+      요리에 맞다고 판정된 상품 중 대표 상품 → 맞는 상품 순으로, 같으면 주원료 함량이 높은 상품을 골랐어요.
+      상품 수는 가장 적게 담아요.
+    </NoticeBanner>
+
+    <div v-if="menu.items.length">
+      <DraftItemRow
+        v-for="item in menu.items"
+        :key="item.productId"
+        :item="item"
+        :covers="covers(item)"
+        editable
+        :disabled="disabled"
+        @change="$emit('change', item)"
+        @remove="$emit('remove', item)"
+      />
+    </div>
+    <p v-else class="draft-menu__empty">담긴 상품이 없어요.</p>
+
+    <div v-if="missing.length" class="draft-menu__group">
+      <span class="draft-menu__label">빠진 재료</span>
+      <div v-for="g in missing" :key="g.key" class="draft-menu__reason-group">
+        <span class="draft-menu__reason">{{ g.label }}</span>
+        <div v-if="g.action" class="draft-menu__chips">
+          <BaseChip
+            v-for="i in g.items"
+            :key="i.slotId"
+            tone="outline"
+            :disabled="disabled"
+            @click="g.action === 'ADD' ? $emit('add', i.slotId) : $emit('confirm', i.slotId)"
+          >
+            {{ g.action === 'ADD' ? `+ ${i.ingredient}` : `${i.ingredient} 직접 고르기 ›` }}
+          </BaseChip>
+        </div>
+        <span v-else class="draft-menu__names">{{ g.items.map((i) => i.ingredient).join(' · ') }}</span>
+      </div>
+    </div>
+
+    <div v-if="optionalOnes.length" class="draft-menu__group">
+      <span class="draft-menu__label">추가해도 좋을 재료</span>
+      <div class="draft-menu__chips">
+        <BaseChip v-for="i in optionalOnes" :key="i.slotId" tone="outline" :disabled="disabled" @click="$emit('add', i.slotId)">
+          {{ chipLabel(i) }}
+        </BaseChip>
+      </div>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.draft-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.draft-menu__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.draft-menu__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+
+.draft-menu__title-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.draft-menu__title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-black);
+}
+
+.draft-menu__sum {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.draft-menu__label-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+}
+
+.draft-menu__info {
+  width: var(--size-touch);
+  height: var(--size-touch);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: calc(var(--space-3) * -1) 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.draft-menu__empty {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.draft-menu__reason-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.draft-menu__reason-group + .draft-menu__reason-group {
+  margin-top: var(--space-1);
+}
+
+.draft-menu__reason {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.draft-menu__names {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-heavy);
+}
+
+.draft-menu__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.draft-menu__label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-heavy);
+}
+
+.draft-menu__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+</style>
