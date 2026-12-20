@@ -37,7 +37,7 @@ import { applyOrderCoupons, fetchOrder, fetchOrderCoupons } from '@/api/orders'
 import { startPayment } from '@/api/payments'
 import { fetchWallet } from '@/api/wallet'
 import { isTossConfigured, requestTossPayment } from '@/api/toss'
-import { forgetCartItems, takeCartItems } from '@/utils/orderCartItems'
+import { forgetCartItems, isWalletOnly, takeCartItems } from '@/utils/orderCartItems'
 import { isPendingResult, toApiError } from '@/api/http'
 import type { OrderCouponResponse, OrderResponse, PayMethod } from '@/types/domain'
 import { won } from '@/utils/format'
@@ -117,6 +117,8 @@ const applyCoupon = async () => {
 
 /* ---------- ④ 결제 수단 ---------- */
 const payMethod = ref<PayMethod>('WALLET')
+/** AI 장보기 주문은 잔액 결제만 보여 준다 */
+const walletOnly = isWalletOnly(orderId)
 const total = computed(() => order.value?.totalAmount ?? 0)
 const shortfall = computed(() => (payMethod.value === 'WALLET' ? Math.max(0, total.value - balance.value) : 0))
 
@@ -235,7 +237,7 @@ const pay = async () => {
         >
           <WalletPanel :balance="balance" :amount="order.totalAmount" embedded />
         </PaymentMethodOption>
-        <PaymentMethodOption v-model="payMethod" method="TOSS" name="payMethod" label="토스로 바로 결제" detail="카드·토스페이 · 잔액은 그대로 둬요" />
+        <PaymentMethodOption v-if="!walletOnly" v-model="payMethod" method="TOSS" name="payMethod" label="토스로 바로 결제" detail="카드·토스페이 · 잔액은 그대로 둬요" />
       </fieldset>
     </SectionCard>
 

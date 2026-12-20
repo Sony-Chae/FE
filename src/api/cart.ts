@@ -19,6 +19,7 @@ const toCartItem = (i: CartItemResponse): CartItem => ({
   lineAmount: i.lineAmount,
   stockQuantity: i.stockQuantity,
   stockStatus: i.stockStatus,
+  aiCartMenus: i.aiCartMenus ?? [],
 })
 
 const items = (data: CartResponse) => data.items.map(toCartItem)

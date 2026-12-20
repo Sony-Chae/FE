@@ -28,4 +28,17 @@ export const takeCartItems = (orderId: number): number[] | undefined => {
 }
 
 /** 결제가 끝나면 치운다 */
-export const forgetCartItems = (orderId: number) => sessionStorage.removeItem(key(orderId))
+export const forgetCartItems = (orderId: number) => {
+  sessionStorage.removeItem(key(orderId))
+  sessionStorage.removeItem(walletOnlyKey(orderId))
+}
+
+const walletOnlyKey = (orderId: number) => `order:${orderId}:walletOnly`
+
+/**
+ * AI 장보기에서 만든 주문은 잔액으로만 결제한다 (2026-12-21 정했다). 충전하러 나갔다 와도 남도록 위와 같은 곳에 둔다.
+ * 화면에서 고르지 못하게 할 뿐 서버가 막는 장치는 아니다.
+ */
+export const rememberWalletOnly = (orderId: number) => sessionStorage.setItem(walletOnlyKey(orderId), '1')
+
+export const isWalletOnly = (orderId: number) => sessionStorage.getItem(walletOnlyKey(orderId)) === '1'

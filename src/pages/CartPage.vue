@@ -21,6 +21,7 @@ import SectionCard from '@/components/composite/SectionCard.vue'
 import SummaryRow from '@/components/composite/SummaryRow.vue'
 import StatusHero from '@/components/composite/StatusHero.vue'
 import CartItemRow from '@/components/composite/CartItemRow.vue'
+import CartSubgroup from '@/components/composite/CartSubgroup.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import { useCartStore } from '@/stores/cart'
 import type { CartItem } from '@/types/domain'
@@ -39,6 +40,27 @@ const unselected = ref<Record<number, boolean>>({})
 const orderable = (i: CartItem) => i.stockStatus !== 'SOLD_OUT' && i.stockStatus !== 'INSUFFICIENT'
 
 const available = computed(() => cart.items.filter((i) => i.stockStatus !== 'SOLD_OUT'))
+
+/**
+ * 채소니(AI 장보기)가 담은 상품은 "채소니가 담은 장바구니" 영역 하나에 두고 아래에 직접 담은 상품을 둔다 (2026-12-21).
+ * 영역 안은 요리마다 나누고, 여러 요리가 같이 쓰는 상품은 "부대찌개·된장찌개 공통" 묶음으로 따로 뺀다 (수량은 하나).
+ * 묶음 순서는 장바구니 순서(최근 담은 것 먼저)를 따른다. 주문은 영역과 상관없이 고른 것을 하나로 센다
+ */
+const aiGroups = computed(() => {
+  const groups = new Map<string, { key: string; label: string; items: CartItem[] }>()
+  for (const i of available.value) {
+    if (!i.aiCartMenus.length) continue
+    const key = i.aiCartMenus.map((m) => m.draftMenuId).join(',')
+    const names = [...new Set(i.aiCartMenus.map((m) => m.menuName))].join('·')
+    const label = i.aiCartMenus.length > 1 ? `${names} 공통` : names
+    const group = groups.get(key) ?? { key, label, items: [] }
+    group.items.push(i)
+    groups.set(key, group)
+  }
+  // 요리 하나짜리 묶음을 먼저, 공통 묶음은 뒤에
+  return [...groups.values()].sort((a, b) => Number(a.key.includes(',')) - Number(b.key.includes(',')))
+})
+const ownItems = computed(() => available.value.filter((i) => !i.aiCartMenus.length))
 const soldOut = computed(() => cart.items.filter((i) => i.stockStatus === 'SOLD_OUT'))
 const sellable = computed(() => available.value.filter(orderable))
 const picked = computed(() => sellable.value.filter((i) => !unselected.value[i.cartItemId]))
@@ -55,6 +77,14 @@ const allSelected = computed({
 const originalTotal = computed(() => picked.value.reduce((s, i) => s + i.product.originalPrice * i.quantity, 0))
 const total = computed(() => picked.value.reduce((s, i) => s + i.lineAmount, 0))
 const discount = computed(() => originalTotal.value - total.value)
+
+/** 채소니 영역만 전체 선택 (영역 안에서 주문할 수 있는 것만) */
+const aiSellable = computed(() => sellable.value.filter((i) => i.aiCartMenus.length))
+const aiPicked = computed(() => aiSellable.value.filter((i) => !unselected.value[i.cartItemId]))
+const aiAllSelected = computed({
+  get: () => aiSellable.value.length > 0 && aiPicked.value.length === aiSellable.value.length,
+  set: (v: boolean) => aiSellable.value.forEach((i) => (unselected.value[i.cartItemId] = !v)),
+})
 
 const removeSelected = () => cart.remove(picked.value.map((i) => i.cartItemId))
 
@@ -102,9 +132,29 @@ const order = async () => {
     <p v-else-if="!cart.loaded" class="cart__loading" role="status">불러오는 중…</p>
 
     <template v-if="cart.items.length">
-      <SectionCard v-if="available.length" class="cart__list">
+      <SectionCard v-if="aiGroups.length" title="채소니가 담은 장바구니" tone="brand-soft" class="cart__list">
+        <template #action>
+          <label v-if="aiSellable.length" class="cart__all cart__all--sm">
+            <input v-model="aiAllSelected" type="checkbox" class="cart__check" />
+            전체 선택 {{ aiPicked.length }}/{{ aiSellable.length }}
+          </label>
+        </template>
+        <CartSubgroup v-for="g in aiGroups" :key="g.key" :label="g.label" :count="g.items.length">
+          <CartItemRow
+            v-for="i in g.items"
+            :key="i.cartItemId"
+            :selected="!unselected[i.cartItemId]"
+            :item="i"
+            @update:selected="(v) => (unselected[i.cartItemId] = !v)"
+            @update:quantity="(q) => cart.setQuantity(i.cartItemId, q)"
+            @remove="cart.remove([i.cartItemId])"
+          />
+        </CartSubgroup>
+      </SectionCard>
+
+      <SectionCard v-if="ownItems.length" :title="aiGroups.length ? '직접 담은 상품' : undefined" class="cart__list">
         <CartItemRow
-          v-for="i in available"
+          v-for="i in ownItems"
           :key="i.cartItemId"
           :selected="!unselected[i.cartItemId]"
           :item="i"
@@ -158,6 +208,10 @@ const order = async () => {
   gap: 10px;
   min-height: var(--size-touch);
   font-weight: var(--weight-bold);
+}
+
+.cart__all--sm {
+  font-size: var(--text-sm);
 }
 
 .cart__check {
