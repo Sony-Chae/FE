@@ -38,8 +38,13 @@ export const routes: RouteRecordRaw[] = [
   // 주문 내역 · 쿠폰함
   { path: '/orders', name: 'orders', component: () => import('@/pages/OrdersPage.vue'), meta: { tab: 'orders', requiresAuth: true } }, // 08
   { path: '/orders/:id', name: 'order-detail', component: () => import('@/pages/OrderDetailPage.vue'), meta: { requiresAuth: true } }, // 09
-  { path: '/coupons', name: 'coupons', component: () => import('@/pages/CouponsPage.vue'), meta: { tab: 'coupons', requiresAuth: true } }, // 10
+  { path: '/coupons', name: 'coupons', component: () => import('@/pages/CouponsPage.vue'), meta: { requiresAuth: true } }, // 10 (하단 탭에서 빠짐 — 쿠폰 받기 화면의 [내 쿠폰함])
   { path: '/coupons/today', name: 'coupons-today', component: () => import('@/pages/CouponClaimPage.vue'), meta: { quiet: true } }, // 쿠폰 받기
+
+  // AI 장보기 — A1 요청 · A1-1 준비 중/실패 · A2 초안 · A3 바꾸기 후 · 담기 후 (?draftId= 로 이어 하기)
+  // 하단 탭 'AI 장보기'의 목적지. 입력창이 하단을 써서 탭바는 그리지 않는다 (meta.tab 없음)
+  { path: '/ai-cart', name: 'ai-cart', component: () => import('@/pages/AiCartPage.vue'), meta: { requiresAuth: true } },
+  { path: '/ai-cart/history', name: 'ai-cart-history', component: () => import('@/pages/AiCartHistoryPage.vue'), meta: { requiresAuth: true } },
 
   // 알림 · 마이
   { path: '/notifications', name: 'notifications', component: () => import('@/pages/NotificationsPage.vue'), meta: { requiresAuth: true } },

@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { fetchMe, loginWithKakaoCode, requestLogout } from '@/api/auth'
 import { reissue, setAccessToken, setSessionLostHandler } from '@/api/http'
 import type { UserResponse } from '@/types/domain'
+import { AI_CART_CHAT_KEY } from '@/utils/aiCartDraft'
 
 /**
  * 로그인 상태. 토큰 자체는 http.ts가 메모리에 들고 있고, 여기서는 로그인 여부와 내 정보만 다룬다.
@@ -12,6 +13,8 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref<UserResponse | null>(null)
 
   const clear = () => {
+    // 다른 사람이 같은 브라우저로 로그인해도 AI 장보기 대화가 보이지 않게
+    localStorage.removeItem(AI_CART_CHAT_KEY)
     setAccessToken(null)
     loggedIn.value = false
     user.value = null

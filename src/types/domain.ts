@@ -286,6 +286,8 @@ export interface CartItemResponse {
   lineListAmount: number
   stockQuantity: number
   stockStatus: CartStockStatus
+  /** 담아 준 AI 장보기 요리 (먼저 담은 요리부터). 직접 담았으면 빈 목록, 둘 이상이면 여러 요리가 같이 쓰는 상품 */
+  aiCartMenus: { draftMenuId: number; menuName: string }[]
 }
 
 /** GET /api/cart, 담기, 수량 변경의 응답. 합계는 상품 금액만 (배송비·쿠폰은 주문서) */
@@ -305,6 +307,8 @@ export interface CartItem {
   lineAmount: number
   stockQuantity: number
   stockStatus: CartStockStatus
+  /** AI 장보기가 담아 준 상품이면 그 요리들 (장바구니의 "채소니가 담은 장바구니" 영역). 직접 담았으면 빈 목록 */
+  aiCartMenus: { draftMenuId: number; menuName: string }[]
 }
 
 /* ---------------- 주문 ---------------- */
@@ -584,13 +588,343 @@ export interface LedgerResponse {
 /** GET /api/users/me/notifications 한 건. 실시간(SSE)으로 오는 것도 같은 모양이다 */
 export interface NotificationResponse {
   notificationId: number
-  /** RESTOCK=재입고. 나중에 종류가 늘 수 있다 */
+  /** RESTOCK=재입고, AI_CART_DRAFT_READY·AI_CART_DRAFT_FAILED=AI 장보기 준비 끝·실패. 나중에 종류가 늘 수 있다 */
   type: string
   title: string
   message: string
-  /** 눌렀을 때 갈 대상. RESTOCK이면 상품 id */
+  /** 눌렀을 때 갈 대상. RESTOCK이면 상품 id, AI_CART_* 면 초안 id */
   targetId: number | null
   read: boolean
   /** 받은 시각 (KST) */
+  createdAt: string
+}
+
+/* ---------------- 알레르기 ---------------- */
+
+/** GET /api/allergens 의 한 종 */
+export interface AllergenResponse {
+  id: number
+  name: string
+  /** 상품 표시 의무가 있는지. false 면 원재료로만 거른다 */
+  labelRequired: boolean
+}
+
+/** GET /api/allergens — 고를 수 있는 알레르기와 묶음 */
+export interface AllergensResponse {
+  allergens: AllergenResponse[]
+  groups: { name: string; allergenIds: number[] }[]
+}
+
+/** GET·PUT /api/users/me/allergens */
+export interface UserAllergensResponse {
+  allergens: AllergenResponse[]
+}
+
+/* ---------------- AI 장보기 (초안) ---------------- */
+
+/** PREPARING=처음 보는 메뉴라 계산 중(끝나면 알림), DRAFTING=작성 중, FAILED=준비 실패 */
+export type DraftStatus = 'PREPARING' | 'DRAFTING' | 'FAILED'
+/** READY_MEAL=완제품, PARTIAL=여러 재료를 대신하는 양념·묶음, SINGLE=재료 하나 */
+export type DraftItemKind = 'READY_MEAL' | 'PARTIAL' | 'SINGLE'
+/** REPRESENTATIVE=대표, MATCH=맞음, AMBIGUOUS=애매(비슷한 요리·기준에서 조금 벗어남) */
+export type DraftItemGrade = 'REPRESENTATIVE' | 'MATCH' | 'AMBIGUOUS'
+/** REQUIRED=필수, PREFERENCE=취향(처음엔 안 담음), BASIC_SEASONING=기본 조미료(처음엔 안 담음) */
+export type DraftIngredientType = 'REQUIRED' | 'PREFERENCE' | 'BASIC_SEASONING'
+/** AUTO=서버가 채움, DIY=재료 하나짜리만, PINNED=고른 상품, HOME=집에 있음, OFF=안 담음 */
+export type DraftSlotState = 'AUTO' | 'DIY' | 'PINNED' | 'HOME' | 'OFF'
+export type DraftNoticeType =
+  | 'MISSING_INGREDIENT'
+  | 'READY_MEAL'
+  | 'READY_MEAL_ABSENT'
+  | 'PARTIAL'
+  | 'SIMILAR_DISH'
+  | 'CONTAINED'
+  | 'REMOVED_PINNED'
+  | 'PREFERENCE_OFF'
+  | 'BASIC_SEASONING'
+  | 'AT_HOME'
+  | 'EXCLUDED'
+
+/** 메뉴에 필요한 재료 한 칸 */
+export interface DraftIngredientResponse {
+  /** 변경 요청에 쓰는 칸 id */
+  slotId: number
+  /** 재료 후보 API 에 쓰는 id. 재료 목록이 다시 만들어졌으면 null */
+  menuIngredientId: number | null
+  ingredient: string
+  type: DraftIngredientType
+  /** 이 요리에 맞는 상품 형태. 없으면 null */
+  criteria: string | null
+  state: DraftSlotState
+}
+
+/** 담긴 상품 하나 */
+export interface DraftItemResponse {
+  productId: number
+  name: string
+  /** 정가 */
+  price: number
+  /** 실제 판매가 (할인 중이면 할인가) */
+  salePrice: number
+  /** 할인 중이 아니면 null */
+  discountRate: number | null
+  imageUrl: string | null
+  capacity: string | null
+  kind: DraftItemKind
+  /** 사용자가 고른 상품 (다시 계산해도 안 바뀐다) */
+  pinned: boolean
+  quantity: number
+  /** 이 상품이 완전히 대신하는 칸 */
+  slotIds: number[]
+  grade: DraftItemGrade | null
+  /** 대신할 상품이 원래 무슨 요리용인지. 없으면 null */
+  originalDish: string | null
+  /** 들어 있지만 따로 담는 칸 (빼도 된다) */
+  containedSlotIds: number[]
+}
+
+export interface DraftMenuResponse {
+  draftMenuId: number
+  menuName: string
+  /** 완제품을 쓸 수 있는지. false 면 양념·재료로 채운다 */
+  readyMealAllowed: boolean
+  /** 준비 중이면 빈 목록 */
+  ingredients: DraftIngredientResponse[]
+  items: DraftItemResponse[]
+  /** 덮어야 하는데 담을 상품이 없는 칸 */
+  uncoveredSlotIds: number[]
+  /** uncoveredSlotIds 의 칸마다 못 담은 이유 (화면은 "빠진 재료" 한 줄씩) */
+  missingSlots: DraftMissingSlot[]
+}
+
+/** 담지 못한 칸과 이유. 상품이 없음(NOT_IN_CATALOG·NO_FIT·AVAILABLE) / 품절 / 알레르기가 든 상품뿐 / 표시가 없는 상품뿐 */
+export interface DraftMissingSlot {
+  slotId: number
+  status: 'AVAILABLE' | 'NOT_IN_CATALOG' | 'NO_FIT' | 'OUT_OF_STOCK' | 'ALL_EXCLUDED_BY_ALLERGY' | 'NEEDS_CONFIRMATION' | 'ALL_EXCLUDED_BY_REQUEST'
+  /** 알레르기 표시가 없어 뺀 상품 수 */
+  unconfirmedCount: number
+}
+
+/** 서버가 만든 안내 문장. 그대로 보여 준다 */
+export interface DraftNoticeResponse {
+  type: DraftNoticeType
+  /** 메뉴와 상관없으면 null */
+  draftMenuId: number | null
+  slotIds: number[]
+  productId: number | null
+  text: string
+}
+
+/** GET·PATCH /api/ai-cart/drafts/{draftId} */
+export interface DraftResponse {
+  draftId: number
+  status: DraftStatus
+  /** 다음 변경·담기 요청에 보낼 버전 */
+  version: number
+  /** 이 대화에 적용한 알레르기 id (이름은 GET /api/allergens) */
+  allergenIds: number[]
+  menus: DraftMenuResponse[]
+  notices: DraftNoticeResponse[]
+  /** 이번 변경에서 알레르기·품절로 뺀 고정 상품 (변경 응답에서만) */
+  removedPinnedProductIds: number[]
+  /** 이번 변경에서 빠진 상품과 이유 (변경 응답에서만) */
+  removedItems: DraftRemovedItem[]
+  /** 이번 변경에서 새로 담긴 상품 id (변경 응답에서만) */
+  addedProductIds: number[]
+}
+
+/** REQUESTED=사용자가 뺌, SWAPPED=다른 상품으로 바꿈, ALLERGY, OUT_OF_STOCK, DIY=직접 할 재료를 품음, REBUILT=완제품 켜기·끄기로 다시 꾸림 */
+export type DraftRemovalReason = 'REQUESTED' | 'SWAPPED' | 'ALLERGY' | 'UNCONFIRMED' | 'OUT_OF_STOCK' | 'DIY' | 'REBUILT'
+
+/** 이번 변경에서 빠진 상품 하나 */
+export interface DraftRemovedItem {
+  draftMenuId: number
+  productId: number
+  name: string | null
+  reason: DraftRemovalReason
+}
+
+/** POST /api/ai-cart/drafts (201) */
+export interface DraftCreateResponse {
+  draft: DraftResponse
+  /** 문장에서 찾은 알레르기. 적용하지 않고 선택 화면에 미리 체크만 한다 */
+  suggestedAllergenIds: number[]
+  /** 23종에 없어 거를 수 없는 알레르기 이름 */
+  unsupportedAllergies: string[]
+}
+
+/** PATCH 의 changes 한 건 (순서대로 적용) */
+export type DraftChange =
+  | { type: 'SET_SLOT_STATE'; slotId: number; state: Exclude<DraftSlotState, 'PINNED'> }
+  | { type: 'SET_READY_MEAL_ALLOWED'; draftMenuId: number; allowed: boolean }
+  /** confirmUnlabeled: 알레르기 표시가 없는 상품을 사용자가 직접 확인하고 고름 ([재료 직접 고르기]) */
+  | { type: 'PIN'; slotId: number; productId: number; confirmUnlabeled?: boolean }
+  | { type: 'UNPIN'; slotId: number }
+  | { type: 'REMOVE_ITEM'; productId: number }
+  | { type: 'RESET_MENU'; draftMenuId: number }
+  | { type: 'SET_ALLERGIES'; allergenIds: number[] }
+
+/** 재료 후보·대신하는 상품 API 가 공통으로 주는 상품 값 */
+interface AiCartProductBase {
+  productId: number
+  name: string
+  /** 정가 */
+  price: number
+  /** 실제 판매가 (할인 중이면 할인가) */
+  salePrice: number
+  /** 할인 중이 아니면 null */
+  discountRate: number | null
+  imageUrl: string | null
+  capacity: string | null
+}
+
+/** 대화에서 LLM 이 고른 동작 (서버가 할 수 있는 것만) */
+export type ChatActionType =
+  | 'EXCLUDE'
+  | 'HAVE'
+  | 'INCLUDE'
+  | 'READY_MEAL'
+  | 'COOK_MYSELF'
+  | 'RESET'
+  | 'ALLERGY'
+  | 'ALTERNATIVES'
+  | 'BY_INGREDIENT'
+  | 'PAY'
+  | 'NEW_MENU'
+  | 'UNSUPPORTED'
+/** APPLIED 적용함 · PROPOSED 확인 후 적용 · UNCHANGED 이미 그렇게 돼 있음 · NOT_FOUND 대상 없음 · INFO 장바구니를 안 바꾸는 동작 */
+export type ChatActionStatus = 'APPLIED' | 'PROPOSED' | 'UNCHANGED' | 'NOT_FOUND' | 'INFO'
+
+/** 대화 동작 하나의 처리 결과 */
+export interface ChatActionResult {
+  type: ChatActionType
+  status: ChatActionStatus
+  /** 찾은 대상: 재료 이름 · 알레르기 이름 (23종) · 요리 이름 */
+  targets: string[]
+  /** 찾지 못한 대상 (ALLERGY 면 23종에 없어 거를 수 없는 이름) */
+  missing: string[]
+  /** ALTERNATIVES·BY_INGREDIENT 면 화면이 열 칸 id */
+  slotId: number | null
+}
+
+/** 대화로 결제를 말했을 때 금액 (쿠폰 전. 실제 금액은 주문서) */
+export interface ChatPaymentResponse {
+  balance: number
+  itemsAmount: number
+  shippingFee: number
+  totalAmount: number
+  /** 모자란 금액 (충전할 만큼). 넉넉하면 0 */
+  shortfall: number
+}
+
+/** POST /api/ai-cart/drafts/{draftId}/messages. 답 문장은 화면이 actions 로 만든다 */
+export interface ChatReplyResponse {
+  /** 고른 동작과 처리 결과 (비었으면 할 수 있는 일을 안내) */
+  actions: ChatActionResult[]
+  /** 바로 적용했으면 바뀐 초안, 아니면 null */
+  draft: DraftResponse | null
+  /** 물어봐야 할 때 확인 후 그대로 PATCH 할 변경 (아니면 빈 목록) */
+  pendingChanges: DraftChange[]
+  /** 완제품으로 바꿀 때 빠질 직접 고른 상품 수 */
+  pinnedCount: number
+  /** PAY 면 지갑 잔액·필요한 금액, 아니면 null */
+  payment: ChatPaymentResponse | null
+}
+
+/** GET /api/ai-cart/menu-ingredients/{menuIngredientId}/candidates 의 후보 한 건 */
+export interface IngredientCandidateResponse extends AiCartProductBase {
+  /** 주원료 함량 %. 원재료에 없으면 null */
+  mainIngredientRatio: number | null
+}
+
+/**
+ * 재료 하나의 후보. 판정 순서(대표 → 맞음 → 애매)이고 알레르기·품절은 빠져 있다.
+ * status: AVAILABLE | NOT_IN_CATALOG | NO_FIT | OUT_OF_STOCK | ALL_EXCLUDED_BY_ALLERGY | NEEDS_CONFIRMATION | ALL_EXCLUDED_BY_REQUEST
+ */
+export interface IngredientCandidatesResponse {
+  status: string
+  appliedAllergies: string[]
+  unsupportedAllergies: string[]
+  /** 알레르기 표시가 없어 "확인 필요"로 뺀 상품 수 */
+  unconfirmedCount: number
+  candidates: CursorPage<IngredientCandidateResponse>
+}
+
+/** GET /api/ai-cart/substitutes 의 상품 한 건 (여러 재료를 대신하는 상품) */
+export interface SubstituteProductResponse extends AiCartProductBase {
+  /** 대신하는 메뉴 재료 id (= 초안 재료의 menuIngredientId) */
+  coveredIngredientIds: number[]
+  coveredIngredients: string[]
+  /** 들어 있지만 따로 담는 재료 id */
+  containedIngredientIds: number[]
+  containedIngredients: string[]
+  menuFit: 'MATCH' | 'AMBIGUOUS'
+}
+
+/** 메뉴의 재료를 대신하는 상품. 알레르기·품절·확인 필요는 빠져 있다 */
+export interface SubstitutesResponse {
+  appliedAllergies: string[]
+  unsupportedAllergies: string[]
+  unconfirmedCount: number
+  /** 완제품: 이 상품으로 요리가 된다 */
+  readyMeals: SubstituteProductResponse[]
+  /** 일부: 재료 두 가지 이상을 대신하는 양념·재료 묶음 */
+  partials: SubstituteProductResponse[]
+}
+
+/**
+ * 상품 시트의 "대신 담을 수 있는 상품" 한 건. 화면용 값이다:
+ * 재료 상품은 재료 후보 API, 완제품·묶음은 대신하는 상품 API 응답을 이 모양으로 바꾼다 (api/aiCart.ts).
+ */
+export interface DraftAlternative extends AiCartProductBase {
+  kind: DraftItemKind
+  /** 이 상품이 대신하는 칸 (PIN 에 보낼 칸은 이 중 하나) */
+  slotIds: number[]
+  /** 지금 초안에 담긴 상품인지 */
+  current: boolean
+  /** 주원료 함량(%) — 재료 후보에만 있다 (함량 높음 정렬) */
+  mainIngredientRatio?: number | null
+}
+
+/**
+ * AI 장보기 내역 한 건 — **백엔드에 아직 없는 API (가정)**.
+ * 제안: GET /api/ai-cart/drafts?cursor= — DRAFTING·COMMITTED·PREPARING 만, FAILED 는 숨김
+ */
+/** 장바구니 상품 하나에서 걸린 내 알레르기와 근거 (GET /api/ai-cart/cart-check) */
+export interface CartAllergyMatch {
+  allergen: string
+  /** LABEL 알레르기 표시에 적힘 | RAW 표시엔 없고 원재료에 있음 */
+  source: 'LABEL' | 'RAW'
+  keyword: string
+}
+
+/** 장바구니 상품 하나의 알레르기 판정 */
+export interface CartAllergyItem {
+  cartItemId: number
+  productId: number
+  productName: string
+  /** PRESENT 들어 있음 | ABSENT 표시가 있고 안 걸림 | UNCONFIRMED 표시가 없어 확인 필요 */
+  verdict: 'PRESENT' | 'ABSENT' | 'UNCONFIRMED'
+  /** PRESENT 일 때만 */
+  matches: CartAllergyMatch[]
+}
+
+/** 내 장바구니 알레르기 검사 (GET /api/ai-cart/cart-check). 저장한 알레르기 기준, LLM 없음 */
+export interface CartAllergyCheckResponse {
+  /** 검사 기준 (내가 저장한 알레르기). 비면 검사하지 않았다 */
+  allergens: string[]
+  items: CartAllergyItem[]
+}
+
+export interface DraftHistoryItem {
+  draftId: number
+  status: 'PREPARING' | 'DRAFTING' | 'COMMITTED'
+  /** 요청 문장. 2026-12-21 전에 만든 초안은 null (메뉴 이름으로 대신) */
+  message: string | null
+  menuNames: string[]
+  itemCount: number
+  /** 담긴 상품 판매가 합 (표시용) */
+  amount: number
+  /** 만든 시각 (KST) */
   createdAt: string
 }

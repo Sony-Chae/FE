@@ -5,6 +5,7 @@
  * 기준: 백엔드 SonChae 저장소의 컨트롤러 (Swagger http://localhost:8080/swagger-ui.html)
  * 연동됨: 인증·회원, 상품·카테고리, 검색(자동완성·최근·인기), 장바구니, 쿠폰, 알림(재입고)
  * 아직 목업: 주문, 결제, 잔액
+ * AI 장보기: 초안 만들기·조회·바꾸기·담기, 알레르기는 연동. [다른 상품]·내역은 백엔드에 없어 목업 (경로는 제안값)
  *
  * API 하나 붙이는 순서
  * 1. 이 파일에 경로를 추가한다. 경로에 값이 들어가면 함수로, 쿼리는 호출할 때 params로 넘긴다.
@@ -58,6 +59,21 @@ export const API = {
     charges: '/api/wallet/charges',
     /** 충전 확정. orderId는 충전 시작이 돌려준 UUID다 */
     chargeConfirm: (pgOrderId: string) => `/api/wallet/charges/${pgOrderId}/confirm`,
+  },
+  /** (알레르기) 백엔드 allergen 컨트롤러 */
+  allergens: '/api/allergens',
+  myAllergens: '/api/users/me/allergens',
+  aiCart: {
+    drafts: '/api/ai-cart/drafts',
+    draft: (draftId: number) => `/api/ai-cart/drafts/${draftId}`,
+    commit: (draftId: number) => `/api/ai-cart/drafts/${draftId}/commit`,
+    messages: (draftId: number) => `/api/ai-cart/drafts/${draftId}/messages`,
+    /** 재료 하나의 후보 (판정 순서, 커서) */
+    candidates: (menuIngredientId: number) => `/api/ai-cart/menu-ingredients/${menuIngredientId}/candidates`,
+    /** 메뉴의 재료를 대신하는 완제품·묶음 */
+    substitutes: '/api/ai-cart/substitutes',
+    /** 내 장바구니 알레르기 검사 */
+    cartCheck: '/api/ai-cart/cart-check',
   },
   notifications: {
     list: '/api/users/me/notifications',

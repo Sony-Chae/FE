@@ -4,11 +4,18 @@
  */
 import type {
   Address,
+  AllergenResponse,
   ApplicableCoupon,
   CartItem,
   Category,
   Coupon,
   CouponPromo,
+  DraftAlternative,
+  DraftCreateResponse,
+  DraftHistoryItem,
+  DraftIngredientResponse,
+  DraftItemResponse,
+  DraftResponse,
   LedgerEntry,
   LiveFeedItem,
   OrderDetail,
@@ -107,10 +114,10 @@ export const addresses: Address[] = [
 
 /** Storybook용. 화면은 stores/cart.ts를 쓴다 */
 export const cartItems: CartItem[] = [
-  { cartItemId: 11, product: products.tomato!, quantity: 1, lineAmount: 8000, stockQuantity: 50, stockStatus: 'SUFFICIENT' },
-  { cartItemId: 12, product: products.yogurt!, quantity: 1, lineAmount: 8000, stockQuantity: 50, stockStatus: 'SUFFICIENT' },
-  { cartItemId: 13, product: products.apple!, quantity: 1, lineAmount: 8000, stockQuantity: 50, stockStatus: 'SUFFICIENT' },
-  { cartItemId: 14, product: products.hallabong!, quantity: 1, lineAmount: 19900, stockQuantity: 0, stockStatus: 'SOLD_OUT' },
+  { cartItemId: 11, product: products.tomato!, quantity: 1, lineAmount: 8000, stockQuantity: 50, stockStatus: 'SUFFICIENT', aiCartMenus: [] },
+  { cartItemId: 12, product: products.yogurt!, quantity: 1, lineAmount: 8000, stockQuantity: 50, stockStatus: 'SUFFICIENT', aiCartMenus: [] },
+  { cartItemId: 13, product: products.apple!, quantity: 1, lineAmount: 8000, stockQuantity: 50, stockStatus: 'SUFFICIENT', aiCartMenus: [] },
+  { cartItemId: 14, product: products.hallabong!, quantity: 1, lineAmount: 19900, stockQuantity: 0, stockStatus: 'SOLD_OUT', aiCartMenus: [] },
 ]
 
 /* ---------------- 주문 ---------------- */
@@ -175,4 +182,165 @@ export const chargeOptions = [10000, 30000, 50000]
 export const liveFeed: LiveFeedItem[] = [
   { id: 1, region: '망원동', text: '한우 등심 1개 구매', ago: '방금' },
   { id: 2, region: '서교동', text: '한우 등심 1개 구매', ago: '2초 전' },
+]
+
+/* ---------------- AI 장보기 (초안) ---------------- */
+
+const budaeIngredients: DraftIngredientResponse[] = [
+  { slotId: 101, menuIngredientId: 11, ingredient: '햄', type: 'REQUIRED', criteria: '부대찌개용 햄·스팸류', state: 'AUTO' },
+  { slotId: 102, menuIngredientId: 12, ingredient: '소시지', type: 'REQUIRED', criteria: null, state: 'AUTO' },
+  { slotId: 103, menuIngredientId: 13, ingredient: '고추장', type: 'REQUIRED', criteria: null, state: 'AUTO' },
+  { slotId: 104, menuIngredientId: 14, ingredient: '고춧가루', type: 'REQUIRED', criteria: null, state: 'AUTO' },
+  { slotId: 105, menuIngredientId: 15, ingredient: '김치', type: 'REQUIRED', criteria: '찌개용 익은 김치', state: 'AUTO' },
+  { slotId: 106, menuIngredientId: 16, ingredient: '대파', type: 'REQUIRED', criteria: null, state: 'AUTO' },
+  { slotId: 107, menuIngredientId: 17, ingredient: '두부', type: 'REQUIRED', criteria: '찌개용 두부', state: 'AUTO' },
+  { slotId: 108, menuIngredientId: 18, ingredient: '라면사리', type: 'PREFERENCE', criteria: null, state: 'OFF' },
+  { slotId: 109, menuIngredientId: 19, ingredient: '슬라이스치즈', type: 'PREFERENCE', criteria: null, state: 'OFF' },
+  { slotId: 110, menuIngredientId: 20, ingredient: '간장', type: 'BASIC_SEASONING', criteria: null, state: 'OFF' },
+]
+
+const item = (v: Partial<DraftItemResponse> & Pick<DraftItemResponse, 'productId' | 'name' | 'price'>): DraftItemResponse => ({
+  salePrice: v.price,
+  discountRate: null,
+  imageUrl: null,
+  capacity: null,
+  kind: 'SINGLE',
+  pinned: false,
+  quantity: 1,
+  slotIds: [],
+  grade: 'MATCH',
+  originalDish: null,
+  containedSlotIds: [],
+  ...v,
+})
+
+export const draftItemsMock: DraftItemResponse[] = [
+  item({ productId: 501, name: '모듬햄', price: 3580, capacity: '300g', kind: 'PARTIAL', slotIds: [101, 102], containedSlotIds: [103] }),
+  item({ productId: 502, name: '전골양념', price: 3980, capacity: '200g', kind: 'PARTIAL', slotIds: [103, 104] }),
+  item({ productId: 503, name: '볶음용 김치', price: 5900, salePrice: 4720, discountRate: 20, capacity: '500g', slotIds: [105], grade: 'REPRESENTATIVE' }),
+  item({ productId: 504, name: '대파', price: 2190, capacity: '1단', slotIds: [106] }),
+]
+
+/** 부대찌개 — 묶음 상품 2개 + 재료 2개, 두부 못 찾음, 취향·기본 조미료 안 담음 */
+export const draftMock: DraftResponse = {
+  draftId: 31,
+  status: 'DRAFTING',
+  version: 3,
+  allergenIds: [2, 5],
+  menus: [
+    {
+      draftMenuId: 41,
+      menuName: '부대찌개',
+      readyMealAllowed: true,
+      ingredients: budaeIngredients,
+      items: draftItemsMock,
+      uncoveredSlotIds: [107],
+      missingSlots: [{ slotId: 107, status: 'NOT_IN_CATALOG', unconfirmedCount: 0 }],
+    },
+  ],
+  notices: [
+    { type: 'MISSING_INGREDIENT', draftMenuId: 41, slotIds: [107], productId: null, text: '두부는 맞는 상품을 찾지 못했어요.' },
+    { type: 'PARTIAL', draftMenuId: 41, slotIds: [101, 102], productId: 501, text: '햄·소시지는 모듬햄 하나로 담았어요.' },
+    { type: 'PARTIAL', draftMenuId: 41, slotIds: [103, 104], productId: 502, text: '고추장·고춧가루는 전골양념 하나로 담았어요.' },
+    { type: 'CONTAINED', draftMenuId: 41, slotIds: [103], productId: 501, text: '고추장은 모듬햄에 들어 있어서 빼도 돼요.' },
+    { type: 'PREFERENCE_OFF', draftMenuId: 41, slotIds: [108, 109], productId: null, text: '라면사리·슬라이스치즈는 취향 재료라 담지 않았어요. 넣고 싶은 걸 골라 주세요.' },
+    { type: 'BASIC_SEASONING', draftMenuId: 41, slotIds: [110], productId: null, text: '간장은 담지 않았어요. 집에 없으면 추가해 주세요.' },
+  ],
+  removedPinnedProductIds: [],
+  removedItems: [],
+  addedProductIds: [],
+}
+
+/** 완제품 하나로 담은 초안 (바꾸기 후, 고정 상품 하나를 뺐다) */
+export const draftReadyMealMock: DraftResponse = {
+  ...draftMock,
+  version: 4,
+  menus: [
+    {
+      ...draftMock.menus[0]!,
+      items: [
+        item({ productId: 601, name: '부대찌개밀키트 2인', price: 12900, capacity: '900g', kind: 'READY_MEAL', slotIds: [101, 102, 103, 104, 105, 106, 107] }),
+      ],
+      uncoveredSlotIds: [],
+      missingSlots: [],
+    },
+  ],
+  notices: [
+    { type: 'REMOVED_PINNED', draftMenuId: null, slotIds: [101], productId: 505, text: '햄은 알레르기나 품절로 장바구니에서 뺐어요.' },
+    { type: 'READY_MEAL', draftMenuId: 41, slotIds: [101, 102, 103, 104, 105, 106, 107], productId: 601, text: '부대찌개는 완제품 부대찌개밀키트 하나로 담았어요. 직접 만들고 싶으면 직접 요리로 바꿀 수 있어요.' },
+    { type: 'BASIC_SEASONING', draftMenuId: 41, slotIds: [110], productId: null, text: '간장은 담지 않았어요. 집에 없으면 추가해 주세요.' },
+  ],
+  removedPinnedProductIds: [505],
+  removedItems: [{ draftMenuId: 41, productId: 505, name: '스팸 클래식', reason: 'ALLERGY' }],
+  addedProductIds: [],
+}
+
+/** 비슷한 요리로 담은 상품이 있는 카레라이스 초안 */
+export const draftSimilarDishMock: DraftResponse = {
+  ...draftMock,
+  draftId: 32,
+  allergenIds: [],
+  menus: [
+    {
+      draftMenuId: 42,
+      menuName: '카레라이스',
+      readyMealAllowed: true,
+      ingredients: [
+        { slotId: 201, menuIngredientId: 31, ingredient: '카레', type: 'REQUIRED', criteria: '고형·분말 카레', state: 'AUTO' },
+        { slotId: 202, menuIngredientId: 32, ingredient: '감자', type: 'REQUIRED', criteria: null, state: 'AUTO' },
+      ],
+      items: [
+        item({ productId: 701, name: '마크니커리', price: 4980, capacity: '170g', kind: 'READY_MEAL', slotIds: [201, 202], grade: 'AMBIGUOUS', originalDish: '인도 마크니 카레' }),
+      ],
+      uncoveredSlotIds: [],
+      missingSlots: [],
+    },
+  ],
+  notices: [
+    { type: 'SIMILAR_DISH', draftMenuId: 42, slotIds: [201, 202], productId: 701, text: '카레라이스와 맞는 상품이 없어 비슷한 요리로 담았어요: 마크니커리 (인도 마크니 카레)' },
+  ],
+}
+
+/** 처음 보는 메뉴 — 재료·상품이 빈 목록이고 끝나면 알림이 온다 */
+export const draftPreparingMock: DraftResponse = {
+  draftId: 33,
+  status: 'PREPARING',
+  version: 0,
+  allergenIds: [],
+  menus: [{ draftMenuId: 43, menuName: '마라샹궈', readyMealAllowed: true, ingredients: [], items: [], uncoveredSlotIds: [], missingSlots: [] }],
+  notices: [],
+  removedPinnedProductIds: [],
+  removedItems: [],
+  addedProductIds: [],
+}
+
+export const draftFailedMock: DraftResponse = { ...draftPreparingMock, status: 'FAILED' }
+
+/** 만들기 응답 — 문장에서 대두를 찾았고, 키위는 23종에 없다 */
+export const draftCreateMock: DraftCreateResponse = {
+  draft: draftMock,
+  suggestedAllergenIds: [5],
+  unsupportedAllergies: ['키위'],
+}
+
+/** 알레르기 23종 (백엔드 allergen 테이블과 같은 id) */
+export const allergensMock: AllergenResponse[] = [
+  '계란', '우유', '메밀', '땅콩', '대두', '밀', '고등어', '게', '새우', '돼지고기', '복숭아', '토마토',
+  '아황산류', '호두', '닭고기', '쇠고기', '오징어', '조개류', '잣', '참깨', '들깨', '아몬드', '캐슈너트',
+].map((name, i) => ({ id: i + 1, name, labelRequired: i < 19 }))
+
+/** 상품 시트의 대신 담을 상품 목업 (Storybook 용, 햄 칸) */
+export const draftAlternativesMock: DraftAlternative[] = [
+  { productId: 501, name: '모듬햄', price: 3580, salePrice: 3580, discountRate: null, imageUrl: null, capacity: '300g', kind: 'PARTIAL', slotIds: [101, 102], current: true },
+  { productId: 511, name: '스팸 클래식', price: 3280, salePrice: 3280, discountRate: null, imageUrl: null, capacity: '200g', kind: 'SINGLE', slotIds: [101], current: false },
+  { productId: 512, name: '런천미트', price: 4190, salePrice: 4190, discountRate: null, imageUrl: null, capacity: '340g', kind: 'SINGLE', slotIds: [101], current: false },
+  { productId: 513, name: '부대찌개용 소시지', price: 3490, salePrice: 3490, discountRate: null, imageUrl: null, capacity: '250g', kind: 'SINGLE', slotIds: [101], current: false },
+  { productId: 601, name: '부대찌개밀키트 2인', price: 12900, salePrice: 12900, discountRate: null, imageUrl: null, capacity: '900g', kind: 'READY_MEAL', slotIds: [101, 102, 103, 104, 105, 106, 107], current: false },
+]
+
+/** 내역 목업 — 백엔드 API 가 없다 */
+export const draftHistoryMock: DraftHistoryItem[] = [
+  { draftId: 31, status: 'DRAFTING', message: '부대찌개 우유 빼고', menuNames: ['부대찌개'], itemCount: 4, amount: 14470, createdAt: '2026-12-20T09:12:00' },
+  { draftId: 33, status: 'PREPARING', message: '마라샹궈', menuNames: ['마라샹궈'], itemCount: 0, amount: 0, createdAt: '2026-12-20T08:40:00' },
+  { draftId: 28, status: 'COMMITTED', message: '김치찌개', menuNames: ['김치찌개'], itemCount: 5, amount: 18240, createdAt: '2026-12-18T19:02:00' },
 ]

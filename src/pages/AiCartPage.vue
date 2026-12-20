@@ -1,0 +1,1460 @@
+<script setup lang="ts">
+/**
+ * AI 장보기 (채소니) — B안: 대화 + 장바구니 시트 (2026-12-20, docs ai-cart-plan.md 2절).
+ * 대화에는 요약 답만 쌓고, 장바구니는 시트 한 곳에서만 그린다. 하단은 "N개 · 금액 · 장바구니 보기 ›" + 입력창 (장바구니를 여는 곳은 여기 하나, 말풍선마다 버튼을 두지 않는다).
+ * 첫 장바구니는 화면 전체를 덮는 로딩(ProgressOverlay)으로 기다리고, 끝나면 요약 답 + 시트가 한 번 열린다.
+ * /ai-cart?draftId= 로 들어오면 그 초안을 다시 그린다 (알림 AI_CART_DRAFT_READY·FAILED, 내역에서 이어 하기).
+ * &sheet=cart 면 시트를 연 채로 그린다 (상품 상세에서 돌아왔을 때). 대화는 초안마다 sessionStorage 에 둔다.
+ *
+ * 대화로 고치기(대화 API)는 아직 없다: 장바구니가 있을 때 입력하면 "시트에서 ↻·✕로 바꿔 주세요"라고만 답한다.
+ *
+ * API
+ * - (AI 장보기) POST /api/ai-cart/drafts, GET·PATCH /api/ai-cart/drafts/{draftId}, POST /api/ai-cart/drafts/{draftId}/commit
+ *   PATCH 응답의 removedItems(빠진 상품·이유)·addedProductIds 로 바꾸기 답을 만든다
+ * - (AI 장보기) 후보 화면: 재료 상품은 GET /api/ai-cart/menu-ingredients/{id}/candidates (cursor 로 더 보기),
+ *   완제품·묶음은 GET /api/ai-cart/substitutes?menu=
+ * - (알레르기) GET /api/allergens, PUT /api/users/me/allergens ("내 정보에도 저장"일 때만)
+ * - (주문) POST /api/orders — [바로 결제하기]
+ *
+ * 실패
+ * - 409 AICART409-DRAFT_VERSION: 다시 조회해 그리고 "다시 눌러 주세요"
+ * - 409 AICART409-CART_CONFLICT: 겹치는 상품 시트 → [더해서 담기 ADD] [초안 수량으로 바꾸기 REPLACE]
+ * - 그 밖의 코드는 서버 문구를 그대로 보여 준다 (422 NO_MENU 등)
+ */
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import axios from 'axios'
+import PageLayout from '@/components/layout/PageLayout.vue'
+import AppHeader from '@/components/layout/AppHeader.vue'
+import BottomCTA from '@/components/layout/BottomCTA.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import BaseChip from '@/components/base/BaseChip.vue'
+import ChatBubble from '@/components/base/ChatBubble.vue'
+import chaesoniAvatar from '@/assets/chaesoni-avatar.png'
+import ChatInput from '@/components/base/ChatInput.vue'
+import OptionCard from '@/components/base/OptionCard.vue'
+import SectionCard from '@/components/composite/SectionCard.vue'
+import SummaryRow from '@/components/composite/SummaryRow.vue'
+import NoticeBanner from '@/components/composite/NoticeBanner.vue'
+import type { ProcessStep } from '@/components/composite/ProcessSteps.vue'
+import ProgressOverlay from '@/components/composite/ProgressOverlay.vue'
+import BottomSheet from '@/components/composite/BottomSheet.vue'
+import DraftMenuSection from '@/components/composite/DraftMenuSection.vue'
+import DraftItemRow from '@/components/composite/DraftItemRow.vue'
+import DraftAlternativeOption from '@/components/composite/DraftAlternativeOption.vue'
+import DraftTotalButton from '@/components/composite/DraftTotalButton.vue'
+import AllergenPicker from '@/components/composite/AllergenPicker.vue'
+import {
+  commitDraft,
+  createDraft,
+  fetchAllergens,
+  fetchDraft,
+  fetchIngredientCandidates,
+  fetchSubstitutes,
+  checkCartAllergies,
+  saveMyAllergens,
+  sendChatMessage,
+  updateDraft,
+} from '@/api/aiCart'
+import { createOrder } from '@/api/orders'
+import { toApiError } from '@/api/http'
+import { useCartStore } from '@/stores/cart'
+import { useNotificationStore } from '@/stores/notifications'
+import { rememberCartItems, rememberWalletOnly } from '@/utils/orderCartItems'
+import {
+  allItems,
+  CANDIDATE_SORT_FIRST_DESC,
+  CANDIDATE_SORT_NAME,
+  candidateSortLabel,
+  candidateAlternative,
+  changeReply,
+  draftTotal,
+  chatActionLines,
+  cartCheckText,
+  chatPaymentText,
+  chatQuestion,
+  firstReply,
+  AI_CART_CHAT_KEY,
+  josa,
+  rebuiltReply,
+  pivotSlot,
+  reasonNotices,
+  slotNames,
+  sortAlternatives,
+  substituteAlternative,
+  swapPreview,
+  type CandidateSort,
+  type CandidateSortKey,
+  type SwapPreview,
+} from '@/utils/aiCartDraft'
+import { won } from '@/utils/format'
+import type {
+  AllergenResponse,
+  CartResponse,
+  ChatActionResult,
+  DraftAlternative,
+  DraftChange,
+  DraftItemResponse,
+  DraftMenuResponse,
+  DraftResponse,
+} from '@/types/domain'
+
+const route = useRoute()
+const router = useRouter()
+const cart = useCartStore()
+const notifications = useNotificationStore()
+
+const GREETING =
+  '안녕하세요, 채소니예요. 요리에 필요한 장바구니를 꾸리고 주문할 수 있어요. 장바구니 상품을 건강 정보로 검사해서 더 맞는 상품을 고르도록 도와드려요.'
+/** 대화가 맡지 않는 말 (OTHER) 의 답: 대화로 되는 것 + 버튼으로 하는 곳 */
+const CHAT_GUIDE =
+  '대화로는 재료 빼기·다시 넣기, 집에 있는 재료 알려 주기, 알레르기 추가, 다른 상품 보기, 묶음 상품 재료별로 보기, 완제품으로·직접 요리로·처음 추천으로 바꾸기, ' +
+  '다른 요리 꾸리기, 결제를 할 수 있어요. 인분·예산 맞추기는 아직 못 해요.'
+
+/* ---------- 대화 ---------- */
+
+interface ChatMessage {
+  id: number
+  role: 'user' | 'assistant'
+  text: string
+  /** [장바구니 보기] 버튼 (담은 뒤: 실제 장바구니 /cart). 대화를 다시 열어도 남게 메시지에 둔다 */
+  toCart?: boolean
+  /** 대화 안의 확인 버튼 (누르면 사라진다) */
+  actions?: ChatAction[]
+}
+
+/** 대화 안의 확인 버튼: 물어본 변경 적용 (서버가 준 변경 그대로 PATCH), 새 대화로 다른 요리 */
+type ChatAction =
+  | { kind: 'KEEP'; label: string }
+  | { kind: 'APPLY'; label: string; changes: DraftChange[]; results: ChatActionResult[] }
+  | { kind: 'NEW_MENU'; label: string; menus: string[] }
+  | { kind: 'PAY'; label: string }
+  | { kind: 'PICK_ALLERGY'; label: string }
+
+const messages = ref<ChatMessage[]>([])
+let messageSeq = 0
+const say = (role: ChatMessage['role'], text: string, extra: Partial<ChatMessage> = {}) => {
+  messages.value.push({ id: ++messageSeq, role, text, ...extra })
+}
+
+/**
+ * 지금 대화 하나를 브라우저에 둔다 — 다른 화면에 갔다 와도, 탭을 닫아도 [새 대화] 전까지 이어진다.
+ * 대화 내용은 서버에 저장하지 않는다 (내역에는 장바구니만 남는다). 로그아웃하면 auth 스토어가 지운다
+ */
+interface SavedChat {
+  /** 이 대화의 초안 (요리를 말하기 전이면 null) */
+  draftId: number | null
+  /** 장바구니에 담아 끝난 대화 (초안은 더 조회할 수 없다) */
+  committed: boolean
+  messages: ChatMessage[]
+}
+const readSavedChat = (): SavedChat | null => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(AI_CART_CHAT_KEY) ?? 'null') as SavedChat | null
+    return saved?.messages?.length ? saved : null
+  } catch {
+    return null
+  }
+}
+const restoreMessages = (saved: SavedChat) => {
+  messages.value = saved.messages
+  messageSeq = Math.max(...saved.messages.map((m) => m.id))
+}
+/** 이 초안의 대화가 저장돼 있으면 되살린다 */
+const restoreChat = (draftId: number) => {
+  const saved = readSavedChat()
+  if (saved?.draftId !== draftId) return false
+  restoreMessages(saved)
+  return true
+}
+
+/* ---------- 초안 ---------- */
+
+const input = ref('')
+const draft = ref<DraftResponse | null>(null)
+/** 마지막으로 보낸 요리 문장 (로딩 문구·다시 요청에 쓴다) */
+const request = ref('')
+/** 만들기 응답에만 오는 값 */
+const suggestedAllergenIds = ref<number[]>([])
+const unsupportedAllergies = ref<string[]>([])
+/** 첫 요약 답을 이미 한 초안 */
+const announcedDraftId = ref<number | null>(null)
+
+const creating = ref(false)
+const busy = ref(false)
+const actionError = ref('')
+
+const menuNames = computed(() => draft.value?.menus.map((m) => m.menuName).join(' · ') ?? '')
+const total = computed(() => (draft.value ? draftTotal(draft.value) : { count: 0, amount: 0 }))
+const reasons = computed(() => (draft.value ? reasonNotices(draft.value) : []))
+const drafting = computed(() => draft.value?.status === 'DRAFTING')
+
+/** 담아서 끝난 대화의 초안 id (담은 뒤에도 대화는 [새 대화] 전까지 남는다) */
+const committedDraftId = ref<number | null>(null)
+const saveChat = () => {
+  if (!messages.value.length) {
+    localStorage.removeItem(AI_CART_CHAT_KEY)
+    return
+  }
+  const saved: SavedChat = {
+    draftId: draft.value?.draftId ?? committedDraftId.value,
+    committed: committedDraftId.value !== null,
+    messages: messages.value,
+  }
+  localStorage.setItem(AI_CART_CHAT_KEY, JSON.stringify(saved))
+}
+watch([messages, () => draft.value?.draftId, committedDraftId], saveChat, { deep: true })
+
+/** 주소에 초안이 없이 들어오면 (하단 탭 등) 저장해 둔 대화를 연다 */
+onMounted(() => {
+  if (route.query.draftId) return
+  const saved = readSavedChat()
+  if (!saved) return
+  if (saved.draftId !== null && !saved.committed) {
+    router.replace({ query: { draftId: saved.draftId } })
+    return
+  }
+  restoreMessages(saved)
+  committedDraftId.value = saved.committed ? saved.draftId : null
+})
+
+/* ---------- 전체 화면 로딩 ---------- */
+
+/** 응답은 한 번에 오므로 단계는 기다린 시간으로만 넘긴다 (문장 해석은 보통 1초 안쪽) */
+const progressStep = ref(0)
+let progressTimer: ReturnType<typeof setTimeout> | undefined
+/**
+ * 처음 보는 메뉴 준비 중. 서버는 단계를 알려 주지 않으므로 기다린 시간으로 넘기고,
+ * 마지막 단계는 알림(AI_CART_DRAFT_READY)이 올 때까지 진행 중으로 남긴다.
+ */
+const PREPARING_STEP_AT = [0, 5_000, 12_000]
+const preparingStep = ref(0)
+let preparingTimers: ReturnType<typeof setTimeout>[] = []
+
+const overlay = computed<{ message: string; steps: ProcessStep[]; leavable: boolean } | null>(() => {
+  if (creating.value) {
+    return {
+      message: `채소니가 ${request.value} 장바구니를 꾸리고 있어요.`,
+      steps: [
+        { label: '요청 읽기', state: progressStep.value === 0 ? 'active' : 'done' },
+        { label: '재료 정리하고 상품 찾기', state: progressStep.value === 0 ? 'pending' : 'active' },
+      ],
+      leavable: false,
+    }
+  }
+  if (draft.value?.status === 'PREPARING') {
+    return {
+      message: `채소니가 열심히 ${menuNames.value} 재료를 찾고 있어요. 조금만 기다려 주세요. 완료되면 알림 보내 드릴게요.`,
+      steps: [`${menuNames.value} 재료 정리`, '재료마다 상품 찾기', '요리에 맞는 상품인지 확인'].map((label, i) => ({
+        label,
+        state: i < preparingStep.value ? 'done' : i === preparingStep.value ? 'active' : 'pending',
+      })),
+      leavable: true,
+    }
+  }
+  return null
+})
+
+const stopPreparing = () => {
+  preparingTimers.forEach(clearTimeout)
+  preparingTimers = []
+}
+watch(
+  () => draft.value?.status === 'PREPARING',
+  (preparing) => {
+    stopPreparing()
+    preparingStep.value = 0
+    if (preparing) preparingTimers = PREPARING_STEP_AT.slice(1).map((at, i) => setTimeout(() => (preparingStep.value = i + 1), at))
+  },
+)
+onBeforeUnmount(() => {
+  clearTimeout(progressTimer)
+  stopPreparing()
+})
+
+/* ---------- 알레르기 이름 ---------- */
+
+const allergens = ref<AllergenResponse[]>([])
+const allergenNames = computed(() => {
+  const names = new Map(allergens.value.map((a) => [a.id, a.name]))
+  return draft.value?.allergenIds.map((id) => names.get(id) ?? `#${id}`) ?? []
+})
+const loadAllergens = async () => {
+  if (allergens.value.length) return
+  try {
+    allergens.value = (await fetchAllergens()).allergens
+  } catch {
+    // 이름을 못 받아도 초안은 그린다 (id 로 표시)
+  }
+}
+
+/* ---------- 장바구니 시트 (장바구니 · 후보 · 알레르기 화면을 한 시트에서 넘긴다) ---------- */
+
+type SheetView = 'cart' | 'candidates' | 'split' | 'confirm' | 'allergy'
+const sheetOpen = ref(false)
+const sheetView = ref<SheetView>('cart')
+/** 버튼으로 고친 뒤 장바구니 맨 위에 보이는 한 줄 (대화 기록에도 같은 문장을 남긴다) */
+const cartNotice = ref('')
+const openCart = () => {
+  sheetView.value = 'cart'
+  actionError.value = ''
+  cartNotice.value = ''
+  sheetOpen.value = true
+}
+/** 시트가 열려 있는지를 주소에 남긴다 — 상품 상세에서 뒤로 오면 다시 연다 */
+watch(sheetOpen, (open) => {
+  // 담기·새 대화는 주소를 직접 비운다 (여기서 다시 쓰면 그 이동을 덮는다)
+  if (!draft.value) return
+  const query = { ...route.query }
+  if (open) query.sheet = 'cart'
+  else delete query.sheet
+  if (query.sheet !== route.query.sheet) router.replace({ query })
+})
+
+/* ---------- 초안 그리기 ---------- */
+
+const isCode = (e: unknown, code: string) => toApiError(e).code === code
+
+/** 작성 중이 된 초안은 한 번만 요약해 말하고 시트를 연다 */
+const announce = (next: DraftResponse) => {
+  if (next.status !== 'DRAFTING' || announcedDraftId.value === next.draftId) return
+  announcedDraftId.value = next.draftId
+  say('assistant', firstReply(next, won))
+  openCart()
+}
+
+const show = (next: DraftResponse) => {
+  draft.value = next
+  if (next.allergenIds.length) loadAllergens()
+  if (next.status === 'FAILED' && announcedDraftId.value !== next.draftId) {
+    announcedDraftId.value = next.draftId
+    say('assistant', '장바구니를 준비하지 못했어요. 같은 요리로 다시 요청해 주세요.')
+  }
+  announce(next)
+}
+
+/** 초안 다시 받기. 담았거나 없는 초안(404)이면 처음 화면으로 */
+const reload = async (draftId: number) => {
+  try {
+    show(await fetchDraft(draftId))
+  } catch (e) {
+    draft.value = null
+    say('assistant', axios.isAxiosError(e) && e.response?.status === 404 ? '이미 담았거나 없는 장바구니예요. 새로 요청해 주세요.' : toApiError(e).message)
+    router.replace({ query: {} })
+  }
+}
+
+watch(
+  () => route.query.draftId,
+  async (id) => {
+    const draftId = Number(id)
+    if (!id || !Number.isInteger(draftId) || draftId === draft.value?.draftId) return
+    // 이어 하는 대화가 있으면 요약을 다시 하지 않는다
+    if (restoreChat(draftId)) announcedDraftId.value = draftId
+    const reopen = route.query.sheet === 'cart'
+    await reload(draftId)
+    if (reopen && drafting.value) openCart()
+  },
+  { immediate: true },
+)
+
+/** 준비 중인 초안이 끝났다는 알림이 오면 다시 그린다 */
+watch(
+  () => notifications.latest,
+  (n) => {
+    if (!n || !draft.value || n.targetId !== draft.value.draftId) return
+    if (n.type === 'AI_CART_DRAFT_READY' || n.type === 'AI_CART_DRAFT_FAILED') reload(draft.value.draftId)
+  },
+)
+
+const create = async (text: string) => {
+  request.value = text
+  committedCart.value = null
+  creating.value = true
+  progressStep.value = 0
+  progressTimer = setTimeout(() => (progressStep.value = 1), 1000)
+  try {
+    const created = await createDraft(text)
+    suggestedAllergenIds.value = created.suggestedAllergenIds
+    unsupportedAllergies.value = created.unsupportedAllergies
+    draft.value = created.draft
+    router.replace({ query: { draftId: created.draft.draftId } })
+    show(created.draft)
+  } catch (e) {
+    say('assistant', toApiError(e).message)
+  } finally {
+    clearTimeout(progressTimer)
+    creating.value = false
+  }
+}
+
+/** 입력창 보내기. 장바구니가 있으면 대화로 고치기, 없으면 새 장바구니 */
+const send = (text: string) => {
+  say('user', text)
+  if (drafting.value) chat(text)
+  else if (!draft.value) create(text)
+}
+
+/* ---------- 대화로 고치기 (장바구니 전체를 바꾸는 요청만. 답은 대화창에 그대로) ---------- */
+
+const chatting = ref(false)
+
+/** 다른 상품 보기: 그 칸을 덮는 상품의 후보를 시트에서 연다 */
+const openAlternatives = (slotId: number, ingredient: string) => {
+  const current = draft.value
+  const menu = current?.menus.find((m) => m.items.some((i) => i.slotIds.includes(slotId)))
+  const item = menu?.items.find((i) => i.slotIds.includes(slotId))
+  if (!menu || !item) {
+    say('assistant', `${josa(ingredient, '은는')} 지금 담겨 있지 않아요. 장바구니의 빠진 재료에서 다시 넣을 수 있어요.`)
+    return
+  }
+  say('assistant', `${josa(item.name, '을를')} 바꿀 다른 상품을 보여 드릴게요.`)
+  sheetOpen.value = true
+  openCandidates(menu, item)
+}
+
+/** 재료별로 보기: 그 칸을 덮는 묶음 상품이면 후보 화면을 거쳐 [재료별로 보기] 를 연다 */
+const openBySlot = async (slotId: number, ingredient: string) => {
+  const menu = draft.value?.menus.find((m) => m.items.some((i) => i.slotIds.includes(slotId)))
+  const item = menu?.items.find((i) => i.slotIds.includes(slotId))
+  if (!menu || !item) {
+    say('assistant', `${josa(ingredient, '은는')} 지금 담겨 있지 않아요.`)
+    return
+  }
+  if (item.kind === 'READY_MEAL') {
+    say('assistant', '완제품은 재료별로 나눌 수 없어요. "직접 요리할래"라고 하시면 완제품을 빼고 재료로 다시 꾸려요.')
+    return
+  }
+  if (item.kind !== 'PARTIAL') {
+    say('assistant', `${josa(item.name, '은는')} 이미 ${ingredient}만 담은 상품이에요. 다른 상품은 ↻로 볼 수 있어요.`)
+    return
+  }
+  say('assistant', `${josa(item.name, '이가')} 맡은 재료를 하나씩 따로 고를 수 있게 보여 드릴게요.`)
+  sheetOpen.value = true
+  await openCandidates(menu, item, true)
+}
+
+/** 대화 한 마디: 서버가 고른 동작 결과로 답을 만든다. 물어볼 게 있으면 확인 버튼을 단다 (시트는 다른 상품 보기만 연다) */
+const chat = async (text: string) => {
+  const before = draft.value
+  if (!before) return
+  chatting.value = true
+  busy.value = true
+  try {
+    const result = await sendChatMessage(before.draftId, before.version, text)
+    if (result.draft) show(result.draft)
+    const lines = chatActionLines(result.actions, before, result.draft)
+    const alternatives = result.actions.find((a) => a.type === 'ALTERNATIVES' && a.slotId !== null)
+    const newMenu = result.actions.find((a) => a.type === 'NEW_MENU')
+    const byIngredient = result.actions.find((a) => a.type === 'BY_INGREDIENT' && a.slotId !== null)
+    if (result.pendingChanges.length) {
+      say('assistant', [...lines, chatQuestion(result.actions, result.pinnedCount)].join(' '), {
+        actions: [
+          { kind: 'KEEP', label: '유지' },
+          { kind: 'APPLY', label: '바꾸기', changes: result.pendingChanges, results: result.actions },
+        ],
+      })
+    } else if (result.draft) {
+      say('assistant', rebuiltReply(lines.join(' '), result.draft, won))
+    } else if (lines.length) {
+      say('assistant', lines.join(' '))
+    } else if (!alternatives && !newMenu && !byIngredient && !result.payment) {
+      say('assistant', CHAT_GUIDE)
+    }
+    if (alternatives?.slotId != null) openAlternatives(alternatives.slotId, alternatives.targets[0] ?? '')
+    else if (byIngredient?.slotId != null) openBySlot(byIngredient.slotId, byIngredient.targets[0] ?? '')
+    if (result.payment) {
+      say('assistant', chatPaymentText(result.payment, won), {
+        actions: [
+          { kind: 'KEEP', label: '그만두기' },
+          { kind: 'PAY', label: '담고 결제하기' },
+        ],
+      })
+    }
+    if (newMenu) {
+      const menus = newMenu.targets.join('·')
+      say('assistant', `${josa(menus, '은는')} 새 대화에서 꾸릴 수 있어요. 지금 장바구니는 내역에 남고, 대화 내용은 지워져요. 새 대화로 꾸릴까요?`, {
+        actions: [
+          { kind: 'KEEP', label: '이대로 있기' },
+          { kind: 'NEW_MENU', label: `새 대화로 ${menus}`, menus: newMenu.targets },
+        ],
+      })
+    }
+  } catch (e) {
+    if (isCode(e, 'AICART409-DRAFT_VERSION')) await reload(before.draftId)
+    say('assistant', toApiError(e).message)
+  } finally {
+    chatting.value = false
+    busy.value = false
+  }
+}
+
+/** 대화 안의 확인 버튼. 누른 버튼 줄은 지운다 (LLM 을 다시 부르지 않는다) */
+const runAction = async (message: ChatMessage, action: ChatAction) => {
+  // 알레르기 고르기는 시트를 닫고 다시 누를 수 있게 버튼을 남긴다
+  if (action.kind === 'PICK_ALLERGY') return openCheckAllergy()
+  message.actions = undefined
+  say('user', action.label)
+  if (action.kind === 'KEEP') {
+    say('assistant', '지금 장바구니를 그대로 둘게요.')
+    return
+  }
+  if (action.kind === 'PAY') {
+    commitAndPay()
+    return
+  }
+  if (action.kind === 'NEW_MENU') {
+    startOver()
+    say('user', action.menus.join(', '))
+    create(action.menus.join(', '))
+    return
+  }
+  const before = draft.value
+  if (!before || action.kind !== 'APPLY') return
+  busy.value = true
+  try {
+    const after = await updateDraft(before.draftId, before.version, action.changes)
+    show(after)
+    const applied = action.results.map((r) => (r.status === 'PROPOSED' ? { ...r, status: 'APPLIED' as const } : r))
+    say('assistant', rebuiltReply(chatActionLines(applied, before, after).join(' '), after, won))
+  } catch (e) {
+    if (isCode(e, 'AICART409-DRAFT_VERSION')) await reload(before.draftId)
+    say('assistant', toApiError(e).message)
+  } finally {
+    busy.value = false
+  }
+}
+
+/**
+ * [내 장바구니 검사하기]: 실제 장바구니를 저장한 알레르기로 판정해 채소니가 알려 준다 (LLM 없음).
+ * 저장한 알레르기가 없으면 먼저 고르게 하고(내 정보에 저장), 바꾸기는 장바구니 화면에서 한다
+ */
+const checking = ref(false)
+const checkCart = async (echo = true) => {
+  if (echo) say('user', '내 장바구니 검사하기')
+  checking.value = true
+  try {
+    const result = await checkCartAllergies()
+    if (!result.allergens.length) {
+      say('assistant', '검사할 알레르기를 먼저 알려 주세요. 고른 알레르기는 내 정보에 저장돼요.', {
+        actions: [{ kind: 'PICK_ALLERGY', label: '알레르기 고르기' }],
+      })
+    } else if (!result.items.length) {
+      say('assistant', '장바구니가 비어 있어요. 요리 이름을 알려 주시면 장바구니를 꾸려 드려요.')
+    } else {
+      say('assistant', cartCheckText(result) ?? '', { toCart: true })
+    }
+  } catch (e) {
+    say('assistant', toApiError(e).message)
+  } finally {
+    checking.value = false
+  }
+}
+
+/** 검사 전에 고르는 알레르기 (초안이 없어 내 정보에 바로 저장한다) */
+const checkAllergyOpen = ref(false)
+const checkAllergyPicked = ref<number[]>([])
+const checkAllergyError = ref('')
+const openCheckAllergy = async () => {
+  checkAllergyPicked.value = []
+  checkAllergyError.value = ''
+  checkAllergyOpen.value = true
+  await loadAllergens()
+}
+const saveAndCheck = async () => {
+  checkAllergyError.value = ''
+  try {
+    await saveMyAllergens(checkAllergyPicked.value)
+  } catch (e) {
+    checkAllergyError.value = toApiError(e).message
+    return
+  }
+  checkAllergyOpen.value = false
+  await checkCart(false)
+}
+
+const retry = () => {
+  const text = request.value || menuNames.value
+  if (text) create(text)
+}
+
+/** [새 대화]: 장바구니는 내역에 남고 대화 내용은 지워진다는 걸 먼저 묻는다 */
+const startOverOpen = ref(false)
+const askStartOver = () => {
+  if (messages.value.length || draft.value) startOverOpen.value = true
+}
+
+/** 새 대화: 지금 초안은 내역에 남기고 대화는 지운 뒤 처음 화면으로 */
+const startOver = () => {
+  startOverOpen.value = false
+  committedDraftId.value = null
+  draft.value = null
+  committedCart.value = null
+  messages.value = []
+  request.value = ''
+  suggestedAllergenIds.value = []
+  unsupportedAllergies.value = []
+  sheetOpen.value = false
+  router.replace({ query: {} })
+}
+
+interface ApplyOptions {
+  /** 후보 화면에서 고른 기준 칩 이름 ("가장 저렴") */
+  criterion?: string
+  /** 전후 비교보다 한 줄이 나은 경우의 답 (처음 추천으로 되돌리기 등) */
+  reply?: (after: DraftResponse) => string
+}
+
+/**
+ * 버튼으로 고치기 = PATCH 한 번. 시트는 닫지 않고 장바구니 화면으로 돌아가 맨 위에 바뀐 내용·이유를 한 줄로 보인다.
+ * 같은 문장을 대화 기록에도 남긴다 (대화로 고친 경우는 대화창에 그대로 있다)
+ */
+const apply = async (changes: DraftChange[], options: ApplyOptions = {}) => {
+  const before = draft.value
+  if (!before || !changes.length) return false
+  busy.value = true
+  actionError.value = ''
+  try {
+    const after = await updateDraft(before.draftId, before.version, changes)
+    show(after)
+    const text = options.reply ? options.reply(after) : changeReply(before, after, options.criterion)
+    cartNotice.value = text ?? ''
+    if (text) say('assistant', text)
+    sheetView.value = 'cart'
+    return true
+  } catch (e) {
+    if (isCode(e, 'AICART409-DRAFT_VERSION')) await reload(before.draftId)
+    actionError.value = toApiError(e).message
+    return false
+  } finally {
+    busy.value = false
+  }
+}
+
+const addSlot = (slotId: number) => apply([{ type: 'SET_SLOT_STATE', slotId, state: 'AUTO' }])
+const removeItem = (item: DraftItemResponse) => apply([{ type: 'REMOVE_ITEM', productId: item.productId }])
+/** 처음 추천으로 되돌리기: 고정·뺀 재료를 모두 처음 상태로 (알레르기는 그대로) */
+const resetDraft = () => {
+  const menus = draft.value?.menus ?? []
+  return apply(menus.map((m) => ({ type: 'RESET_MENU', draftMenuId: m.draftMenuId })), {
+    reply: (after) => rebuiltReply('처음 추천으로 되돌렸어요.', after, won),
+  })
+}
+
+/* ---------- 후보 화면 ---------- */
+
+const CANDIDATE_PAGE = 5
+const CANDIDATE_FETCH = 20
+/** 후보 묶음 하나. 재료 상품은 그 칸의 후보(cursor 로 이어 받기), 완제품·묶음은 대신하는 상품 */
+interface CandidateGroup {
+  key: string
+  /** 묶음 제목. 하나뿐이면 null */
+  title: string | null
+  list: DraftAlternative[]
+  /** 재료 후보만: 이어 받을 칸·커서 */
+  slotId: number | null
+  menuIngredientId: number | null
+  nextCursor: string | null
+  shown: number
+}
+const candLoading = ref(false)
+const candMenu = ref<DraftMenuResponse | null>(null)
+const candItem = ref<DraftItemResponse | null>(null)
+const candGroups = ref<CandidateGroup[]>([])
+const candSort = ref<CandidateSort | null>(null)
+const candPicked = ref<number | null>(null)
+/** 알레르기 표시가 없어 뺀 상품 수 */
+const candUnconfirmed = ref(0)
+/** 바꾸면 빠지거나 겹치는 재료가 있을 때 확인 */
+const candConfirm = ref<SwapPreview | null>(null)
+/** 확인 화면에서 [빼기] 를 고른 겹친 상품 */
+const candDropOverlap = ref<number[]>([])
+const toggleDropOverlap = (productId: number, drop: boolean) => {
+  candDropOverlap.value = drop
+    ? [...new Set([...candDropOverlap.value, productId])]
+    : candDropOverlap.value.filter((id) => id !== productId)
+}
+
+const candTitle = computed(() => {
+  if (!candMenu.value || !candItem.value) return ''
+  return candItem.value.kind === 'READY_MEAL' ? `${candMenu.value.menuName} 완제품` : slotNames(candMenu.value, candItem.value.slotIds).join('·')
+})
+/** 함량은 재료 후보에만 있다 (묶음·완제품은 없음) */
+const candSorts = computed<CandidateSortKey[]>(() =>
+  candGroups.value.some((g) => g.slotId !== null) ? ['PRICE', 'DISCOUNT', 'CAPACITY', 'RATIO'] : ['PRICE', 'DISCOUNT', 'CAPACITY'],
+)
+/** 칩 글자: 고른 칩은 방향까지 ("가격 낮은 순"), 아니면 이름만 */
+const sortChipLabel = (key: CandidateSortKey) =>
+  candSort.value?.key === key ? `${candidateSortLabel(candSort.value)} ⇅` : CANDIDATE_SORT_NAME[key]
+const candView = computed(() =>
+  candGroups.value.map((g) => {
+    const sorted = sortAlternatives(g.list, candSort.value)
+    return { group: g, visible: sorted.slice(0, g.shown), hasMore: g.shown < sorted.length || g.nextCursor !== null }
+  }),
+)
+const candAll = computed(() => candGroups.value.flatMap((g) => g.list))
+const candCovers = (a: DraftAlternative) =>
+  candMenu.value ? (a.kind === 'READY_MEAL' ? [candMenu.value.menuName] : slotNames(candMenu.value, a.slotIds)) : []
+
+const singleGroup = (key: string, title: string | null, slotId: number, menuIngredientId: number): CandidateGroup => ({
+  key,
+  title,
+  list: [],
+  slotId,
+  menuIngredientId,
+  nextCursor: null,
+  shown: CANDIDATE_PAGE,
+})
+
+/** 재료 후보 한 쪽 받기 (처음이면 cursor 없이) */
+const fetchSingles = async (group: CandidateGroup, exclude: number[]) => {
+  if (group.slotId === null || group.menuIngredientId === null) return
+  const result = await fetchIngredientCandidates(group.menuIngredientId, allergenNames.value, exclude, CANDIDATE_FETCH, group.nextCursor)
+  candUnconfirmed.value = Math.max(candUnconfirmed.value, result.unconfirmedCount)
+  const slotId = group.slotId
+  group.list = [...group.list, ...result.candidates.content.map((c) => candidateAlternative(c, slotId))]
+  group.nextCursor = result.candidates.hasNext ? result.candidates.nextCursor : null
+}
+
+/**
+ * 재료 상품: 그 칸의 후보. 완제품: 다른 완제품. 묶음: 같은 재료를 대신하는 묶음 +
+ * 지금 묶음이 대신하는 재료를 전부 대신하는 묶음이 없으면 재료마다 단일 상품 ("햄만", "소시지만")
+ */
+const loadCandidates = async (menu: DraftMenuResponse, item: DraftItemResponse) => {
+  const ingredientOf = (slotId: number) => menu.ingredients.find((i) => i.slotId === slotId)
+  if (item.kind === 'SINGLE') {
+    const slotId = pivotSlot(item)
+    const mi = slotId === null ? null : (ingredientOf(slotId)?.menuIngredientId ?? null)
+    if (slotId === null || mi === null) return
+    const group = singleGroup('single', null, slotId, mi)
+    candGroups.value = [group]
+    await fetchSingles(candGroups.value[0]!, [item.productId])
+    return
+  }
+  const result = await fetchSubstitutes(menu.menuName, allergenNames.value)
+  const kind = item.kind
+  candUnconfirmed.value = result.unconfirmedCount
+  const substitutes = (kind === 'READY_MEAL' ? result.readyMeals : result.partials)
+    .filter((p) => p.productId !== item.productId)
+    .map((p) => substituteAlternative(p, menu, kind))
+    .filter((a): a is DraftAlternative => a !== null && (kind === 'READY_MEAL' || a.slotIds.some((id) => item.slotIds.includes(id))))
+  const groups: CandidateGroup[] = []
+  if (substitutes.length || kind === 'READY_MEAL') {
+    groups.push({
+      key: 'substitutes',
+      title: kind === 'PARTIAL' ? '같은 재료를 대신하는 묶음' : null,
+      list: substitutes,
+      slotId: null,
+      menuIngredientId: null,
+      nextCursor: null,
+      shown: CANDIDATE_PAGE,
+    })
+  }
+  // 묶음을 재료마다 단일 상품으로 나누는 건 [재료별로 보기] 화면에서
+  candGroups.value = groups
+}
+
+/* ---------- 재료별로 보기 (묶음 → 재료마다 단일 상품) ---------- */
+
+interface SplitRow {
+  slotId: number
+  ingredient: string
+  /** 재료 후보 (판정 순서). 비면 못 찾은 재료 */
+  list: DraftAlternative[]
+  picked: number | null
+  /** 끄면 빠진 재료로 둔다 */
+  keep: boolean
+  /** ↻ 로 후보 목록을 펼쳤는지 */
+  open: boolean
+}
+const SPLIT_SHOWN = 5
+const splitRows = ref<SplitRow[]>([])
+const splitLoading = ref(false)
+const splitPicked = (row: SplitRow) => row.list.find((a) => a.productId === row.picked) ?? null
+/** DraftItemRow 에 넘길 모양 */
+const splitItemOf = (a: DraftAlternative): DraftItemResponse => ({
+  ...a,
+  pinned: false,
+  quantity: 1,
+  grade: null,
+  originalDish: null,
+  containedSlotIds: [],
+})
+const splitAmount = computed(() => {
+  const item = candItem.value
+  if (!item) return total.value.amount
+  const added = splitRows.value.reduce((sum, r) => sum + (r.keep ? (splitPicked(r)?.salePrice ?? 0) : 0), 0)
+  return total.value.amount - item.salePrice * item.quantity + added
+})
+
+/** 묶음이 대신하는 재료마다 추천 상품 1개 (처음 보는 재료는 서버가 판정한다) */
+const openSplit = async () => {
+  const menu = candMenu.value
+  const item = candItem.value
+  if (!menu || !item) return
+  sheetView.value = 'split'
+  actionError.value = ''
+  splitLoading.value = true
+  splitRows.value = item.slotIds.map((slotId) => ({
+    slotId,
+    ingredient: slotNames(menu, [slotId]).join(''),
+    list: [],
+    picked: null,
+    keep: true,
+    open: false,
+  }))
+  try {
+    await Promise.all(
+      splitRows.value.map(async (row) => {
+        const mi = menu.ingredients.find((i) => i.slotId === row.slotId)?.menuIngredientId
+        if (mi == null) return
+        const result = await fetchIngredientCandidates(mi, allergenNames.value, [], CANDIDATE_FETCH)
+        row.list = result.candidates.content.map((c) => candidateAlternative(c, row.slotId))
+        row.picked = row.list[0]?.productId ?? null
+      }),
+    )
+  } catch (e) {
+    actionError.value = toApiError(e).message
+  } finally {
+    splitLoading.value = false
+  }
+}
+
+/**
+ * [재료별로 바꾸기]: 고른 상품마다 PIN (첫 PIN 이 묶음을 뺀다), 끈 재료는 안 담음(빠진 재료),
+ * 못 찾은 재료는 자동으로 둬서 "못 찾은 재료"로 보이게 한다. 한 요청으로 보낸다
+ */
+const applySplit = async () => {
+  const item = candItem.value
+  if (!item) return
+  const pins: DraftChange[] = []
+  const offs: DraftChange[] = []
+  const missing: DraftChange[] = []
+  for (const row of splitRows.value) {
+    const picked = splitPicked(row)
+    if (!row.list.length) missing.push({ type: 'SET_SLOT_STATE', slotId: row.slotId, state: 'AUTO' })
+    else if (row.keep && picked) pins.push({ type: 'PIN', slotId: row.slotId, productId: picked.productId })
+    else offs.push({ type: 'SET_SLOT_STATE', slotId: row.slotId, state: 'OFF' })
+  }
+  if (!pins.length) offs.unshift({ type: 'REMOVE_ITEM', productId: item.productId })
+  const head = `${josa(item.name, '을를')} 빼고 재료별로 담았어요.`
+  await apply([...pins, ...offs, ...missing], { reply: (after) => rebuiltReply(head, after, won) })
+}
+
+/* ---------- [재료 직접 고르기]: 알레르기 표시가 없어 뺀 상품을 경고와 함께 보고 고른다 (2026-12-21) ---------- */
+const confirmSlot = ref<{ slotId: number; ingredient: string } | null>(null)
+const confirmList = ref<DraftAlternative[]>([])
+const confirmPicked = ref<number | null>(null)
+const confirmLoading = ref(false)
+
+const openConfirm = async (menu: DraftMenuResponse, slotId: number) => {
+  const mi = menu.ingredients.find((i) => i.slotId === slotId)?.menuIngredientId
+  if (mi == null) return
+  confirmSlot.value = { slotId, ingredient: slotNames(menu, [slotId]).join('') }
+  confirmList.value = []
+  confirmPicked.value = null
+  actionError.value = ''
+  sheetView.value = 'confirm'
+  confirmLoading.value = true
+  if (draft.value?.allergenIds.length) await loadAllergens()
+  try {
+    const result = await fetchIngredientCandidates(mi, allergenNames.value, [], CANDIDATE_FETCH, null, true)
+    confirmList.value = result.candidates.content.map((c) => candidateAlternative(c, slotId))
+  } catch (e) {
+    actionError.value = toApiError(e).message
+  } finally {
+    confirmLoading.value = false
+  }
+}
+
+/** 직접 확인했다는 표시와 함께 고정. 이 대화의 알레르기를 바꾸면 다시 확인해야 한다 */
+const applyConfirm = async () => {
+  const slot = confirmSlot.value
+  const picked = confirmList.value.find((a) => a.productId === confirmPicked.value)
+  if (!slot || !picked) return
+  const ok = await apply([{ type: 'PIN', slotId: slot.slotId, productId: picked.productId, confirmUnlabeled: true }], {
+    reply: () => `${josa(picked.name, '을를')} ${slot.ingredient}로 담았어요. 알레르기 표시가 없는 상품이라 원재료를 꼭 확인해 주세요.`,
+  })
+  if (ok) sheetView.value = 'cart'
+}
+
+/**
+ * 다른 상품 화면. 묶음(PARTIAL)인데 대신할 다른 묶음이 없으면 [재료별로 보기] 를 바로 연다 (split 이면 늘).
+ * 완제품인데 비슷한 완제품이 없으면 안내만 (정렬 칩·[이걸로 바꾸기] 를 숨긴다)
+ */
+const openCandidates = async (menu: DraftMenuResponse, item: DraftItemResponse, split = false) => {
+  candMenu.value = menu
+  candItem.value = item
+  candGroups.value = []
+  candSort.value = null
+  candPicked.value = null
+  candConfirm.value = null
+  candUnconfirmed.value = 0
+  actionError.value = ''
+  sheetView.value = 'candidates'
+  candLoading.value = true
+  if (draft.value?.allergenIds.length) await loadAllergens()
+  try {
+    await loadCandidates(menu, item)
+  } catch (e) {
+    actionError.value = toApiError(e).message
+  } finally {
+    candLoading.value = false
+  }
+  if (item.kind === 'PARTIAL' && !actionError.value && (split || !candAll.value.length)) await openSplit()
+}
+/** 고를 후보가 하나도 없다 (정렬로 거른 게 아니라 원래 없음) */
+const candEmpty = computed(() => !candLoading.value && !candAll.value.length)
+
+/** 처음 누르면 기본 방향, 다시 누르면 낮은 순 ↔ 높은 순. [추천] 은 정렬을 푼다 */
+const toggleSort = (key: CandidateSortKey | null) => {
+  if (key === null) candSort.value = null
+  else candSort.value = { key, desc: candSort.value?.key === key ? !candSort.value.desc : CANDIDATE_SORT_FIRST_DESC[key] }
+  candGroups.value.forEach((g) => (g.shown = CANDIDATE_PAGE))
+}
+
+const moreCandidates = async (group: CandidateGroup) => {
+  if (group.shown < group.list.length) {
+    group.shown += CANDIDATE_PAGE
+    return
+  }
+  if (!group.nextCursor || !candItem.value) return
+  candLoading.value = true
+  try {
+    await fetchSingles(group, group.key === 'single' ? [candItem.value.productId] : [])
+    group.shown += CANDIDATE_PAGE
+  } catch (e) {
+    actionError.value = toApiError(e).message
+  } finally {
+    candLoading.value = false
+  }
+}
+
+/** 보낼 칸: 지금 상품이 덮는 칸 중 고른 상품도 덮는 칸 (그래야 지금 상품이 빠진다) */
+const swapSlot = (picked: DraftAlternative, item: DraftItemResponse) =>
+  picked.slotIds.find((id) => item.slotIds.includes(id)) ?? picked.slotIds[0]
+
+/** 고른 상품을 고정하고, 확인 화면에서 [빼기] 를 고른 겹친 상품을 같은 요청에서 뺀다 */
+const swap = async () => {
+  const picked = candAll.value.find((a) => a.productId === candPicked.value)
+  const item = candItem.value
+  if (!picked || !item) return
+  const slotId = swapSlot(picked, item)
+  if (slotId === undefined) return
+  const criterion = candSort.value ? candidateSortLabel(candSort.value) : undefined
+  const drops = candDropOverlap.value.map((productId): DraftChange => ({ type: 'REMOVE_ITEM', productId }))
+  if (await apply([{ type: 'PIN', slotId, productId: picked.productId }, ...drops], { criterion })) candConfirm.value = null
+}
+
+/** [이걸로 바꾸기]: 빠지거나 겹치는 재료가 있으면 먼저 차이를 보여 주고 묻는다 */
+const pickCandidate = () => {
+  const picked = candAll.value.find((a) => a.productId === candPicked.value)
+  if (!picked || !candMenu.value || !candItem.value) return
+  const slotId = swapSlot(picked, candItem.value)
+  if (slotId === undefined) return
+  const preview = swapPreview(candMenu.value, candItem.value, picked, slotId)
+  candDropOverlap.value = []
+  if (preview.lost.length || preview.overlaps.length) candConfirm.value = preview
+  else swap()
+}
+
+/** 빠지는 재료 · 영향 · 묻는 말 */
+const confirmText = computed(() => {
+  const c = candConfirm.value
+  if (!c) return null
+  const names = (list: SwapPreview['lost']) => list.map((i) => i.ingredient).join('·')
+  const lost = names(c.lost)
+  const required = c.lost.filter((i) => i.type === 'REQUIRED')
+  const optional = c.lost.filter((i) => i.type !== 'REQUIRED')
+  const lines: string[] = []
+  if (lost) {
+    lines.push(`${josa(lost, '은는')} 장바구니에서 빠지고 "빠진 재료"에 남아요. 필요하면 다시 담을 수 있어요.`)
+    if (required.length) lines.push(`${josa(names(required), '은는')} ${candMenu.value?.menuName ?? ''}의 필수 재료예요.`)
+    if (optional.length) lines.push(`${josa(names(optional), '은는')} 없어도 괜찮은 재료예요.`)
+  }
+  if (c.gained.length) lines.push(`${josa(c.gained.join('·'), '이가')} 더 들어 있어요.`)
+  // 총액: 겹친 상품 [빼기] 고른 것까지
+  const dropped = c.overlaps.filter((o) => candDropOverlap.value.includes(o.productId)).reduce((sum, o) => sum + o.salePrice, 0)
+  const before = total.value.amount
+  const after = before - c.priceDelta - dropped
+  if (after !== before) lines.push(`총액은 ${won(before)} → ${won(after)}이에요.`)
+  return {
+    title: `${josa(c.to, '으로')} 바꾸면`,
+    lines,
+    question: `그래도 ${josa(c.from, '을를')} ${josa(c.to, '으로')} 바꿀까요?`,
+  }
+})
+
+/* ---------- 알레르기 화면 ---------- */
+
+const allergyPicked = ref<number[]>([])
+const allergySaveTo = ref<'draft' | 'me'>('draft')
+const openAllergy = async () => {
+  if (!draft.value) return
+  allergyPicked.value = [...new Set([...draft.value.allergenIds, ...suggestedAllergenIds.value])]
+  allergySaveTo.value = 'draft'
+  actionError.value = ''
+  sheetView.value = 'allergy'
+  await loadAllergens()
+}
+const applyAllergy = async () => {
+  actionError.value = ''
+  if (allergySaveTo.value === 'me') {
+    try {
+      await saveMyAllergens(allergyPicked.value)
+    } catch (e) {
+      actionError.value = toApiError(e).message
+      return
+    }
+  }
+  if (await apply([{ type: 'SET_ALLERGIES', allergenIds: allergyPicked.value }])) suggestedAllergenIds.value = []
+}
+
+/* ---------- 담기 ---------- */
+
+const committedCart = ref<CartResponse | null>(null)
+const committedProductIds = ref<number[]>([])
+const committedRows = computed(
+  () => committedCart.value?.items.filter((i) => committedProductIds.value.includes(i.productId)) ?? [],
+)
+/** [결제하기]: 담은 뒤 바로 주문서로 */
+const commitAndPay = () => commit(true)
+
+/**
+ * 담기. 장바구니에 이미 있던 상품은 서버가 묻지 않고 채소니 묶음으로 옮긴다 (수량은 더하지 않는다).
+ * 무엇이 옮겨졌는지는 담기 전 장바구니로 알린다
+ */
+const commit = async (pay = false) => {
+  const current = draft.value
+  if (!current) return
+  busy.value = true
+  actionError.value = ''
+  try {
+    await cart.load()
+    const inCart = new Set(cart.items.map((i) => i.product.id))
+    const moved = allItems(current).filter((i) => inCart.has(i.productId)).map((i) => i.name)
+    const result = await commitDraft(current.draftId, current.version)
+    committedProductIds.value = allItems(current).map((i) => i.productId)
+    committedCart.value = result
+    committedDraftId.value = current.draftId
+    draft.value = null
+    const movedText = moved.length ? ` 장바구니에 이미 있던 ${moved.join('·')}도 채소니 묶음에 같이 넣었어요.` : ''
+    say('assistant', `장바구니에 ${allItems(current).length}개를 담았어요.${movedText} 다른 요리는 위의 [새 대화]로 시작해 주세요.`, { toCart: true })
+    sheetOpen.value = false
+    router.replace({ query: {} })
+    cart.load()
+    if (pay) await payNow()
+  } catch (e) {
+    const error = toApiError(e)
+    if (error.code === 'AICART409-DRAFT_VERSION') await reload(current.draftId)
+    actionError.value = error.message
+  } finally {
+    busy.value = false
+  }
+}
+
+/** 방금 담은 장바구니 행으로 주문서를 만든다 (장바구니 화면의 주문하기와 같다) */
+const ordering = ref(false)
+const orderError = ref('')
+const payNow = async () => {
+  if (!committedRows.value.length) return
+  ordering.value = true
+  orderError.value = ''
+  try {
+    const created = await createOrder(committedRows.value.map((i) => ({ productId: i.productId, quantity: i.quantity })))
+    rememberCartItems(created.orderId, committedRows.value.map((i) => i.cartItemId))
+    rememberWalletOnly(created.orderId)
+    router.push(`/orders/${created.orderId}/checkout`)
+  } catch (e) {
+    orderError.value = toApiError(e).message
+  } finally {
+    ordering.value = false
+  }
+}
+</script>
+
+<template>
+  <PageLayout>
+    <template #header>
+      <AppHeader title="AI 장보기" back-fallback="/">
+        <template #actions>
+          <BaseButton v-if="messages.length || draft" variant="ghost" size="sm" :disabled="busy || creating" @click="askStartOver">새 대화</BaseButton>
+          <BaseButton variant="ghost" size="sm" to="/ai-cart/history">내역</BaseButton>
+        </template>
+      </AppHeader>
+    </template>
+
+    <div class="ai-cart">
+      <ChatBubble :avatar="chaesoniAvatar" avatar-alt="채소니">{{ GREETING }}</ChatBubble>
+      <div v-if="!messages.length && !draft && !creating" class="ai-cart__chips">
+        <BaseChip @click="send('부대찌개')">부대찌개 장바구니 꾸리기</BaseChip>
+        <BaseChip :disabled="checking" @click="checkCart()">내 장바구니 검사하기</BaseChip>
+      </div>
+
+      <template v-for="m in messages" :key="m.id">
+        <ChatBubble :role="m.role" :avatar="chaesoniAvatar" avatar-alt="채소니">{{ m.text }}</ChatBubble>
+        <div v-if="m.role === 'assistant' && m.actions?.length" class="ai-cart__actions">
+          <BaseButton
+            v-for="a in m.actions"
+            :key="a.label"
+            :variant="a.kind === 'KEEP' ? 'outline' : 'primary'"
+            size="sm"
+            :disabled="busy || (!drafting && a.kind !== 'PICK_ALLERGY')"
+            @click="runAction(m, a)"
+          >
+            {{ a.label }}
+          </BaseButton>
+        </div>
+        <!-- 담기 직후엔 아래 "장바구니에 담았어요" 카드가 같은 버튼을 가진다. 다시 열었을 때만 -->
+        <div v-if="m.role === 'assistant' && m.toCart && !committedCart" class="ai-cart__actions">
+          <BaseButton variant="outline-brand" size="sm" to="/cart">장바구니 보기</BaseButton>
+        </div>
+      </template>
+
+      <ChatBubble v-if="chatting || checking" :avatar="chaesoniAvatar" avatar-alt="채소니">생각하고 있어요…</ChatBubble>
+
+      <div v-if="draft?.status === 'FAILED'" class="ai-cart__actions">
+        <BaseButton size="sm" @click="retry">다시 요청하기</BaseButton>
+      </div>
+
+      <!-- 담기 후 -->
+      <template v-if="committedCart">
+        <SectionCard tone="brand-soft" title="장바구니에 담았어요">
+          <span>{{ committedRows.length }}개 상품을 장바구니에 담았어요.</span>
+          <div class="ai-cart__actions">
+            <BaseButton variant="outline" size="md" block to="/cart">장바구니로</BaseButton>
+            <BaseButton size="md" block :disabled="ordering || !committedRows.length" @click="payNow">바로 결제하기</BaseButton>
+          </div>
+        </SectionCard>
+        <NoticeBanner v-if="orderError" dot>{{ orderError }}</NoticeBanner>
+      </template>
+    </div>
+
+    <template #footer>
+      <BottomCTA direction="column">
+        <DraftTotalButton v-if="drafting" :count="total.count" :amount="total.amount" @click="openCart" />
+        <ChatInput
+          v-model="input"
+          :placeholder="drafting ? '예) 양파는 빼고 김치는 집에 있어' : '예) 부대찌개, 김치는 집에 있어'"
+          :disabled="creating || busy"
+          @submit="send"
+        />
+      </BottomCTA>
+    </template>
+
+    <ProgressOverlay v-if="overlay" :message="overlay.message" :steps="overlay.steps" :leavable="overlay.leavable" @leave="router.push('/')" />
+
+    <!-- 장바구니 시트: 장바구니 · 후보 · 알레르기 -->
+    <BottomSheet v-model:open="sheetOpen" label="장바구니">
+      <template v-if="draft && drafting">
+        <!-- 장바구니 -->
+        <template v-if="sheetView === 'cart'">
+          <NoticeBanner v-if="cartNotice">{{ cartNotice }}</NoticeBanner>
+          <DraftMenuSection
+            v-for="menu in draft.menus"
+            :key="menu.draftMenuId"
+            :menu="menu"
+            :count="total.count"
+            :amount="total.amount"
+            :disabled="busy"
+            @commit="commit()"
+            @pay="commitAndPay"
+            @change="openCandidates(menu, $event)"
+            @remove="removeItem"
+            @add="addSlot"
+            @confirm="openConfirm(menu, $event)"
+          >
+            <template #conditions>
+              <SectionCard direction="row">
+                <SummaryRow label="알레르기" :value="allergenNames.join(' · ') || '없음'" />
+                <template #action>
+                  <BaseButton variant="ghost" size="sm" :disabled="busy" @click="openAllergy">바꾸기</BaseButton>
+                </template>
+              </SectionCard>
+              <NoticeBanner v-if="unsupportedAllergies.length">
+                <strong>{{ unsupportedAllergies.join('·') }}</strong>는 거를 수 없어요. 상품 정보를 직접 확인해 주세요.
+              </NoticeBanner>
+            </template>
+          </DraftMenuSection>
+          <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
+          <SectionCard v-if="reasons.length" title="왜 이렇게 담았나요">
+            <ul class="ai-cart__reasons">
+              <li v-for="n in reasons" :key="`${n.type}-${n.text}`">{{ n.text }}</li>
+            </ul>
+          </SectionCard>
+          <BaseButton variant="ghost" size="md" block :disabled="busy" @click="resetDraft">처음 추천으로 되돌리기</BaseButton>
+        </template>
+
+        <!-- 후보 -->
+        <template v-else-if="sheetView === 'candidates'">
+          <div class="sheet__nav">
+            <BaseButton variant="ghost" size="sm" @click="sheetView = 'cart'">‹ 장바구니</BaseButton>
+          </div>
+          <div class="sheet__head">
+            <h2 class="sheet__title">{{ candTitle }} 다른 상품</h2>
+            <span class="sheet__sub">지금 담긴 상품: {{ candItem?.name }}</span>
+          </div>
+
+          <!-- 바꾸면 빠지는 재료가 있을 때 -->
+          <SectionCard v-if="candConfirm && confirmText" tone="danger" :title="confirmText.title">
+            <ul class="ai-cart__reasons">
+              <li v-for="line in confirmText.lines" :key="line">{{ line }}</li>
+            </ul>
+            <div v-for="o in candConfirm.overlaps" :key="o.productId" class="sheet__list">
+              <span class="sheet__sub">
+                {{ josa(o.shared.join('·'), '은는') }} 이미 담은 {{ o.name }}에도 있어요.{{ o.removable ? '' : ' 다른 재료도 들어 있어 그대로 둬요.' }}
+              </span>
+              <div v-if="o.removable" class="ai-cart__chips">
+                <BaseChip tone="outline" :selected="candDropOverlap.includes(o.productId)" @click="toggleDropOverlap(o.productId, true)">
+                  {{ o.name }} 빼기
+                </BaseChip>
+                <BaseChip tone="outline" :selected="!candDropOverlap.includes(o.productId)" @click="toggleDropOverlap(o.productId, false)">
+                  둘 다 두기
+                </BaseChip>
+              </div>
+            </div>
+            <strong>{{ confirmText.question }}</strong>
+            <div class="ai-cart__actions">
+              <BaseButton variant="outline" size="md" :disabled="busy" @click="candConfirm = null">유지</BaseButton>
+              <BaseButton size="md" :disabled="busy" @click="swap">바꾸기</BaseButton>
+            </div>
+          </SectionCard>
+
+          <template v-else>
+            <div v-if="!candEmpty" class="ai-cart__chips">
+              <BaseChip tone="outline" :selected="!candSort" @click="toggleSort(null)">추천</BaseChip>
+              <BaseChip v-for="s in candSorts" :key="s" tone="outline" :selected="candSort?.key === s" @click="toggleSort(s)">
+                {{ sortChipLabel(s) }}
+              </BaseChip>
+            </div>
+            <fieldset v-for="v in candEmpty ? [] : candView" :key="v.group.key" class="sheet__list">
+              <legend class="sheet__legend">
+                {{ v.group.title ?? (candSort ? candidateSortLabel(candSort) : '추천 순') }}
+              </legend>
+              <DraftAlternativeOption
+                v-for="a in v.visible"
+                :key="a.productId"
+                v-model="candPicked"
+                name="candidate"
+                :alternative="a"
+                :covers="candCovers(a)"
+              />
+              <p v-if="!candLoading && !v.visible.length" class="sheet__status">
+                {{ candSort?.key === 'DISCOUNT' ? '할인 중인 상품이 없어요.' : '맞는 상품이 없어요.' }}
+              </p>
+              <BaseButton v-if="v.hasMore && !candLoading" variant="ghost" size="sm" block @click="moreCandidates(v.group)">
+                {{ v.group.title ? `${v.group.title} 더 보기` : '후보 더 보기' }}
+              </BaseButton>
+            </fieldset>
+            <template v-if="candLoading">
+              <DraftItemRow v-for="n in 3" :key="n" loading />
+            </template>
+            <p v-else-if="candEmpty" class="sheet__status">
+              {{ candItem?.kind === 'READY_MEAL' ? '비슷한 완제품을 못 찾았어요.' : '대신 담을 상품이 없어요.' }}
+            </p>
+            <span v-if="candUnconfirmed" class="sheet__sub">알레르기 표시가 없는 상품 {{ candUnconfirmed }}개는 뺐어요.</span>
+            <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
+            <BaseButton v-if="!candEmpty" block :disabled="busy || candPicked === null" @click="pickCandidate">이걸로 바꾸기</BaseButton>
+            <BaseButton v-if="candItem?.kind === 'PARTIAL'" variant="outline" size="md" block :disabled="busy" @click="openSplit">
+              재료별로 보기
+            </BaseButton>
+          </template>
+        </template>
+
+        <!-- 재료별로 보기 -->
+        <template v-else-if="sheetView === 'split'">
+          <div class="sheet__nav">
+            <BaseButton v-if="candAll.length" variant="ghost" size="sm" @click="sheetView = 'candidates'">‹ 다른 상품</BaseButton>
+            <BaseButton v-else variant="ghost" size="sm" @click="sheetView = 'cart'">‹ 장바구니</BaseButton>
+          </div>
+          <div class="sheet__head">
+            <h2 class="sheet__title">{{ candItem ? josa(candItem.name, '을를') : '' }} 재료별로 담으면</h2>
+            <span class="sheet__sub">✕ 로 뺀 재료는 "빠진 재료"에 남아요.</span>
+          </div>
+          <template v-if="splitLoading">
+            <DraftItemRow v-for="n in 2" :key="n" loading />
+          </template>
+          <template v-else>
+            <template v-for="row in splitRows" :key="row.slotId">
+              <p v-if="!row.list.length" class="sheet__status">{{ josa(row.ingredient, '은는') }} 맞는 상품을 못 찾았어요.</p>
+              <template v-else-if="row.keep && splitPicked(row)">
+                <DraftItemRow
+                  :item="splitItemOf(splitPicked(row)!)"
+                  :covers="[row.ingredient]"
+                  editable
+                  :linked="false"
+                  :disabled="busy"
+                  @change="row.open = !row.open"
+                  @remove="row.keep = false"
+                />
+                <fieldset v-if="row.open" class="sheet__list">
+                  <legend class="sheet__legend">{{ row.ingredient }} 다른 상품</legend>
+                  <DraftAlternativeOption
+                    v-for="a in row.list.slice(0, SPLIT_SHOWN)"
+                    :key="a.productId"
+                    :model-value="row.picked"
+                    :name="`split-${row.slotId}`"
+                    :alternative="a"
+                    :covers="[row.ingredient]"
+                    @update:model-value="(v) => { row.picked = v ?? row.picked; row.open = false }"
+                  />
+                </fieldset>
+              </template>
+              <div v-else class="ai-cart__chips">
+                <BaseChip @click="row.keep = true">+ {{ row.ingredient }}</BaseChip>
+              </div>
+            </template>
+            <SummaryRow label="총액" :value="`${won(total.amount)} → ${won(splitAmount)}`" />
+          </template>
+          <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
+          <div class="ai-cart__actions">
+            <BaseButton variant="outline" size="md" :disabled="busy" @click="sheetView = 'cart'">유지</BaseButton>
+            <BaseButton size="md" :disabled="busy || splitLoading" @click="applySplit">재료별로 바꾸기</BaseButton>
+          </div>
+        </template>
+
+        <!-- 재료 직접 고르기 (알레르기 표시 없는 상품) -->
+        <template v-else-if="sheetView === 'confirm'">
+          <div class="sheet__nav">
+            <BaseButton variant="ghost" size="sm" @click="sheetView = 'cart'">‹ 장바구니</BaseButton>
+          </div>
+          <div class="sheet__head">
+            <h2 class="sheet__title">{{ confirmSlot?.ingredient }} 직접 고르기</h2>
+          </div>
+          <NoticeBanner dot>
+            알레르기 표시가 없는 상품이에요. <strong>{{ allergenNames.join('·') }}</strong> 성분이 없다고 장담할 수 없으니
+            상품 상세의 원재료를 확인하고 골라 주세요.
+          </NoticeBanner>
+          <template v-if="confirmLoading">
+            <DraftItemRow v-for="n in 2" :key="n" loading />
+          </template>
+          <p v-else-if="!confirmList.length" class="sheet__status">고를 수 있는 상품이 없어요.</p>
+          <fieldset v-else class="sheet__list">
+            <legend class="sheet__legend">표시 없는 상품 {{ confirmList.length }}개</legend>
+            <DraftAlternativeOption
+              v-for="a in confirmList"
+              :key="a.productId"
+              v-model="confirmPicked"
+              name="confirm-unlabeled"
+              :alternative="a"
+              :covers="[confirmSlot?.ingredient ?? '']"
+            />
+          </fieldset>
+          <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
+          <BaseButton block :disabled="busy || confirmPicked === null" @click="applyConfirm">확인했어요, 담기</BaseButton>
+        </template>
+
+        <!-- 알레르기 -->
+        <template v-else>
+          <div class="sheet__nav">
+            <BaseButton variant="ghost" size="sm" @click="sheetView = 'cart'">‹ 장바구니</BaseButton>
+          </div>
+          <div class="sheet__head">
+            <h2 class="sheet__title">알레르기 바꾸기</h2>
+            <span class="sheet__sub">고른 알레르기가 든 상품은 빼고 그 재료만 다시 담아요.</span>
+          </div>
+          <NoticeBanner v-if="unsupportedAllergies.length">
+            <strong>{{ unsupportedAllergies.join('·') }}</strong>는 목록에 없어서 거를 수 없어요. 상품 정보를 직접 확인해 주세요.
+          </NoticeBanner>
+          <AllergenPicker v-model="allergyPicked" :allergens="allergens" :suggested-ids="suggestedAllergenIds" />
+          <fieldset class="sheet__list">
+            <legend class="sheet__legend">어디에 저장할까요?</legend>
+            <OptionCard v-model="allergySaveTo" name="allergy-save" value="me" title="내 정보에도 저장" description="다음 AI 장보기도 이 알레르기로 시작해요." />
+            <OptionCard v-model="allergySaveTo" name="allergy-save" value="draft" title="이번 장보기에만" description="내 정보는 그대로 둬요." />
+          </fieldset>
+          <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
+          <BaseButton block :disabled="busy" @click="applyAllergy">적용하기</BaseButton>
+        </template>
+      </template>
+    </BottomSheet>
+
+    <!-- 검사 전 알레르기 고르기 -->
+    <BottomSheet v-model:open="checkAllergyOpen" label="알레르기 고르기">
+      <div class="sheet__head">
+        <h2 class="sheet__title">검사할 알레르기</h2>
+        <span class="sheet__sub">내 정보에 저장하고, 다음 AI 장보기도 이 알레르기로 시작해요.</span>
+      </div>
+      <AllergenPicker v-model="checkAllergyPicked" :allergens="allergens" />
+      <NoticeBanner v-if="checkAllergyError" dot>{{ checkAllergyError }}</NoticeBanner>
+      <BaseButton block :disabled="!checkAllergyPicked.length" @click="saveAndCheck">저장하고 검사하기</BaseButton>
+    </BottomSheet>
+
+    <BottomSheet v-model:open="startOverOpen" label="새 대화">
+      <div class="sheet__head">
+        <h2 class="sheet__title">새 대화를 시작할까요?</h2>
+        <span class="sheet__sub">
+          {{ draft || committedDraftId ? '지금 꾸린 장바구니는 내역에 저장돼요. 대화 내용은 저장되지 않아요.' : '지금 대화 내용은 저장되지 않아요.' }}
+        </span>
+      </div>
+      <BaseButton block @click="startOver">새 대화 시작</BaseButton>
+      <BaseButton variant="outline" size="md" block @click="startOverOpen = false">취소</BaseButton>
+    </BottomSheet>
+
+  </PageLayout>
+</template>
+
+<style scoped>
+.ai-cart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ai-cart__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ai-cart__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ai-cart__reasons {
+  margin: 0;
+  padding-left: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.sheet__nav {
+  display: flex;
+  margin-left: calc(var(--space-3) * -1);
+}
+
+.sheet__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sheet__title {
+  font-size: 19px;
+  font-weight: var(--weight-black);
+}
+
+.sheet__sub,
+.sheet__status {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.sheet__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sheet__legend {
+  margin-bottom: var(--space-2);
+  font-weight: var(--weight-heavy);
+}
+</style>
