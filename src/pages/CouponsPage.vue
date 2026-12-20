@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 10 쿠폰함 — 로그인해야 들어올 수 있다.
+ * 10 쿠폰함 — 로그인해야 들어올 수 있다. 하단 탭에서 빠져 하위 화면(뒤로가기)이다 — 쿠폰 받기 화면의 [내 쿠폰함]으로 들어온다.
  * 상태 탭: 사용 가능 / 사용 완료 / 만료. 탭마다 커서 페이징(무한 스크롤). 개수는 API가 주지 않아 표시하지 않는다.
  * API(쿠폰): GET /api/users/me/coupons?status=&cursor=
  * 타임세일 쿠폰 안내는 이 레포 범위가 아니다.
@@ -9,7 +9,6 @@ import { ref, useTemplateRef, watch } from 'vue'
 import { fetchMyCoupons } from '@/api/coupons'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
-import BottomTabBar from '@/components/layout/BottomTabBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseTabs, { type TabItem } from '@/components/base/BaseTabs.vue'
 import CouponCard from '@/components/composite/CouponCard.vue'
@@ -37,7 +36,7 @@ watch(tab, reset, { immediate: true })
 <template>
   <PageLayout>
     <template #header>
-      <AppHeader variant="title" title="쿠폰함" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')">
+      <AppHeader title="쿠폰함" back-fallback="/my" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')">
         <BaseTabs v-model="tab" :tabs="tabs" label="쿠폰 상태" />
       </AppHeader>
     </template>
@@ -59,7 +58,6 @@ watch(tab, reset, { immediate: true })
     <p v-else-if="loaded && !items.length" class="coupons__status">쿠폰이 없어요</p>
     <div ref="bottom" aria-hidden="true" />
 
-    <template #footer><BottomTabBar /></template>
   </PageLayout>
 </template>
 

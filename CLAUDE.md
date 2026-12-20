@@ -111,7 +111,7 @@ src/
   components/base|composite|layout   디자인 시스템 (+ .stories.ts)
   composables/           useCountdown
   pages/                 화면 (라우트 = 캔버스 보드)
-  router/index.ts        라우트, meta.tab = 하단 탭 활성 (home/coupons/orders/wallet)
+  router/index.ts        라우트, meta.tab = 하단 탭 활성 (home/orders/wallet/my. AI 장보기 탭은 화면에 탭바가 없다)
   types/domain.ts        API 응답 타입 (도메인별)
   mocks/data.ts          API 연결 전 목업 (금액은 캔버스 예시와 같음)
   api/endpoints.ts       API 경로 + 원칙

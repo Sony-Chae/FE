@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * 하단 탭바 (홈 / 쿠폰함 / 주문내역 / 잔액 / 마이).
+ * 하단 탭바 (홈 / AI 장보기 / 주문내역 / 잔액 / 마이).
+ * AI 장보기 화면은 입력창이 하단을 쓰므로 탭바 없이 뒤로가기로 돌아온다. 쿠폰함은 쿠폰 받기 화면의 [내 쿠폰함]으로 들어간다.
  * 타임세일 탭은 타임세일 화면을 붙일 때 추가한다.
  * 활성 탭은 현재 라우트의 meta.tab 으로 자동 결정된다. (router/index.ts 참고)
  * 탭 루트 화면(PageLayout footer 슬롯)에서만 쓰고, 하위 화면은 BottomCTA를 쓴다.
@@ -9,7 +10,7 @@ import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import BaseIcon, { type IconName } from '@/components/base/BaseIcon.vue'
 
-export type TabKey = 'home' | 'coupons' | 'orders' | 'wallet' | 'my'
+export type TabKey = 'home' | 'ai-cart' | 'orders' | 'wallet' | 'my'
 
 const props = defineProps<{
   /** 강제로 활성 탭 지정 (Storybook 등 라우트 밖에서 쓸 때) */
@@ -21,7 +22,7 @@ const current = computed(() => props.active ?? (route.meta.tab as TabKey | undef
 
 const tabs: { key: TabKey; label: string; icon: IconName; to: string }[] = [
   { key: 'home', label: '홈', icon: 'home', to: '/' },
-  { key: 'coupons', label: '쿠폰함', icon: 'ticket', to: '/coupons' },
+  { key: 'ai-cart', label: 'AI 장보기', icon: 'sparkle', to: '/ai-cart' },
   { key: 'orders', label: '주문내역', icon: 'receipt', to: '/orders' },
   { key: 'wallet', label: '잔액', icon: 'wallet', to: '/wallet' },
   { key: 'my', label: '마이', icon: 'user', to: '/my' },

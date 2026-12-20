@@ -1,13 +1,16 @@
 <script setup lang="ts">
 /**
- * 마이 (하단 탭 "마이") — 내 정보, 알림 켜기·끄기, 로그아웃. 로그인해야 들어올 수 있다.
+ * 마이 (하단 탭 "마이") — 내 정보, 쿠폰함 가기, 건강 정보(알레르기), 알림 켜기·끄기, 로그아웃. 로그인해야 들어올 수 있다.
+ * 쿠폰함은 하단 탭에서 빠져 여기서 들어간다.
  * API
  * - (회원) GET /api/users/me, POST /api/auth/logout
+ * - (알레르기) GET /api/allergens, GET·PUT /api/users/me/allergens — 저장하면 다음 AI 장보기가 이 알레르기로 시작한다
  * - (알림) GET·PUT /api/users/me/notification-settings
  */
 import { onMounted, ref } from 'vue'
 import { toApiError } from '@/api/http'
 import { fetchNotificationEnabled, updateNotificationEnabled } from '@/api/notifications'
+import { fetchAllergens, fetchMyAllergens, saveMyAllergens } from '@/api/aiCart'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
@@ -16,6 +19,9 @@ import BaseSwitch from '@/components/base/BaseSwitch.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import SectionCard from '@/components/composite/SectionCard.vue'
 import SummaryRow from '@/components/composite/SummaryRow.vue'
+import BottomSheet from '@/components/composite/BottomSheet.vue'
+import AllergenPicker from '@/components/composite/AllergenPicker.vue'
+import type { AllergenResponse } from '@/types/domain'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
 import { useRouter } from 'vue-router'
@@ -62,12 +68,48 @@ const toggle = async (next: boolean) => {
   saving.value = false
 }
 
+/* ---------- 건강 정보 (알레르기) ---------- */
+/** null이면 아직 모른다 */
+const myAllergens = ref<AllergenResponse[] | null>(null)
+const allergens = ref<AllergenResponse[]>([])
+const allergyOpen = ref(false)
+const allergyPicked = ref<number[]>([])
+const allergyError = ref('')
+const allergySaving = ref(false)
+
+const openAllergy = async () => {
+  allergyError.value = ''
+  allergyPicked.value = myAllergens.value?.map((a) => a.id) ?? []
+  allergyOpen.value = true
+  if (allergens.value.length) return
+  try {
+    allergens.value = (await fetchAllergens()).allergens
+  } catch (e) {
+    allergyError.value = toApiError(e).message
+  }
+}
+const saveAllergy = async () => {
+  allergySaving.value = true
+  allergyError.value = ''
+  try {
+    myAllergens.value = (await saveMyAllergens(allergyPicked.value)).allergens
+    allergyOpen.value = false
+  } catch (e) {
+    allergyError.value = toApiError(e).message
+  } finally {
+    allergySaving.value = false
+  }
+}
+
 onMounted(() =>
   run(() =>
     Promise.all([
       auth.loadUser(),
       fetchNotificationEnabled().then((value) => {
         enabled.value = value
+      }),
+      fetchMyAllergens().then((value) => {
+        myAllergens.value = value.allergens
       }),
     ]),
   ),
@@ -85,6 +127,19 @@ onMounted(() =>
       <SummaryRow label="로그인 방식" :value="auth.user.provider === 'KAKAO' ? '카카오' : auth.user.provider" />
     </SectionCard>
 
+    <SectionCard title="쇼핑">
+      <SummaryRow label="쿠폰함">
+        <BaseButton variant="ghost" size="sm" to="/coupons">보기</BaseButton>
+      </SummaryRow>
+    </SectionCard>
+
+    <SectionCard v-if="myAllergens !== null" title="건강 정보">
+      <SummaryRow label="알레르기" :value="myAllergens.map((a) => a.name).join(' · ') || '등록 안 함'" />
+      <template #action>
+        <BaseButton variant="ghost" size="sm" @click="openAllergy">{{ myAllergens.length ? '바꾸기' : '등록하기' }}</BaseButton>
+      </template>
+    </SectionCard>
+
     <SectionCard v-if="enabled !== null" title="알림">
       <BaseSwitch
         :model-value="enabled"
@@ -98,5 +153,33 @@ onMounted(() =>
     <BaseButton variant="outline" block :disabled="leaving" @click="logout">로그아웃</BaseButton>
 
     <template #footer><BottomTabBar /></template>
+
+    <BottomSheet v-model:open="allergyOpen" label="알레르기 등록">
+      <div class="sheet__head">
+        <h2 class="sheet__title">알레르기</h2>
+        <span class="sheet__sub">AI 장보기가 고른 알레르기가 든 상품을 빼고 담아요.</span>
+      </div>
+      <AllergenPicker v-model="allergyPicked" :allergens="allergens" />
+      <NoticeBanner v-if="allergyError" dot>{{ allergyError }}</NoticeBanner>
+      <BaseButton block :disabled="allergySaving || !allergens.length" @click="saveAllergy">저장하기</BaseButton>
+    </BottomSheet>
   </PageLayout>
 </template>
+
+<style scoped>
+.sheet__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sheet__title {
+  font-size: 19px;
+  font-weight: var(--weight-black);
+}
+
+.sheet__sub {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+</style>
