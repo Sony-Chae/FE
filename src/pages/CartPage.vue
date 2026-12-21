@@ -9,7 +9,7 @@
  * 주문하기 → POST /api/orders 로 주문서를 만들고 그 orderId의 주문서로 간다.
  */
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { createOrder } from '@/api/orders'
 import { rememberCartItems } from '@/utils/orderCartItems'
 import { toApiError } from '@/api/http'
@@ -31,6 +31,7 @@ import { useNotificationStore } from '@/stores/notifications'
 const notifications = useNotificationStore()
 
 const router = useRouter()
+const route = useRoute()
 const cart = useCartStore()
 // 담은 뒤 가격·재고가 바뀌었을 수 있어 열 때마다 다시 불러온다
 onMounted(cart.load)
@@ -77,6 +78,9 @@ const allSelected = computed({
 const originalTotal = computed(() => picked.value.reduce((s, i) => s + i.product.originalPrice * i.quantity, 0))
 const total = computed(() => picked.value.reduce((s, i) => s + i.lineAmount, 0))
 const discount = computed(() => originalTotal.value - total.value)
+
+/** 채소니 영역 펼침: AI 장보기에서 넘어왔을 때(?from=ai-cart)만 펼쳐 두고 그 밖에는 접어 둔다. 접어도 선택은 그대로다 */
+const aiOpen = ref(route.query.from === 'ai-cart')
 
 /** 채소니 영역만 전체 선택 (영역 안에서 주문할 수 있는 것만) */
 const aiSellable = computed(() => sellable.value.filter((i) => i.aiCartMenus.length))
@@ -132,7 +136,7 @@ const order = async () => {
     <p v-else-if="!cart.loaded" class="cart__loading" role="status">불러오는 중…</p>
 
     <template v-if="cart.items.length">
-      <SectionCard v-if="aiGroups.length" title="채소니가 담은 장바구니" tone="brand-soft" class="cart__list">
+      <SectionCard v-if="aiGroups.length" v-model:open="aiOpen" title="채소니가 담은 장바구니" tone="brand-soft" collapsible class="cart__list">
         <template #action>
           <label v-if="aiSellable.length" class="cart__all cart__all--sm">
             <input v-model="aiAllSelected" type="checkbox" class="cart__check" />

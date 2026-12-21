@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { ref } from 'vue'
 import SectionCard from './SectionCard.vue'
 import SummaryRow from './SummaryRow.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -55,5 +56,15 @@ export const Danger: Story = {
       <span>다시 요청해 주세요.</span>
       <div><BaseButton size="sm">다시 요청하기</BaseButton></div>
     </SectionCard>`,
+  }),
+}
+
+/** 제목을 눌러 접고 펴기 (장바구니의 채소니가 담은 장바구니) */
+export const Collapsible: Story = {
+  args: { tone: 'brand-soft', title: '채소니가 담은 장바구니', collapsible: true },
+  render: (args) => ({
+    components: { SectionCard },
+    setup: () => ({ args, open: ref(false) }),
+    template: `<SectionCard v-bind="args" v-model:open="open"><span>부대찌개 재료 3개</span></SectionCard>`,
   }),
 }

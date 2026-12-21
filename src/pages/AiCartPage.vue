@@ -1326,7 +1326,7 @@ const payNow = async () => {
           <BaseButton v-if="messages.length || draft" variant="ghost" size="sm" :disabled="busy || creating" @click="askStartOver">새 대화</BaseButton>
           <BaseButton variant="ghost" size="sm" to="/ai-cart/history">내역</BaseButton>
           <!-- 실제 장바구니(/cart)로 가는 곳은 여기 하나. 아래 [AI 장바구니 보기] 는 이 대화의 장바구니 시트를 연다 -->
-          <BaseButton variant="ghost" size="sm" to="/cart">장바구니 보기</BaseButton>
+          <BaseButton variant="ghost" size="sm" to="/cart?from=ai-cart">장바구니 보기</BaseButton>
         </template>
       </AppHeader>
     </template>
@@ -1366,7 +1366,7 @@ const payNow = async () => {
         <SectionCard tone="brand-soft" title="장바구니에 담았어요">
           <span>{{ committedRows.length }}개 상품을 장바구니에 담았어요.</span>
           <div class="ai-cart__actions">
-            <BaseButton variant="outline" size="md" block to="/cart">장바구니로</BaseButton>
+            <BaseButton variant="outline" size="md" block to="/cart?from=ai-cart">장바구니로</BaseButton>
             <BaseButton size="md" block :disabled="ordering || !committedRows.length" @click="payNow">바로 결제하기</BaseButton>
           </div>
         </SectionCard>
