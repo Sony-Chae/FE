@@ -54,6 +54,7 @@ import {
   fetchIngredientCandidates,
   fetchSubstitutes,
   checkCartAllergies,
+  fetchMyAllergens,
   saveMyAllergens,
   saveMyDiet,
   sendChatMessage,
@@ -62,6 +63,7 @@ import {
 import { createOrder } from '@/api/orders'
 import { toApiError } from '@/api/http'
 import { useCartStore } from '@/stores/cart'
+import CartCheckPicker from '@/components/composite/CartCheckPicker.vue'
 import { useNotificationStore } from '@/stores/notifications'
 import { rememberCartItems, rememberWalletOnly } from '@/utils/orderCartItems'
 import {
@@ -123,8 +125,8 @@ interface ChatMessage {
   id: number
   role: 'user' | 'assistant'
   text: string
-  /** 장바구니에 담거나 검사한 뒤의 답 (예전엔 여기에 [장바구니 보기] 를 붙였다. 지금은 머리줄에 하나만 둔다) */
-  toCart?: boolean
+  /** 검사할 장바구니 상품 고르기 목록을 답 아래에 보인다 (검사하면 접는다) */
+  pick?: boolean
   /** 대화 안의 확인 버튼 (누르면 사라진다) */
   actions?: ChatAction[]
 }
@@ -136,6 +138,8 @@ type ChatAction =
   | { kind: 'NEW_MENU'; label: string; menus: string[] }
   | { kind: 'PAY'; label: string }
   | { kind: 'PICK_ALLERGY'; label: string }
+  | { kind: 'CHECK'; label: string }
+  | { kind: 'REMOVE_CART'; label: string; cartItemIds: number[]; names: string[] }
 
 const messages = ref<ChatMessage[]>([])
 let messageSeq = 0
@@ -499,9 +503,15 @@ const chat = async (text: string) => {
 /** 대화 안의 확인 버튼. 누른 버튼 줄은 지운다 (LLM 을 다시 부르지 않는다) */
 const runAction = async (message: ChatMessage, action: ChatAction) => {
   // 알레르기 고르기는 시트를 닫고 다시 누를 수 있게 버튼을 남긴다
-  if (action.kind === 'PICK_ALLERGY') return openCheckAllergy()
+  if (action.kind === 'PICK_ALLERGY') return openCheckAllergy(message)
+  // 빼기는 먼저 확인한다. 버튼은 뺀 뒤에 지운다
+  if (action.kind === 'REMOVE_CART') {
+    removeAsk.value = { message, cartItemIds: action.cartItemIds, names: action.names }
+    return
+  }
   message.actions = undefined
   say('user', action.label)
+  if (action.kind === 'CHECK') return runCheck(pendingCheckIds, chatAllergenIds.value ?? undefined)
   if (action.kind === 'KEEP') {
     say('assistant', '지금 장바구니를 그대로 둘게요.')
     return
@@ -537,19 +547,85 @@ const runAction = async (message: ChatMessage, action: ChatAction) => {
  * 저장한 알레르기가 없으면 먼저 고르게 하고(내 정보에 저장), 바꾸기는 장바구니 화면에서 한다
  */
 const checking = ref(false)
-const checkCart = async (echo = true) => {
-  if (echo) say('user', '내 장바구니 검사하기')
+/** 알레르기를 정한 뒤 검사할 상품 (없으면 전부) */
+let pendingCheckIds: number[] | undefined
+/** 내 정보에 저장된 알레르기 (검사 전에 읽는다) */
+const savedAllergenIds = ref<number[]>([])
+/** "이 대화에만" 으로 고른 알레르기. 새 대화 전까지 다음 검사도 이걸로 묻는다 */
+const chatAllergenIds = ref<number[] | null>(null)
+const sameIds = (a: number[], b: number[]) => a.length === b.length && a.every((id) => b.includes(id))
+const allergenNamesOf = (ids: number[]) => {
+  const names = new Map(allergens.value.map((a) => [a.id, a.name]))
+  return ids.map((id) => names.get(id) ?? `#${id}`).join('·')
+}
+const checkCart = async () => {
+  say('user', '내 장바구니 검사하기')
   checking.value = true
   try {
-    const result = await checkCartAllergies()
+    await cart.load()
+    if (!cart.items.length) say('assistant', '장바구니가 비어 있어요. 요리 이름을 알려 주시면 장바구니를 꾸려 드려요.')
+    else say('assistant', `장바구니에 ${cart.items.length}개가 있어요. 검사할 상품을 골라 주세요.`, { pick: true })
+  } finally {
+    checking.value = false
+  }
+}
+
+/** 검사 전에 기준을 묻는다: 내 정보(또는 이 대화에서 고른) 알레르기로 할지, 다른 알레르기를 고를지 */
+const askCheckAllergy = async (cartItemIds?: number[]) => {
+  pendingCheckIds = cartItemIds
+  checking.value = true
+  try {
+    await loadAllergens()
+    savedAllergenIds.value = (await fetchMyAllergens()).allergens.map((a) => a.id)
+    const base = chatAllergenIds.value ?? savedAllergenIds.value
+    if (!base.length) {
+      say('assistant', '내 정보에 저장된 알레르기가 없어요. 검사할 알레르기를 골라 주세요.', {
+        actions: [{ kind: 'PICK_ALLERGY', label: '알레르기 고르기' }],
+      })
+      return
+    }
+    const from = chatAllergenIds.value ? '이 대화에서 고른' : '내 정보에 저장된'
+    say('assistant', `${from} ${allergenNamesOf(base)} 알레르기로 검사할까요?`, {
+      actions: [
+        { kind: 'CHECK', label: '응' },
+        { kind: 'PICK_ALLERGY', label: '다른 알레르기 고르기' },
+      ],
+    })
+  } catch (e) {
+    say('assistant', toApiError(e).message)
+  } finally {
+    checking.value = false
+  }
+}
+
+/** 고른 상품을 정한 알레르기로 검사 (allergenIds 가 없으면 내 정보). 걸린 상품마다 [빼기] 를 붙인다 */
+const runCheck = async (cartItemIds?: number[], allergenIds?: number[]) => {
+  checking.value = true
+  try {
+    const result = await checkCartAllergies(cartItemIds, allergenIds)
     if (!result.allergens.length) {
       say('assistant', '검사할 알레르기를 먼저 알려 주세요. 고른 알레르기는 내 정보에 저장돼요.', {
         actions: [{ kind: 'PICK_ALLERGY', label: '알레르기 고르기' }],
       })
     } else if (!result.items.length) {
-      say('assistant', '장바구니가 비어 있어요. 요리 이름을 알려 주시면 장바구니를 꾸려 드려요.')
+      say('assistant', '검사할 상품이 장바구니에 없어요.')
     } else {
-      say('assistant', cartCheckText(result) ?? '', { toCart: true })
+      const present = result.items.filter((i) => i.verdict === 'PRESENT')
+      const actions: ChatAction[] = present.map((i) => ({
+        kind: 'REMOVE_CART',
+        label: `${i.productName} 빼기`,
+        cartItemIds: [i.cartItemId],
+        names: [i.productName],
+      }))
+      if (present.length > 1) {
+        actions.push({
+          kind: 'REMOVE_CART',
+          label: `걸린 상품 ${present.length}개 모두 빼기`,
+          cartItemIds: present.map((i) => i.cartItemId),
+          names: present.map((i) => i.productName),
+        })
+      }
+      say('assistant', cartCheckText(result) ?? '', { actions })
     }
   } catch (e) {
     say('assistant', toApiError(e).message)
@@ -558,26 +634,85 @@ const checkCart = async (echo = true) => {
   }
 }
 
-/** 검사 전에 고르는 알레르기 (초안이 없어 내 정보에 바로 저장한다) */
+/** 목록에서 [검사하기]: 목록을 접고 고른 상품을 검사한다 */
+const checkPicked = (message: ChatMessage, cartItemIds: number[]) => {
+  message.pick = false
+  const all = cartItemIds.length === cart.items.length
+  say('user', all ? '전부 검사하기' : `${cartItemIds.length}개 검사하기`)
+  return askCheckAllergy(all ? undefined : [...cartItemIds])
+}
+
+/** [빼기]: 한 번 확인하고 장바구니에서 지운다 */
+const removeAsk = ref<{ message: ChatMessage; cartItemIds: number[]; names: string[] } | null>(null)
+const removeOpen = computed({
+  get: () => !!removeAsk.value,
+  set: (open: boolean) => {
+    if (!open) removeAsk.value = null
+  },
+})
+const removeFromCart = async () => {
+  const ask = removeAsk.value
+  if (!ask) return
+  removeAsk.value = null
+  busy.value = true
+  try {
+    await cart.remove(ask.cartItemIds)
+    if (cart.error) return say('assistant', cart.error)
+    // 뺀 상품의 버튼은 지운다 (모두 빼기는 남은 상품이 둘 이상일 때만 남긴다)
+    const gone = new Set(ask.cartItemIds)
+    ask.message.actions = ask.message.actions
+      ?.flatMap((a): ChatAction[] => {
+        if (a.kind !== 'REMOVE_CART') return [a]
+        const keep = a.cartItemIds.map((id, i) => ({ id, name: a.names[i]! })).filter((x) => !gone.has(x.id))
+        if (!keep.length || (a.cartItemIds.length > 1 && keep.length < 2)) return []
+        return [
+          a.cartItemIds.length > 1
+            ? { ...a, label: `걸린 상품 ${keep.length}개 모두 빼기`, cartItemIds: keep.map((x) => x.id), names: keep.map((x) => x.name) }
+            : a,
+        ]
+      })
+    say('assistant', `${josa(ask.names.join(', '), '을를')} 장바구니에서 뺐어요.`)
+  } finally {
+    busy.value = false
+  }
+}
+
+/**
+ * 검사할 알레르기 고르기. 지금 기준(내 정보 또는 이 대화에서 고른 것)이 미리 체크돼 있다.
+ * 내 정보와 다르게 고르면 이 대화에만 쓸지 내 정보에도 저장할지 고른다 (장바구니의 알레르기 바꾸기와 같다)
+ */
 const checkAllergyOpen = ref(false)
 const checkAllergyPicked = ref<number[]>([])
+const checkAllergySaveTo = ref<'chat' | 'me'>('chat')
 const checkAllergyError = ref('')
-const openCheckAllergy = async () => {
-  checkAllergyPicked.value = []
+const checkAllergyChanged = computed(() => !sameIds(checkAllergyPicked.value, savedAllergenIds.value))
+let checkAllergyMessage: ChatMessage | null = null
+const openCheckAllergy = async (message: ChatMessage) => {
+  checkAllergyMessage = message
+  checkAllergyPicked.value = [...(chatAllergenIds.value ?? savedAllergenIds.value)]
+  checkAllergySaveTo.value = 'chat'
   checkAllergyError.value = ''
   checkAllergyOpen.value = true
   await loadAllergens()
 }
 const saveAndCheck = async () => {
   checkAllergyError.value = ''
-  try {
-    await saveMyAllergens(checkAllergyPicked.value)
-  } catch (e) {
-    checkAllergyError.value = toApiError(e).message
-    return
+  const picked = [...checkAllergyPicked.value]
+  if (checkAllergyChanged.value && checkAllergySaveTo.value === 'me') {
+    try {
+      await saveMyAllergens(picked)
+      savedAllergenIds.value = picked
+    } catch (e) {
+      checkAllergyError.value = toApiError(e).message
+      return
+    }
   }
+  // 내 정보와 같거나 내 정보에 저장했으면 이 대화만의 알레르기는 없다
+  chatAllergenIds.value = sameIds(picked, savedAllergenIds.value) ? null : picked
   checkAllergyOpen.value = false
-  await checkCart(false)
+  if (checkAllergyMessage) checkAllergyMessage.actions = undefined
+  say('user', `${allergenNamesOf(picked)} 알레르기로 검사하기`)
+  await runCheck(pendingCheckIds, picked)
 }
 
 const retry = () => {
@@ -594,6 +729,7 @@ const askStartOver = () => {
 /** 새 대화: 지금 초안은 내역에 남기고 대화는 지운 뒤 처음 화면으로 */
 const startOver = () => {
   startOverOpen.value = false
+  chatAllergenIds.value = null
   draft.value = null
   committedCart.value = null
   messages.value = []
@@ -1149,7 +1285,6 @@ const commitWith = async (mode: 'ADD' | 'REPLACE', pay = false) => {
     say(
       'assistant',
       `장바구니에 ${allItems(current).length}개를 담았어요.${movedText}${replacedText} 더 고치고 싶으면 말씀해 주세요. 고친 뒤 다시 담을 수 있어요.`,
-      { toCart: true },
     )
     sheetOpen.value = false
     cart.load()
@@ -1205,13 +1340,14 @@ const payNow = async () => {
 
       <template v-for="m in messages" :key="m.id">
         <ChatBubble :role="m.role" :avatar="chaesoniAvatar" avatar-alt="채소니">{{ m.text }}</ChatBubble>
+        <CartCheckPicker v-if="m.pick && cart.items.length" :items="cart.items" :disabled="checking" @check="checkPicked(m, $event)" />
         <div v-if="m.role === 'assistant' && m.actions?.length" class="ai-cart__actions">
           <BaseButton
             v-for="a in m.actions"
             :key="a.label"
-            :variant="a.kind === 'KEEP' ? 'outline' : 'primary'"
+            :variant="a.kind === 'KEEP' || (a.kind === 'PICK_ALLERGY' && m.actions.length > 1) ? 'outline' : a.kind === 'REMOVE_CART' ? 'outline-danger' : 'primary'"
             size="sm"
-            :disabled="busy || (!drafting && a.kind !== 'PICK_ALLERGY')"
+            :disabled="busy || checking || (!drafting && a.kind !== 'PICK_ALLERGY' && a.kind !== 'REMOVE_CART' && a.kind !== 'CHECK')"
             @click="runAction(m, a)"
           >
             {{ a.label }}
@@ -1520,11 +1656,26 @@ const payNow = async () => {
     <BottomSheet v-model:open="checkAllergyOpen" label="알레르기 고르기">
       <div class="sheet__head">
         <h2 class="sheet__title">검사할 알레르기</h2>
-        <span class="sheet__sub">내 정보에 저장하고, 다음 AI 장보기도 이 알레르기로 시작해요.</span>
+        <span class="sheet__sub">내 정보에 저장된 알레르기는 미리 골라 뒀어요.</span>
       </div>
       <AllergenPicker v-model="checkAllergyPicked" :allergens="allergens" />
+      <fieldset v-if="checkAllergyChanged && checkAllergyPicked.length" class="sheet__list">
+        <legend class="sheet__legend">내 정보와 달라요. 어디에 적용할까요?</legend>
+        <OptionCard v-model="checkAllergySaveTo" name="check-allergy-save" value="chat" title="이 대화에만" description="내 정보는 그대로 둬요." />
+        <OptionCard v-model="checkAllergySaveTo" name="check-allergy-save" value="me" title="내 정보에도 반영" description="다음 검사와 AI 장보기도 이 알레르기로 시작해요." />
+      </fieldset>
       <NoticeBanner v-if="checkAllergyError" dot>{{ checkAllergyError }}</NoticeBanner>
-      <BaseButton block :disabled="!checkAllergyPicked.length" @click="saveAndCheck">저장하고 검사하기</BaseButton>
+      <BaseButton block :disabled="!checkAllergyPicked.length" @click="saveAndCheck">검사하기</BaseButton>
+    </BottomSheet>
+
+    <!-- 검사에서 걸린 상품 빼기 확인 -->
+    <BottomSheet v-model:open="removeOpen" label="장바구니에서 빼기">
+      <div class="sheet__head">
+        <h2 class="sheet__title">장바구니에서 뺄까요?</h2>
+        <span class="sheet__sub">{{ removeAsk?.names.join(', ') }}</span>
+      </div>
+      <BaseButton variant="outline-danger" block @click="removeFromCart">빼기</BaseButton>
+      <BaseButton variant="ghost" size="md" block @click="removeOpen = false">취소</BaseButton>
     </BottomSheet>
 
     <!-- 다시 담기: 같은 요리로 담아 둔 상품이 장바구니에 있을 때 -->

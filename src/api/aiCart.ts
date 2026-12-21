@@ -120,4 +120,13 @@ export const fetchDraftHistory = async (cursor?: string): Promise<CursorPage<Dra
   (await http.get<CursorPage<DraftHistoryItem>>(API.aiCart.drafts, { params: { cursor, size: 20 } })).data
 
 /** 내 장바구니를 저장한 알레르기로 검사 (판정·근거만, 바꾸기 없음) */
-export const checkCartAllergies = async () => (await http.get<CartAllergyCheckResponse>(API.aiCart.cartCheck)).data
+/** cartItemIds 를 주면 그 상품만 (없으면 전부), allergenIds 를 주면 내 정보 대신 그 알레르기로 (저장하지 않는다) */
+export const checkCartAllergies = async (cartItemIds?: number[], allergenIds?: number[]) =>
+  (
+    await http.get<CartAllergyCheckResponse>(API.aiCart.cartCheck, {
+      params: {
+        cartItemIds: cartItemIds?.length ? cartItemIds.join(',') : undefined,
+        allergenIds: allergenIds?.length ? allergenIds.join(',') : undefined,
+      },
+    })
+  ).data

@@ -946,9 +946,9 @@ export interface CartAllergyItem {
   matches: CartAllergyMatch[]
 }
 
-/** 내 장바구니 알레르기 검사 (GET /api/ai-cart/cart-check). 저장한 알레르기 기준, LLM 없음 */
+/** 내 장바구니 알레르기 검사 (GET /api/ai-cart/cart-check?cartItemIds=&allergenIds=). LLM 없음. 고른 상품만, 고른 알레르기로 검사할 수 있다 (없으면 전부·내 정보) */
 export interface CartAllergyCheckResponse {
-  /** 검사 기준 (내가 저장한 알레르기). 비면 검사하지 않았다 */
+  /** 검사 기준 (고른 알레르기, 없으면 내가 저장한 알레르기). 비면 검사하지 않았다 */
   allergens: string[]
   items: CartAllergyItem[]
 }

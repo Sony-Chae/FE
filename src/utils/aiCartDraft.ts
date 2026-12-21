@@ -521,7 +521,7 @@ export const chatPaymentText = (p: ChatPaymentResponse, format: (n: number) => s
 
 /**
  * 검사 결과를 채소니 말로: 기준 → 들어 있는 상품(근거) → 표시가 없어 확인할 상품 → 바꾸는 곳.
- * 저장한 알레르기가 없거나 장바구니가 비면 null (화면이 따로 안내한다). 바꾸기는 장바구니에서 한다 (2026-12-21)
+ * 저장한 알레르기가 없거나 장바구니가 비면 null (화면이 따로 안내한다). 들어 있는 상품은 답 아래 [빼기] 로 뺀다
  */
 export const cartCheckText = (result: CartAllergyCheckResponse) => {
   if (!result.allergens.length || !result.items.length) return null
@@ -539,6 +539,6 @@ export const cartCheckText = (result: CartAllergyCheckResponse) => {
     lines.push(`${josa(unconfirmed.map((i) => i.productName).join(', '), '은는')} 알레르기 표시가 없어 직접 확인해 주세요.`)
   }
   if (!present.length && !unconfirmed.length) lines.push('걸리는 상품이 없어요.')
-  else if (present.length) lines.push('다른 상품으로 바꾸려면 장바구니에서 빼고 다시 골라 주세요.')
+  else if (present.length) lines.push('아래 버튼으로 장바구니에서 뺄 수 있어요.')
   return lines.join(' ')
 }
