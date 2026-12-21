@@ -4,7 +4,8 @@
  * 쿠폰함은 하단 탭에서 빠져 여기서 들어간다.
  * API
  * - (회원) GET /api/users/me, POST /api/auth/logout
- * - (알레르기) GET /api/allergens, GET·PUT /api/users/me/allergens — 저장하면 다음 AI 장보기가 이 알레르기로 시작한다
+ * - (알레르기) GET /api/allergens, GET·PUT /api/users/me/allergens — 저장하면 다음 AI 장보기가 이 알레르기로 시작한다.
+ *   없으면 [등록하기], 있으면 [수정하기]. 시트를 열면 지금 등록된 알레르기가 골라진 채로 시작한다
  * - (다이어트 중) GET·PUT /api/users/me/diet — 켜 두면 다음 AI 장보기가 열량 낮은 상품을 우선한다
  * - (알림) GET·PUT /api/users/me/notification-settings
  */
@@ -18,6 +19,7 @@ import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseSwitch from '@/components/base/BaseSwitch.vue'
+import SettingRow from '@/components/base/SettingRow.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import SectionCard from '@/components/composite/SectionCard.vue'
 import SummaryRow from '@/components/composite/SummaryRow.vue'
@@ -159,10 +161,11 @@ onMounted(() =>
     </SectionCard>
 
     <SectionCard v-if="myAllergens !== null" title="건강 정보">
-      <SummaryRow label="알레르기" :value="myAllergens.map((a) => a.name).join(' · ') || '등록 안 함'" />
-      <template #action>
-        <BaseButton variant="ghost" size="sm" @click="openAllergy">{{ myAllergens.length ? '바꾸기' : '등록하기' }}</BaseButton>
-      </template>
+      <SettingRow label="알레르기" :description="myAllergens.map((a) => a.name).join(' · ') || '등록한 알레르기가 없어요'">
+        <template #action>
+          <BaseButton variant="ghost" size="sm" @click="openAllergy">{{ myAllergens.length ? '수정하기' : '등록하기' }}</BaseButton>
+        </template>
+      </SettingRow>
       <BaseSwitch
         v-if="lowCalorie !== null"
         :model-value="lowCalorie"
@@ -188,7 +191,7 @@ onMounted(() =>
 
     <template #footer><BottomTabBar /></template>
 
-    <BottomSheet v-model:open="allergyOpen" label="알레르기 등록">
+    <BottomSheet v-model:open="allergyOpen" :label="myAllergens?.length ? '알레르기 수정' : '알레르기 등록'">
       <SheetHeader>알레르기<template #description>AI 장보기가 고른 알레르기가 든 상품을 빼고 담아요.</template></SheetHeader>
       <AllergenPicker v-model="allergyPicked" :allergens="allergens" />
       <NoticeBanner v-if="allergyError" dot>{{ allergyError }}</NoticeBanner>

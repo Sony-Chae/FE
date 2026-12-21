@@ -195,7 +195,7 @@ const buyNow = async () => {
 </script>
 
 <template>
-  <PageLayout :padded="false">
+  <PageLayout :padded="false" background="surface">
     <template #header>
       <AppHeader title="" show-cart :cart-count="cart.count" @cart-click="router.push('/cart')" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')" />
     </template>
@@ -218,13 +218,13 @@ const buyNow = async () => {
         <CouponReceiveCard v-if="coupon" :promo="coupon.promo" :status="coupon.status" @claim="claim" @timeout="loadCoupon" />
         <NoticeBanner v-if="claimError" dot>{{ claimError }}</NoticeBanner>
 
-        <SectionCard>
+        <SectionCard divided>
           <SummaryRow label="재고" :value="stockLabel" />
           <SummaryRow v-if="detail.capacity" label="용량" :value="detail.capacity" />
           <SummaryRow v-if="detail.manufacturer" label="제조사" :value="detail.manufacturer" />
         </SectionCard>
 
-        <SectionCard v-for="t in longTexts" :key="t.title" :title="t.title">
+        <SectionCard v-for="t in longTexts" :key="t.title" divided :title="t.title">
           <BaseText as="p" variant="description">{{ t.text }}</BaseText>
         </SectionCard>
       </div>

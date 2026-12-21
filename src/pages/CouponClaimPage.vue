@@ -97,12 +97,12 @@ onBeforeUnmount(() => clearInterval(timer))
     <BaseText v-else-if="!error && !all.length" as="p" variant="status">지금 받을 수 있는 쿠폰이 없어요</BaseText>
 
     <section v-if="today.length" class="claim__section">
-      <BaseText as="h2" variant="subtitle">오늘의 쿠폰</BaseText>
+      <BaseText as="h2" variant="section">오늘의 쿠폰</BaseText>
       <CouponReceiveCard v-for="c in today" :key="c.promo.id" :promo="c.promo" :status="c.status" @claim="claim(c)" @timeout="load" />
     </section>
 
     <section v-if="special.length" class="claim__section">
-      <BaseText as="h2" variant="subtitle">특별 쿠폰</BaseText>
+      <BaseText as="h2" variant="section">특별 쿠폰</BaseText>
       <CouponReceiveCard v-for="c in special" :key="c.promo.id" :promo="c.promo" :status="c.status" @claim="claim(c)" @timeout="load" />
     </section>
 

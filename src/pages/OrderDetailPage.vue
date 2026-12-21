@@ -51,6 +51,7 @@ const items = computed<OrderItem[]>(() =>
   (order.value?.items ?? []).map((i) => ({
     productId: i.productId,
     name: i.productName,
+    imageUrl: i.imageUrl,
     tone: 'neutral',
     quantity: i.quantity,
     originalPrice: i.originalPrice,

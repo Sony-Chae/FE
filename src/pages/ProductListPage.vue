@@ -92,7 +92,7 @@ watch(
 </script>
 
 <template>
-  <PageLayout>
+  <PageLayout background="surface">
     <template #header>
       <AppHeader :title="parent?.name ?? '전체 상품'" :back-to="filter.keyword ? '/' : undefined" show-cart :cart-count="cart.count" @cart-click="router.push('/cart')" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')">
         <template v-if="filter.keyword" #search>

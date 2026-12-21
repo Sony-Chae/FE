@@ -52,13 +52,15 @@ const confirmDelete = async () => {
 </script>
 
 <template>
-  <PageLayout>
+  <PageLayout background="surface">
     <template #header>
       <AppHeader title="AI 장보기 내역" back-fallback="/ai-cart" />
     </template>
 
     <div class="history">
-      <DraftHistoryRow v-for="d in items" :key="d.draftId" :item="d" :disabled="deleteBusy" @delete="askDelete(d)" />
+      <div class="history__list">
+        <DraftHistoryRow v-for="d in items" :key="d.draftId" :item="d" :disabled="deleteBusy" @delete="askDelete(d)" />
+      </div>
 
       <template v-if="error">
         <NoticeBanner dot>{{ error }}</NoticeBanner>
@@ -92,5 +94,10 @@ const confirmDelete = async () => {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+.history__list {
+  display: flex;
+  flex-direction: column;
 }
 </style>

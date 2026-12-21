@@ -10,7 +10,7 @@
  * 영역마다 따로 불러와서 하나가 실패해도 나머지는 보인다.
  * 헤더 장바구니 개수는 stores/cart.ts (GET /api/cart), 안 읽은 알림 수는 stores/notifications.ts. 타임세일 영역은 이 레포에 없다.
  */
-import BaseText from '@/components/base/BaseText.vue'
+import SectionCard from '@/components/composite/SectionCard.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { fetchTodayCoupons, type ClaimableCoupon } from '@/api/coupons'
@@ -82,7 +82,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <PageLayout>
+  <PageLayout background="surface">
     <template #header>
       <AppHeader
         variant="home"
@@ -112,13 +112,10 @@ onMounted(() => {
       @select="(key) => router.push({ path: '/products', query: { categoryId: key } })"
     />
 
-    <RankingList v-if="best.length" :items="best" :title="`최근 3일 많이 팔린 TOP ${best.length}`" />
+    <RankingList v-if="best.length" :items="best" :title="`많이 팔린 TOP ${best.length}`" />
 
-    <section v-if="deals.length" class="home__section">
-      <div class="home__section-head">
-        <BaseText as="h2" variant="heading">지금 할인 중</BaseText>
-        <BaseButton variant="link" to="/products?discountOnly=true">전체보기</BaseButton>
-      </div>
+    <SectionCard v-if="deals.length" heading="feed" eyebrow="SALE" title="지금 할인 중">
+      <template #action><BaseButton variant="link" to="/products?discountOnly=true">전체보기</BaseButton></template>
       <div class="home__deals">
         <ProductCard
           v-for="d in deals"
@@ -132,25 +129,13 @@ onMounted(() => {
           :to="`/products/${d.id}`"
         />
       </div>
-    </section>
+    </SectionCard>
 
     <template #footer><BottomTabBar /></template>
   </PageLayout>
 </template>
 
 <style scoped>
-.home__section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2-5);
-}
-
-.home__section-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
 .home__deals {
   display: flex;
   gap: var(--space-2-5);

@@ -100,11 +100,12 @@ const poll = () => {
 }
 onUnmounted(() => clearInterval(timer))
 
-/** OrderItemRow 가 쓰는 모양으로 맞춘다. 카테고리가 없어 썸네일 색은 기본값이다 */
+/** OrderItemRow 가 쓰는 모양으로 맞춘다. 사진이 없을 때 썸네일 색은 기본값이다 */
 const items = computed<OrderItem[]>(() =>
   (order.value?.items ?? []).map((i) => ({
     productId: i.productId,
     name: i.productName,
+    imageUrl: i.imageUrl,
     tone: 'neutral',
     quantity: i.quantity,
     originalPrice: i.originalPrice,

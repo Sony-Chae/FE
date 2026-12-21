@@ -17,8 +17,6 @@ withDefaults(defineProps<{
     | 'strong'
     | 'legend'
     | 'section'
-    | 'subtitle'
-    | 'heading'
     | 'eyebrow'
     | 'title'
     | 'count'
@@ -94,16 +92,6 @@ defineSlots<{
 }
 
 /* 쇼핑 화면 섹션 머리(SectionHeading)의 제목 위 초록 라벨. 큰 제목은 title */
-.base-text--subtitle {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-black);
-}
-
-.base-text--heading {
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-black);
-}
-
 .base-text--eyebrow {
   font-size: var(--text-xs);
   font-weight: var(--weight-heavy);

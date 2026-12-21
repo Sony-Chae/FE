@@ -103,7 +103,7 @@ const rows = computed(() => entries.value.filter((e) => MATCH[filter.value].incl
 
     <WalletBalanceCard :balance="balance" />
 
-    <BaseText as="h2" variant="heading" class="wallet__title">거래 내역</BaseText>
+    <BaseText as="h2" variant="section" class="wallet__title">거래 내역</BaseText>
     <div class="wallet__filters">
       <BaseChip v-for="f in filters" :key="f.key" :selected="filter === f.key" @click="filter = f.key">{{ f.label }}</BaseChip>
     </div>

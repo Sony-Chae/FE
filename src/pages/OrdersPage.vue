@@ -69,14 +69,16 @@ const visible = computed(() =>
 </script>
 
 <template>
-  <PageLayout>
+  <PageLayout background="surface">
     <template #header>
       <AppHeader back-to="/my" title="주문 관리" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')" class="orders__header">
         <BaseTabs v-model="filter" :tabs="filters" label="주문 상태" compact />
       </AppHeader>
     </template>
 
-    <OrderCard v-for="o in visible" :key="o.orderId" :order="o" :to="`/orders/${o.orderId}`" />
+    <div class="orders__list">
+      <OrderCard v-for="o in visible" :key="o.orderId" :order="o" :to="`/orders/${o.orderId}`" />
+    </div>
 
     <NoticeBanner v-if="error" dot>{{ error }}</NoticeBanner>
     <BaseButton v-if="hasNext" variant="ghost" size="md" block :disabled="loading" @click="loadMore">더 보기</BaseButton>
@@ -89,6 +91,11 @@ const visible = computed(() =>
 <style scoped>
 .orders__header {
   padding-bottom: 0;
+}
+
+.orders__list {
+  display: flex;
+  flex-direction: column;
 }
 
 .orders__more {
