@@ -87,7 +87,7 @@ defineSlots<{
 .product-card--grid {
   min-width: 0;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .product-card__body {
@@ -95,7 +95,7 @@ defineSlots<{
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-tight);
 }
 
 .product-card--horizontal .product-card__name {

@@ -79,7 +79,7 @@ const insufficient = computed(() => props.item.stockStatus === 'INSUFFICIENT')
 .cart-row {
   display: flex;
   gap: var(--space-3);
-  padding: 14px 0;
+  padding: var(--space-3-5) 0;
 }
 
 .cart-row--soldout {
@@ -91,13 +91,13 @@ const insufficient = computed(() => props.item.stockStatus === 'INSUFFICIENT')
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
-  margin: 2px 0 0;
+  margin: var(--space-half) 0 0;
   accent-color: var(--color-brand);
 }
 
 .cart-row__check--off {
   border: 2px solid var(--color-border-dashed);
-  border-radius: 4px;
+  border-radius: var(--radius-tiny);
 }
 
 .cart-row__body {
@@ -105,7 +105,7 @@ const insufficient = computed(() => props.item.stockStatus === 'INSUFFICIENT')
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .cart-row__top {
@@ -125,7 +125,7 @@ const insufficient = computed(() => props.item.stockStatus === 'INSUFFICIENT')
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: -4px -4px 0 0;
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0 0;
   border: 0;
   background: transparent;
   color: var(--color-text-muted);

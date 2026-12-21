@@ -5,6 +5,7 @@
  * API(쿠폰): GET /api/users/me/coupons?status=&cursor=
  * 타임세일 쿠폰 안내는 이 레포 범위가 아니다.
  */
+import BaseText from '@/components/base/BaseText.vue'
 import { ref, useTemplateRef, watch } from 'vue'
 import { fetchMyCoupons } from '@/api/coupons'
 import PageLayout from '@/components/layout/PageLayout.vue'
@@ -54,17 +55,9 @@ watch(tab, reset, { immediate: true })
       <NoticeBanner dot>{{ error }}</NoticeBanner>
       <BaseButton variant="outline" size="md" block @click="loadMore">다시 시도</BaseButton>
     </template>
-    <p v-else-if="loading" class="coupons__status" role="status">불러오는 중…</p>
-    <p v-else-if="loaded && !items.length" class="coupons__status">쿠폰이 없어요</p>
+    <BaseText v-else-if="loading" as="p" variant="status" role="status">불러오는 중…</BaseText>
+    <BaseText v-else-if="loaded && !items.length" as="p" variant="status">쿠폰이 없어요</BaseText>
     <div ref="bottom" aria-hidden="true" />
 
   </PageLayout>
 </template>
-
-<style scoped>
-.coupons__status {
-  padding: var(--space-8) 0;
-  text-align: center;
-  color: var(--color-text-muted);
-}
-</style>

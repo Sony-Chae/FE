@@ -29,9 +29,9 @@ defineSlots<{ default(): unknown }>()
 .base-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   align-self: flex-start;
-  padding: 3px var(--space-2);
+  padding: var(--space-tight) var(--space-2);
   border-radius: var(--radius-xs);
   font-size: var(--text-caption);
   font-weight: var(--weight-heavy);
@@ -41,15 +41,15 @@ defineSlots<{ default(): unknown }>()
 
 .base-badge--pill {
   border-radius: var(--radius-full);
-  padding: var(--space-1) 10px;
+  padding: var(--space-1) var(--space-2-5);
   font-size: var(--text-xs);
 }
 
 .base-badge__dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
-  background: currentcolor;
+  border-radius: var(--radius-round);
+  background: var(--badge-dot, currentcolor);
 }
 
 .base-badge--brand {

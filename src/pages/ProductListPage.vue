@@ -9,6 +9,7 @@
  * - GET /api/categories
  * 헤더 장바구니 개수는 stores/cart.ts (GET /api/cart).
  */
+import BaseText from '@/components/base/BaseText.vue'
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchCategories, fetchProductCount, fetchProducts } from '@/api/products'
@@ -109,7 +110,7 @@ watch(
 
     <h1 v-if="filter.keyword" class="sr-only">'{{ filter.keyword }}' 검색 결과</h1>
     <div class="list__bar">
-      <span class="list__count tabular" role="status">{{ total === null ? '' : `${filter.keyword ? '검색 결과' : '상품'} ${total.toLocaleString('ko-KR')}개` }}</span>
+      <BaseText as="span" variant="count" class="tabular" role="status">{{ total === null ? '' : `${filter.keyword ? '검색 결과' : '상품'} ${total.toLocaleString('ko-KR')}개` }}</BaseText>
       <div class="list__options">
         <BaseChip :selected="filter.discountOnly" @click="change({ discountOnly: filter.discountOnly ? undefined : 'true' })">할인만</BaseChip>
         <BaseChip :selected="filter.includeSoldOut" @click="change({ includeSoldOut: filter.includeSoldOut ? undefined : 'true' })">
@@ -139,11 +140,11 @@ watch(
       <NoticeBanner dot>{{ error }}</NoticeBanner>
       <BaseButton variant="outline" size="md" block @click="loadMore">다시 시도</BaseButton>
     </template>
-    <p v-else-if="loading" class="list__status" role="status">불러오는 중…</p>
-    <p v-else-if="loaded && !items.length" class="list__status">
+    <BaseText v-else-if="loading" as="p" variant="status" role="status">불러오는 중…</BaseText>
+    <BaseText v-else-if="loaded && !items.length" as="p" variant="status">
       <template v-if="filter.keyword">'{{ filter.keyword }}'에 맞는 상품이 없어요.<br />띄어쓰기를 바꾸거나 다른 말로 찾아보세요.</template>
       <template v-else>조건에 맞는 상품이 없어요.<br />다른 카테고리로 찾아보세요.</template>
-    </p>
+    </BaseText>
     <div ref="bottom" aria-hidden="true" />
 
     <BottomSheet v-model:open="sortOpen" label="정렬">
@@ -176,23 +177,12 @@ watch(
 
 .list__options {
   display: flex;
-  gap: 6px;
-}
-
-.list__count {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
+  gap: var(--space-1-5);
 }
 
 .list__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) 10px;
-}
-
-.list__status {
-  padding: var(--space-8) 0;
-  text-align: center;
-  color: var(--color-text-muted);
+  gap: var(--space-4) var(--space-2-5);
 }
 </style>

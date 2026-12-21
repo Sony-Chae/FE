@@ -44,6 +44,44 @@
         "function-disallowed-list": null,
         "color-hex-length": null
       }
+    },
+    {
+      "files": [
+        "src/pages/**/*.vue"
+      ],
+      "rules": {
+        "property-allowed-list": [
+          "display",
+          "position",
+          "inset",
+          "top",
+          "bottom",
+          "left",
+          "right",
+          "z-index",
+          "order",
+          "width",
+          "height",
+          "box-sizing",
+          "aspect-ratio",
+          "/^(min|max)-(width|height)$/",
+          "/^(flex|grid|align|justify|place|overflow|margin|padding)(-.+)?$/",
+          "gap",
+          "row-gap",
+          "column-gap",
+          "scrollbar-width",
+          "isolation"
+        ],
+        "selector-pseudo-class-disallowed-list": [
+          "deep",
+          "global"
+        ],
+        "declaration-property-value-disallowed-list": {
+          "/^(gap|margin|padding|row-gap|column-gap)/": [
+            "/\\dpx/"
+          ]
+        }
+      }
     }
   ]
 }

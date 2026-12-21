@@ -36,7 +36,7 @@ const id = useId()
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: 14px var(--space-4);
+  padding: var(--space-3-5) var(--space-4);
   border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
@@ -50,7 +50,7 @@ const id = useId()
 .address-option__radio {
   width: 22px;
   height: 22px;
-  margin: 2px 0 0;
+  margin: var(--space-half) 0 0;
   accent-color: var(--color-brand);
 }
 
@@ -64,7 +64,7 @@ const id = useId()
 .address-option__title {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   font-size: var(--text-lg);
 }
 

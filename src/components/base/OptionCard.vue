@@ -50,7 +50,7 @@ const id = useId()
   align-items: center;
   gap: var(--space-3);
   min-height: var(--size-touch);
-  padding: 14px var(--space-4);
+  padding: var(--space-3-5) var(--space-4);
   border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
@@ -80,7 +80,7 @@ const id = useId()
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
 }
 
 .option-card__title {

@@ -41,7 +41,7 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
   display: inline-flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .price-tag__rate {
@@ -66,7 +66,7 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 .price-tag--stacked {
   flex-direction: column;
   align-items: flex-end;
-  gap: 1px;
+  gap: var(--space-hairline);
 }
 
 .price-tag--muted .price-tag__rate,

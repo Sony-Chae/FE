@@ -73,3 +73,37 @@ export const AllVariants: Story = {
     </div>`,
   }),
 }
+
+export const Accent: Story = {
+  args: { variant: 'accent', size: 'md' },
+  render: (args) => ({ components: { BaseButton }, setup: () => ({ args }), template: `<BaseButton v-bind="args">＋ 충전하기</BaseButton>` }),
+}
+
+export const Muted: Story = {
+  args: { variant: 'muted', size: 'md' },
+  render: (args) => ({ components: { BaseButton }, setup: () => ({ args }), template: `<BaseButton v-bind="args">선택 삭제</BaseButton>` }),
+}
+
+export const Category: Story = {
+  args: { variant: 'category', size: 'md' },
+  render: (args) => ({ components: { BaseButton }, setup: () => ({ args }), template: `<BaseButton v-bind="args">채소 › 뿌리채소</BaseButton>` }),
+}
+
+export const Link: Story = {
+  args: { variant: 'link', size: 'md' },
+  render: (args) => ({ components: { BaseButton }, setup: () => ({ args }), template: `<BaseButton v-bind="args">전체보기</BaseButton>` }),
+}
+
+export const OnBrand: Story = {
+  args: { variant: 'on-brand', size: 'md' },
+  render: (args) => ({ components: { BaseButton }, setup: () => ({ args }), template: `<BaseButton v-bind="args">로그인 없이 둘러보기</BaseButton>` }),
+}
+
+export const Promo: Story = {
+  args: { variant: 'promo', size: 'md' },
+  render: (args) => ({
+    components: { BaseButton, BaseIcon },
+    setup: () => ({ args }),
+    template: '<BaseButton v-bind="args"><BaseIcon name="plus" :size="16" />받기</BaseButton>',
+  }),
+}

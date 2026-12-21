@@ -55,7 +55,7 @@ const visible = computed(() => (expanded.value ? props.items : props.items.slice
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: 14px var(--space-4);
+  padding: var(--space-3-5) var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
 }
@@ -93,7 +93,7 @@ const visible = computed(() => (expanded.value ? props.items : props.items.slice
   align-items: center;
   gap: var(--space-3);
   min-height: var(--size-touch);
-  padding: 10px 0;
+  padding: var(--space-2-5) 0;
   color: inherit;
   text-decoration: none;
 }
@@ -115,7 +115,7 @@ const visible = computed(() => (expanded.value ? props.items : props.items.slice
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
 }
 
 .ranking__name {

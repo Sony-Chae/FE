@@ -57,7 +57,7 @@ const STATE_LABEL = { done: '완료', active: '진행 중', pending: '' } as con
   align-items: center;
   justify-content: center;
   border: 2px solid var(--color-border-dashed);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   font-size: var(--text-sm);
   font-weight: var(--weight-black);
   color: var(--color-text-muted);
@@ -80,7 +80,7 @@ const STATE_LABEL = { done: '완료', active: '진행 중', pending: '' } as con
   inset: -2px;
   border: 2px solid transparent;
   border-top-color: var(--color-brand);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   animation: process-steps-spin 0.9s linear infinite;
 }
 

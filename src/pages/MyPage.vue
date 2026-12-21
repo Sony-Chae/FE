@@ -8,6 +8,7 @@
  * - (다이어트 중) GET·PUT /api/users/me/diet — 켜 두면 다음 AI 장보기가 열량 낮은 상품을 우선한다
  * - (알림) GET·PUT /api/users/me/notification-settings
  */
+import SheetHeader from '@/components/composite/SheetHeader.vue'
 import { onMounted, ref } from 'vue'
 import { toApiError } from '@/api/http'
 import { fetchNotificationEnabled, updateNotificationEnabled } from '@/api/notifications'
@@ -149,6 +150,9 @@ onMounted(() =>
     </SectionCard>
 
     <SectionCard title="쇼핑">
+      <SummaryRow label="주문내역">
+        <BaseButton variant="ghost" size="sm" to="/orders" aria-label="주문내역 보기">보기</BaseButton>
+      </SummaryRow>
       <SummaryRow label="쿠폰함">
         <BaseButton variant="ghost" size="sm" to="/coupons">보기</BaseButton>
       </SummaryRow>
@@ -185,31 +189,10 @@ onMounted(() =>
     <template #footer><BottomTabBar /></template>
 
     <BottomSheet v-model:open="allergyOpen" label="알레르기 등록">
-      <div class="sheet__head">
-        <h2 class="sheet__title">알레르기</h2>
-        <span class="sheet__sub">AI 장보기가 고른 알레르기가 든 상품을 빼고 담아요.</span>
-      </div>
+      <SheetHeader>알레르기<template #description>AI 장보기가 고른 알레르기가 든 상품을 빼고 담아요.</template></SheetHeader>
       <AllergenPicker v-model="allergyPicked" :allergens="allergens" />
       <NoticeBanner v-if="allergyError" dot>{{ allergyError }}</NoticeBanner>
       <BaseButton block :disabled="allergySaving || !allergens.length" @click="saveAllergy">저장하기</BaseButton>
     </BottomSheet>
   </PageLayout>
 </template>
-
-<style scoped>
-.sheet__head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sheet__title {
-  font-size: 19px;
-  font-weight: var(--weight-black);
-}
-
-.sheet__sub {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-</style>

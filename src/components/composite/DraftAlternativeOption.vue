@@ -47,7 +47,7 @@ const model = defineModel<number | null>()
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   font-size: var(--text-lg);
 }
 

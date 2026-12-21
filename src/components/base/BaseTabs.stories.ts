@@ -39,3 +39,7 @@ export const Scrollable: Story = {
     modelValue: '0',
   },
 }
+
+export const Compact: Story = {
+  args: { compact: true, label: '주문 상태', modelValue: 'all', tabs: [{ key: 'all', label: '주문내역' }, { key: 'canceled', label: '주문 취소' }] },
+}

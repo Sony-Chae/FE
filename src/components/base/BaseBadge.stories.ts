@@ -34,10 +34,10 @@ export const OrderStatuses: Story = {
   render: () => ({
     components: { BaseBadge },
     template: `<div style="display:flex;gap:6px;flex-wrap:wrap">
-      <BaseBadge tone="brand-soft" shape="pill">결제 완료</BaseBadge>
+      <BaseBadge tone="brand-soft" shape="square">결제 완료</BaseBadge>
       <BaseBadge tone="sale-soft" shape="pill">결제 실패</BaseBadge>
-      <BaseBadge tone="neutral" shape="pill">예약 만료</BaseBadge>
-      <BaseBadge tone="neutral" shape="pill">주문 취소</BaseBadge>
+      <BaseBadge tone="neutral" shape="square">주문서 만료</BaseBadge>
+      <BaseBadge tone="neutral" shape="square">주문 취소</BaseBadge>
     </div>`,
   }),
 }

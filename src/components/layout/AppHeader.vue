@@ -145,11 +145,11 @@ const goBack = useGoBack()
 }
 
 .app-header--title {
-  padding: 18px 18px 0;
+  padding: var(--space-4-5) var(--space-4-5) 0;
 }
 
 .app-header--home {
-  padding: 14px 18px var(--space-3);
+  padding: var(--space-3-5) var(--space-4-5) var(--space-3);
 }
 
 .app-header__bar {
@@ -265,8 +265,8 @@ const goBack = useGoBack()
   right: 4px;
   min-width: 18px;
   height: 18px;
-  padding: 0 4px;
-  border-radius: 9px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-control);
   background: var(--color-sale);
   color: var(--color-text-on-brand);
   font-size: var(--text-caption);
@@ -277,7 +277,7 @@ const goBack = useGoBack()
 }
 
 .app-header__below {
-  margin-top: 10px;
+  margin-top: var(--space-2-5);
 }
 
 .app-header--back .app-header__below {

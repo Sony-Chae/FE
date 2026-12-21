@@ -111,7 +111,7 @@ onBeforeUnmount(() => clearInterval(timer))
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 /* 점은 6px이지만 터치 영역은 넓힌다 */
@@ -121,7 +121,7 @@ onBeforeUnmount(() => clearInterval(timer))
   height: 6px;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-dot);
   background: var(--color-border-dashed);
   cursor: pointer;
   transition: width var(--duration-base) var(--ease-out);

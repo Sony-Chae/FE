@@ -31,9 +31,9 @@ export const TabRoot: Story = {
     components: { PageLayout, AppHeader, BottomTabBar, SectionCard },
     setup: () => ({ args }),
     template: `<PageLayout v-bind="args">
-      <template #header><AppHeader variant="title" title="주문 내역" /></template>
+      <template #header><AppHeader variant="title" title="마이" /></template>
       <SectionCard v-for="i in 3" :key="i">카드 {{ i }}</SectionCard>
-      <template #footer><BottomTabBar active="orders" /></template>
+      <template #footer><BottomTabBar active="my" /></template>
     </PageLayout>`,
   }),
 }

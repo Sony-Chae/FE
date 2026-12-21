@@ -4,6 +4,8 @@ Vue 3 + TypeScript + Vite 모바일 웹앱. 디자인 원본은 캔버스 **디�
 
 ## 0. 시작 전 확인
 
+- UI 변경 전 [리팩토링 기록과 이후 작업 방법](../docs/ui-refactor.md)을 읽고, 영향 받는 화면과 유지할 상태를 기록한다.
+
 - Storybook MCP(`mart-storybook`)가 연결되어 있는지 확인한다. 연결이 안 되어 있으면 사용자에게
   "`npm run storybook`을 먼저 실행해 주세요"라고 말하고, 그동안은 `src/components/**/*.vue`의 JSDoc을 읽는다.
 - 컴포넌트의 props·사용법 질문은 소스 추측이 아니라 MCP `docs-list` / `docs-show`로 답한다.
@@ -39,8 +41,9 @@ Vue 3 + TypeScript + Vite 모바일 웹앱. 디자인 원본은 캔버스 **디�
 3. 매핑에 쓸 컴포넌트마다 `docs-show`로 정확한 props·slots·events를 확인한다.
 4. `docs/screen-map.md`에서 그 화면의 API를 확인하고, 페이지 상단 JSDoc에 API 목록을 적는다.
 5. 페이지를 조립한다 (아래 규칙).
-6. 새 컴포넌트를 만들었거나 스타일을 바꿨다면 `stories-preview`로 확인한다.
-7. `npm run typecheck && npm run lint:style`을 통과시킨다.
+6. `stories-preview`가 반환한 주소를 열고 기존 상태와 새 상태를 같은 너비에서 비교한다. 공통 토큰을 바꿨다면 사용하는 화면도 확인한다.
+7. `npm run typecheck && npm run lint:style`을 실행한다. lint:style에 포함된 `check:ui`는 스토리 파일과 export의 존재를 확인한다. 실제 렌더링은 별도로 확인한다.
+8. `npm run build && npm run build-storybook`으로 두 빌드를 확인하고 변경한 역할과 진입 경로를 Guide와 화면 대응표에 반영한다.
 
 ## 3. 반드시 지킬 규칙
 
@@ -51,7 +54,7 @@ Vue 3 + TypeScript + Vite 모바일 웹앱. 디자인 원본은 캔버스 **디�
 
 **토큰만 사용**
 - 색: `var(--color-*)` 같은 semantic 토큰만. hex(`#fff`), 색 이름(`red`), `rgb()`는 stylelint가 에러로 막는다.
-- 간격 `--space-1~8`, 둥글기 `--radius-*`, 글자 크기 `--text-*`, 굵기 `--weight-*`.
+- 간격 `--space-*`, 둥글기 `--radius-*`, 글자 크기 `--text-*`, 굵기 `--weight-*`.
 - 원본은 `src/styles/tokens.css`. 필요한 토큰이 없으면 거기에 semantic 토큰을 추가하고, 컴포넌트에서 primitive(`--green-600`)를 직접 쓰지 않는다.
 - 쿠폰 홍보는 `--color-promo*`(노랑·주황), 타임세일은 검정·빨강. 둘을 섞지 않는다.
 - 인라인 `style=""`은 크기·진행률처럼 **값이 런타임에 계산되는 경우만** 허용.
@@ -111,11 +114,13 @@ src/
   components/base|composite|layout   디자인 시스템 (+ .stories.ts)
   composables/           useCountdown
   pages/                 화면 (라우트 = 캔버스 보드)
-  router/index.ts        라우트, meta.tab = 하단 탭 활성 (home/orders/wallet/my. AI 장보기 탭은 화면에 탭바가 없다)
+  router/index.ts        라우트, meta.tab = 하단 탭 활성 (home/wallet/my. /orders는 my 활성화. AI 장보기 화면은 하단 입력창 사용)
   types/domain.ts        API 응답 타입 (도메인별)
   mocks/data.ts          API 연결 전 목업 (금액은 캔버스 예시와 같음)
   api/endpoints.ts       API 경로 + 원칙
 docs/screen-map.md       화면 → 컴포넌트 → API 매핑표
+../docs/ui-refactor.md   UI 변경 전후 비교와 작업 절차
+scripts/check-ui.mjs     페이지·컴포넌트·스토리 구조 검사
 ```
 
 ## 6. 하지 말 것

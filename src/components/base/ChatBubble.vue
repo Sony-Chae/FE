@@ -5,7 +5,9 @@
  */
 withDefaults(
   defineProps<{
-    /** 누가 말했는지 */
+    /** 답변 대기 중 발광 효과 */
+    thinking?: boolean
+    /** 메시지 발신자 */
     role?: 'user' | 'assistant'
     /** assistant 말풍선 왼쪽에 띄울 얼굴 이미지 주소. 비우면 얼굴 없이 */
     avatar?: string
@@ -16,14 +18,18 @@ withDefaults(
 )
 
 defineSlots<{
+  /** 기본 이미지 대신 사용할 발신자 그림 */
+  avatar?(): unknown
   /** 말 내용 */
   default(): unknown
 }>()
 </script>
 
 <template>
-  <div class="chat-bubble" :class="`chat-bubble--${role}`">
-    <img v-if="avatar && role === 'assistant'" :src="avatar" :alt="avatarAlt" class="chat-bubble__avatar" />
+  <div class="chat-bubble" :class="[`chat-bubble--${role}`, { 'chat-bubble--thinking': thinking }]">
+    <slot v-if="role === 'assistant'" name="avatar">
+      <img v-if="avatar" :src="avatar" :alt="avatarAlt" class="chat-bubble__avatar" />
+    </slot>
     <p class="chat-bubble__text"><slot /></p>
   </div>
 </template>
@@ -35,7 +41,8 @@ defineSlots<{
   gap: var(--space-2);
 }
 
-.chat-bubble__avatar {
+.chat-bubble__avatar,
+.chat-bubble :slotted(img) {
   flex: none;
   width: 40px;
   height: 36px;
@@ -67,5 +74,17 @@ defineSlots<{
 .chat-bubble--assistant .chat-bubble__text {
   background: var(--color-bg-surface);
   color: var(--color-text-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chat-bubble--thinking {
+    animation: thinking 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes thinking {
+  to {
+    filter: drop-shadow(0 2px 6px var(--color-border-brand-dashed));
+  }
 }
 </style>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 필터 칩. 여러 개 중 하나를 고르는 필터(주문 내역의 전체/결제 완료/취소·실패)에 쓴다.
+ * 필터 칩. 여러 개 중 하나를 고르는 필터(지갑의 전체/충전/결제·환불)에 쓴다.
  * tone="soft"는 탭 아래 세부 항목처럼 한 단계 낮은 필터에 쓴다.
  * tone="outline"은 흰 카드·시트 위에서 여러 개를 켜고 끄는 칩 (알레르기, 더 담을 재료). 선택하면 연한 초록.
  * 콘텐츠 영역을 바꾸는 전환이면 BaseTabs를 쓴다.
@@ -40,6 +40,7 @@ defineSlots<{ default(): unknown }>()
 
 <style scoped>
 .base-chip {
+  position: relative;
   height: 36px;
   padding: 0 var(--space-4);
   border-radius: var(--radius-full);
@@ -49,6 +50,15 @@ defineSlots<{ default(): unknown }>()
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   cursor: pointer;
+}
+
+.base-chip::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: var(--size-touch);
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .base-chip--selected {

@@ -165,7 +165,7 @@ const similarDish = computed(() => props.item?.grade === 'AMBIGUOUS' && props.it
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
 }
 
 .draft-item__name {
@@ -186,7 +186,7 @@ const similarDish = computed(() => props.item?.grade === 'AMBIGUOUS' && props.it
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  margin-top: 2px;
+  margin-top: var(--space-half);
 }
 
 .draft-item__price {

@@ -77,7 +77,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   gap: var(--space-3);
   max-height: 90dvh;
   overflow-y: auto;
-  padding: 14px 22px calc(26px + var(--safe-bottom));
+  padding: var(--space-3-5) var(--space-5-5) calc(var(--space-6-5) + var(--safe-bottom));
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background: var(--color-bg-surface);
 }
@@ -86,7 +86,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   align-self: center;
   width: 44px;
   height: 5px;
-  border-radius: 3px;
+  border-radius: var(--radius-dot);
   background: var(--color-border-dashed);
 }
 

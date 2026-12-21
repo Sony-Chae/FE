@@ -67,7 +67,7 @@ const progress = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   text-align: center;
 }
 
@@ -78,7 +78,7 @@ const progress = computed(() => {
   align-items: center;
   justify-content: center;
   border: 2px solid var(--color-border-dashed);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--color-bg-surface);
   color: var(--color-text-muted);
   font-size: var(--text-sm);

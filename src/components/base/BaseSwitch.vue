@@ -71,7 +71,7 @@ defineEmits<{
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
 }
 
 .base-switch__label {
@@ -88,7 +88,7 @@ defineEmits<{
   flex: 0 0 auto;
   width: 48px;
   height: 28px;
-  padding: 3px;
+  padding: var(--space-tight);
   border-radius: var(--radius-full);
   background: var(--color-text-muted);
   transition: background var(--duration-base) var(--ease-out);
@@ -102,7 +102,7 @@ defineEmits<{
   display: block;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--color-bg-surface);
   transition: transform var(--duration-base) var(--ease-out);
 }

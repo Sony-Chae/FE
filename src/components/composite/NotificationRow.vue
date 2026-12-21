@@ -48,7 +48,7 @@ const icon = computed(() => ICON[props.notification.type] ?? 'bell')
 .notification-row {
   display: flex;
   gap: var(--space-3);
-  padding: 14px var(--space-4);
+  padding: var(--space-3-5) var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
   color: inherit;
@@ -66,7 +66,7 @@ const icon = computed(() => ICON[props.notification.type] ?? 'bell')
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--color-bg-app);
   color: var(--color-text-brand);
 }
@@ -76,13 +76,13 @@ const icon = computed(() => ICON[props.notification.type] ?? 'bell')
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-tight);
 }
 
 .notification-row__title {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   color: var(--color-text-secondary);
@@ -91,7 +91,7 @@ const icon = computed(() => ICON[props.notification.type] ?? 'bell')
 .notification-row__dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--color-sale);
 }
 

@@ -4,6 +4,7 @@
  * 누르면 읽음 처리하고 대상 화면으로 간다. 보는 동안 온 알림은 맨 위에 바로 더한다.
  * API(알림): GET /api/users/me/notifications?cursor=, POST /api/users/me/notifications/{id}/read, POST …/read-all
  */
+import BaseText from '@/components/base/BaseText.vue'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { fetchNotifications } from '@/api/notifications'
 import { toApiError } from '@/api/http'
@@ -74,18 +75,10 @@ const readAll = async () => {
       <NoticeBanner dot>{{ error }}</NoticeBanner>
       <BaseButton variant="outline" size="md" block @click="loadMore">다시 시도</BaseButton>
     </template>
-    <p v-else-if="loading" class="notifications__status" role="status">불러오는 중…</p>
-    <p v-else-if="loaded && !items.length" class="notifications__status">
+    <BaseText v-else-if="loading" as="p" variant="status" role="status">불러오는 중…</BaseText>
+    <BaseText v-else-if="loaded && !items.length" as="p" variant="status">
       아직 받은 알림이 없어요.<br />품절된 상품에서 재입고 알림을 신청해 보세요.
-    </p>
+    </BaseText>
     <div ref="bottom" aria-hidden="true" />
   </PageLayout>
 </template>
-
-<style scoped>
-.notifications__status {
-  padding: var(--space-8) 0;
-  text-align: center;
-  color: var(--color-text-muted);
-}
-</style>

@@ -1,18 +1,19 @@
 <script setup lang="ts">
 /**
- * 08 주문 내역 (하단 탭 "주문내역")
+ * 08 주문 내역 (마이 > 쇼핑)
  *
  * 커서 페이징. 서버는 상태별 조회를 주지 않아 받아 온 범위 안에서 거른다.
  * 결제하지 않은 주문서(PENDING)도 목록에 남는다 — 유효시간이 지났으면 `payable=false` 다.
  *
  * API: GET /api/users/me/orders?cursor=&size=
  */
+import BaseText from '@/components/base/BaseText.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
-import BaseChip from '@/components/base/BaseChip.vue'
+import BaseTabs from '@/components/base/BaseTabs.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import OrderCard from '@/components/composite/OrderCard.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
@@ -56,27 +57,22 @@ const loadMore = async () => {
 }
 loadMore()
 
-type Filter = 'all' | 'paid' | 'canceled'
+type Filter = 'all' | 'canceled'
 const filter = ref<Filter>('all')
 const filters: { key: Filter; label: string }[] = [
-  { key: 'all', label: '전체' },
-  { key: 'paid', label: '결제 완료' },
-  { key: 'canceled', label: '취소' },
+  { key: 'all', label: '주문내역' },
+  { key: 'canceled', label: '주문 취소' },
 ]
 const visible = computed(() =>
-  rows.value.filter((o) => (filter.value === 'all' ? true : filter.value === 'paid' ? o.status === 'PAID' : o.status === 'CANCELED')),
+  rows.value.filter((o) => (filter.value === 'all' || o.status === 'CANCELED')),
 )
 </script>
 
 <template>
   <PageLayout>
     <template #header>
-      <AppHeader variant="title" title="주문 내역" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')" class="orders__header">
-        <div class="orders__filters">
-          <BaseChip v-for="f in filters" :key="f.key" :selected="filter === f.key" @click="filter = f.key">
-            {{ f.label }}
-          </BaseChip>
-        </div>
+      <AppHeader back-to="/my" title="주문 관리" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')" class="orders__header">
+        <BaseTabs v-model="filter" :tabs="filters" label="주문 상태" compact />
       </AppHeader>
     </template>
 
@@ -84,7 +80,7 @@ const visible = computed(() =>
 
     <NoticeBanner v-if="error" dot>{{ error }}</NoticeBanner>
     <BaseButton v-if="hasNext" variant="ghost" size="md" block :disabled="loading" @click="loadMore">더 보기</BaseButton>
-    <p class="orders__more">아래로 내리면 이전 주문을 더 불러와요</p>
+    <BaseText v-if="!loading && !error && !hasNext && !visible.length" as="p" variant="caption" center class="orders__more">표시할 주문이 없어요</BaseText>
 
     <template #footer><BottomTabBar /></template>
   </PageLayout>
@@ -92,18 +88,10 @@ const visible = computed(() =>
 
 <style scoped>
 .orders__header {
-  padding-bottom: 14px;
-}
-
-.orders__filters {
-  display: flex;
-  gap: 6px;
+  padding-bottom: 0;
 }
 
 .orders__more {
-  margin-top: 6px;
-  text-align: center;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  margin-top: var(--space-1-5);
 }
 </style>

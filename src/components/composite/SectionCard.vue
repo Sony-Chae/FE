@@ -50,8 +50,8 @@ defineSlots<{
 <style scoped>
 .section-card {
   display: flex;
-  gap: 10px;
-  padding: 14px var(--space-4);
+  gap: var(--space-2-5);
+  padding: var(--space-3-5) var(--space-4);
   border-radius: var(--radius-lg);
 }
 
@@ -126,7 +126,7 @@ defineSlots<{
 }
 
 .section-card--row .section-card__body {
-  gap: 3px;
+  gap: var(--space-tight);
 }
 
 .section-card__action {

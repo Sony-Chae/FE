@@ -6,6 +6,15 @@ import { Meta } from '@storybook/addon-docs/blocks'
 
 캔버스 **디자인 v2**(시작·홈·상품 / 장바구니·주문서 / 결제·충전 / 주문 내역·쿠폰함)에서 뽑은 토큰과 컴포넌트입니다. **새 화면은 이 컴포넌트들을 조립해서 만듭니다.**
 
+## 공통 UI를 바꾸는 순서
+
+1. 아래 표에서 역할이 같은 컴포넌트를 찾고 기존 상태와 사용 화면을 확인합니다.
+2. 공통 값은 토큰으로, 같은 역할의 모양 차이는 prop이나 variant로, 화면별 내용과 동작은 슬롯이나 이벤트로 전달합니다.
+3. 기본 상태와 함께 처리 중·비활성·빈 상태 등 영향을 받는 스토리를 확인합니다. 페이지에서는 배치와 데이터 연결을 맡습니다.
+4. `npm run lint:style`은 UI 구조 검사도 실행합니다. 스토리 누락 검사와 별도로 실제 앱에서 진입 경로와 터치 동작을 확인합니다.
+
+예를 들어 쿠폰 절취선은 `CouponTicket`에서 수정하고 홈 배너·쿠폰 받기·쿠폰함에서 비교합니다. 발급 버튼 색상은 `BaseButton`의 promo 상태에서 확인합니다. 전후 수치와 작업별 검증 방법은 프로젝트 루트의 `mart-app/docs/ui-refactor.md`에 있습니다.
+
 ## 계층
 
 | 계층 | 위치 | 역할 | 예 |
@@ -54,8 +63,21 @@ import { Meta } from '@storybook/addon-docs/blocks'
 | 결과 화면 아이콘+제목+설명 | `StatusHero` |
 | 하단 고정 버튼 | `BottomCTA` + `BaseButton` |
 | 상단 (홈 / 뒤로 / 제목, 장바구니 버튼, 알림 종) | `AppHeader` variant + `showCart` · `showNotice` |
-| 하단 5개 탭 (홈·AI 장보기·주문·잔액·마이) | `BottomTabBar` (탭 루트 화면만) |
-| 대화 말풍선 (내 말 초록 / AI 흰색 + 채소니 얼굴) | `ChatBubble` role, avatar |
+| 하단 4개 탭 (홈·AI 장보기·지갑·마이) | `BottomTabBar` (주문 관리에서는 마이 활성화) |
+| 주문내역 / 주문 취소 | `BaseTabs compact` (마이 → 쇼핑 → 주문내역) |
+| 잔액 카드와 충전 이동 | `WalletBalanceCard` + `BaseButton variant="accent"` |
+| 쿠폰 외형과 절취선 | `CouponTicket`의 기본 슬롯과 stub 슬롯 |
+| 제목, 상태, 설명 | `BaseText`의 as와 variant |
+| 선택 항목 묶음, 전체 선택 | `BaseFieldset`, `BaseCheckbox` |
+| 안내 목록 | `BaseList` |
+| 시트 제목과 설명 | `SheetHeader` (설명을 옆에 배치할 때 inline) |
+| 로그인 소개 | `LoginIntro` |
+| 결제 결과 | `StatusHero celebrate` |
+| AI 장보기 안내와 홈 링크 | `ShoppingAgent` (홈에서 compact) |
+| 캐릭터와 음성 표정 | `AgentAvatar` (listening, hearing) |
+| 응답 대기 | `ChatBubble thinking` |
+| 상품 상세 이미지 | `ProductThumb hero` |
+| 대화 말풍선 (내 말 초록 / AI 흰색 + 채소니 얼굴) | `ChatBubble` role, avatar 슬롯에 `AgentAvatar` |
 | 대화 입력창 + 보내기 | `ChatInput` |
 | 제목·설명 라디오 카드 / 그림 있는 라디오 카드 | `OptionCard` title·description / media·default 슬롯 |
 | 미리 골라 둔 제안 칩 ("문장에서 찾음") | `BaseChip suggested` |
@@ -77,14 +99,19 @@ Storybook `TimeSale/` 아래 컴포넌트(SaleBanner, StockBar, LiveFeed, Coupon
 - `outline` / `outline-brand`: 보조 행동
 - `outline-danger`: 되돌리기 어려운 행동 (주문 취소)
 - `ghost`: 텍스트 링크형 (홈으로)
+- `promo`: 쿠폰 받기
 - `kakao`: 카카오 로그인 전용
+- `accent`: 어두운 잔액 카드의 충전 버튼
+- `on-brand`: 브랜드 배경에서 보조 동작
+- `muted`: 선택 삭제와 같은 보조 동작
+- `category` / `link`: 상품 분류 이동 / 목록 전체보기
 - `sale` 빨강: 타임세일 전용 — 일반 화면에서 쓰지 않음
 
 ## 색 규칙
 
 - 브랜드(초록) = 일반 행동, 홍보(`--color-promo*` 노랑·주황) = 쿠폰 배너, 빨강 = 할인 금액·위험.
 - 색은 반드시 `var(--color-*)` semantic 토큰. hex·색 이름은 stylelint가 막습니다.
-- 간격 `--space-1`(4px) ~ `--space-8`(32px), 4px 그리드. 둥글기 `--radius-xs/sm/md/lg/xl`.
+- 간격은 `--space-*`, 둥글기는 `--radius-*` 토큰을 사용합니다. 기본 간격은 4px 단위이며 좁은 간격에는 기존 세부 토큰을 씁니다.
 - 가격·타이머 숫자에는 `.tabular` (자릿수 폭 고정).
 - 토큰 원본: `src/styles/tokens.css`
 

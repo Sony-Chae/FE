@@ -15,6 +15,9 @@
  * API: GET·POST /api/orders/{id}/coupons · GET /api/orders/{id} · POST /api/orders/{id}/payments
  *      GET /api/wallet
  */
+import SheetHeader from '@/components/composite/SheetHeader.vue'
+import BaseFieldset from '@/components/base/BaseFieldset.vue'
+import BaseText from '@/components/base/BaseText.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageLayout from '@/components/layout/PageLayout.vue'
@@ -215,9 +218,9 @@ const pay = async () => {
     <template v-else-if="order">
     <!-- 배송지는 아직 서버에 없다. 고정으로 보여 주고 고르는 과정을 두지 않는다 -->
     <SectionCard direction="row">
-      <span class="checkout__label">배송지</span>
-      <span class="checkout__strong">서울 마포구 서교동</span>
-      <span class="checkout__eta">내일 아침 7시 전 도착</span>
+      <BaseText as="span" variant="label">배송지</BaseText>
+      <BaseText as="span" variant="strong">서울 마포구 서교동</BaseText>
+      <BaseText as="span" variant="positive">내일 아침 7시 전 도착</BaseText>
     </SectionCard>
 
     <!-- ① 상품 — 쿠폰이 붙은 줄에는 그 상품의 할인을 같이 보여 준다 -->
@@ -230,8 +233,8 @@ const pay = async () => {
 
     <!-- ④ 결제 수단 -->
     <SectionCard>
-      <h2 class="checkout__section">결제 수단</h2>
-      <fieldset class="checkout__methods">
+      <BaseText as="h2" variant="section">결제 수단</BaseText>
+      <BaseFieldset>
         <legend class="sr-only">결제 수단</legend>
         <PaymentMethodOption
           v-model="payMethod"
@@ -243,7 +246,7 @@ const pay = async () => {
           <WalletPanel :balance="balance" :amount="order.totalAmount" embedded />
         </PaymentMethodOption>
         <PaymentMethodOption v-if="!walletOnly" v-model="payMethod" method="TOSS" name="payMethod" label="토스로 바로 결제" detail="카드·토스페이 · 잔액은 그대로 둬요" />
-      </fieldset>
+      </BaseFieldset>
     </SectionCard>
 
       <!-- ③ 금액 -->
@@ -268,13 +271,10 @@ const pay = async () => {
 
     <!-- O2 쿠폰 선택 시트 -->
     <BottomSheet v-model:open="couponOpen" label="쿠폰 선택">
-      <div class="sheet__head">
-        <h2 class="sheet__title">쿠폰 선택</h2>
-        <span class="sheet__base">주문 금액 {{ won(order?.itemsAmount ?? 0) }} 기준</span>
-      </div>
-      <fieldset class="sheet__list">
+      <SheetHeader inline>쿠폰 선택<template #description>주문 금액 {{ won(order?.itemsAmount ?? 0) }} 기준</template></SheetHeader>
+      <BaseFieldset>
         <legend class="sr-only">사용할 쿠폰</legend>
-        <span class="sheet__group">사용 가능 {{ applicable.length }}장</span>
+        <BaseText as="span" variant="group" class="sheet__group">사용 가능 {{ applicable.length }}장</BaseText>
         <CouponOption
           v-for="c in applicable"
           :key="c.couponHistoryId"
@@ -287,7 +287,7 @@ const pay = async () => {
           :detail="`${won(c.minOrderAmount)} 이상 · ${c.expiresAt.slice(0, 10)}까지`"
         />
         <template v-if="unavailable.length">
-          <span class="sheet__group">이 주문에 사용 불가 {{ unavailable.length }}장</span>
+          <BaseText as="span" variant="group" class="sheet__group">이 주문에 사용 불가 {{ unavailable.length }}장</BaseText>
           <CouponOption
             v-for="c in unavailable"
             :key="c.couponHistoryId"
@@ -299,7 +299,7 @@ const pay = async () => {
             :disabled-reason="c.targetAmount < c.minOrderAmount ? `${won(c.minOrderAmount)} 이상부터` : '이 주문에 쓸 수 없어요'"
           />
         </template>
-      </fieldset>
+      </BaseFieldset>
       <SummaryRow label="적용 후 결제 금액" :value="won((order?.itemsAmount ?? 0) + (order?.shippingAmount ?? 0) - pickedAmount)" emphasis="strong" />
       <BaseButton block @click="applyCoupon">{{ picked.length ? `${picked.length}장 적용하기` : '쿠폰 없이 진행하기' }}</BaseButton>
     </BottomSheet>
@@ -317,68 +317,7 @@ const pay = async () => {
 </template>
 
 <style scoped>
-.checkout__label {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  color: var(--color-text-muted);
-}
-
-.checkout__section {
-  font-size: 15px;
-  font-weight: var(--weight-heavy);
-}
-
-.checkout__methods {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.checkout__strong {
-  font-weight: var(--weight-bold);
-}
-
-.checkout__eta {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  color: var(--color-text-brand);
-}
-
-
-
-
-.sheet__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-
-.sheet__title {
-  font-size: 19px;
-  font-weight: var(--weight-black);
-}
-
-.sheet__base {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-.sheet__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
 .sheet__group {
   margin-top: var(--space-1);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-heavy);
-  color: var(--color-text-secondary);
 }
 </style>

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+@import url('pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css');
 @import url('./tokens.css');
 
 *,
@@ -12,6 +12,7 @@ body {
   margin: 0;
   background: var(--color-bg-app);
   color: var(--color-text-primary);
+  letter-spacing: -0.018em;
   font-family: var(--font-sans);
   font-size: var(--text-md);
   line-height: var(--leading-normal);
@@ -26,12 +27,22 @@ p {
   margin: 0;
 }
 
+h1,
+h2,
+h3 {
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
 a {
   color: var(--color-text-brand);
 }
 
 button,
+textarea,
+select,
 input {
+  letter-spacing: inherit;
   font: inherit;
   color: inherit;
 }

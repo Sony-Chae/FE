@@ -174,7 +174,7 @@ const showBasis = ref(false)
 .draft-menu__title-box {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
 }
 
@@ -248,6 +248,6 @@ const showBasis = ref(false)
 .draft-menu__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 </style>

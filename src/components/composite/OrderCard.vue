@@ -10,7 +10,7 @@ import { RouterLink } from 'vue-router'
 import type { DeliveryStatus, OrderStatus, OrderSummary } from '@/types/domain'
 import { kstDateTime } from '@/utils/format'
 import BaseBadge from '@/components/base/BaseBadge.vue'
-import ProductThumb from './ProductThumb.vue'
+import BaseIcon from '@/components/base/BaseIcon.vue'
 
 const props = defineProps<{
   /** 주문 목록의 한 행 */
@@ -39,14 +39,17 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 
 <template>
   <RouterLink :to="to" class="order-card">
-    <ProductThumb :name="order.thumbnail.name" :tone="order.thumbnail.tone" :size="64" />
     <div class="order-card__body">
       <div class="order-card__top">
-        <span class="order-card__meta">{{ kstDateTime(order.createdAt) }} · {{ order.orderId }}</span>
-        <BaseBadge :tone="badge.tone" shape="pill">{{ badge.label }}</BaseBadge>
+        <span class="order-card__meta">{{ kstDateTime(order.createdAt) }} · #{{ order.orderId }}</span>
+        <BaseBadge :tone="badge.tone" shape="square">{{ badge.label }}</BaseBadge>
       </div>
-      <span class="order-card__title">{{ order.title }}</span>
-      <span class="order-card__summary tabular">{{ won(order.totalAmount) }}<template v-if="order.note"> · {{ order.note }}</template></span>
+      <div class="order-card__item">
+        <BaseIcon name="box" :size="22" class="order-card__icon" />
+        <span class="order-card__title">{{ order.title }}</span>
+        <span class="order-card__summary tabular">{{ won(order.totalAmount) }}</span>
+      </div>
+      <span v-if="order.note" class="order-card__meta">{{ order.note }}</span>
     </div>
   </RouterLink>
 </template>
@@ -54,8 +57,8 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 <style scoped>
 .order-card {
   display: flex;
-  gap: var(--space-3);
-  padding: 14px;
+  padding: var(--space-4);
+  box-shadow: var(--shadow-card);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
   color: inherit;
@@ -67,7 +70,7 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-3);
 }
 
 .order-card__top {
@@ -78,16 +81,30 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 }
 
 .order-card__meta {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.order-card__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.order-card__icon {
   color: var(--color-text-muted);
 }
 
 .order-card__title {
-  font-weight: var(--weight-heavy);
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+  font-weight: var(--weight-semibold);
 }
 
 .order-card__summary {
-  font-size: var(--text-xs);
-  color: var(--color-text-secondary);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-heavy);
+  letter-spacing: -0.03em;
 }
 </style>

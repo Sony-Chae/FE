@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import BaseChip from './BaseChip.vue'
 
 /**
- * 필터 칩. 여러 개 중 하나를 고르는 필터(주문 내역의 전체/결제 완료/취소·실패)에 쓴다.
+ * 필터 칩. 여러 개 중 하나를 고르는 필터(지갑의 전체/충전/결제·환불)에 쓴다.
  * tone="soft"는 탭 아래 세부 항목처럼 한 단계 낮은 필터에 쓴다.
  * tone="outline"은 흰 카드·시트 위에서 여러 개를 켜고 끄는 칩 (알레르기, 더 담을 재료). 선택하면 연한 초록.
  * 콘텐츠 영역을 바꾸는 전환이면 BaseTabs를 쓴다.
@@ -26,8 +26,8 @@ export const Selected: Story = { args: { selected: true } }
 export const FilterGroup: Story = {
   render: () => ({
     components: { BaseChip },
-    setup: () => ({ current: ref('all'), items: [['all', '전체'], ['paid', '결제 완료'], ['failed', '취소·실패']] }),
-    template: `<div style="display:flex;gap:6px">
+    setup: () => ({ current: ref('all'), items: [['all', '전체'], ['charge', '충전'], ['pay', '결제·환불']] }),
+    template: `<div style="display:flex;gap:var(--space-1-5)">
       <BaseChip v-for="[k, l] in items" :key="k" :selected="current === k" @click="current = k">{{ l }}</BaseChip>
     </div>`,
   }),

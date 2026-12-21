@@ -61,7 +61,7 @@ const STATUS = {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: 14px var(--space-4);
+  padding: var(--space-3-5) var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
 }

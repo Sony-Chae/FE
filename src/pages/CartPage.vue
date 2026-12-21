@@ -8,6 +8,8 @@
  * - 배송비·쿠폰은 주문서에서 계산
  * 주문하기 → POST /api/orders 로 주문서를 만들고 그 orderId의 주문서로 간다.
  */
+import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
+import BaseText from '@/components/base/BaseText.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { createOrder } from '@/api/orders'
@@ -120,11 +122,10 @@ const order = async () => {
     <template #header>
       <AppHeader title="장바구니" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')">
         <div v-if="cart.items.length" class="cart__bar">
-          <label class="cart__all">
-            <input v-model="allSelected" type="checkbox" class="cart__check" />
+          <BaseCheckbox v-model="allSelected">
             전체 선택 {{ picked.length }}/{{ sellable.length }}
-          </label>
-          <button type="button" class="cart__delete" :disabled="!picked.length" @click="removeSelected">선택 삭제</button>
+          </BaseCheckbox>
+          <BaseButton variant="muted" :disabled="!picked.length" @click="removeSelected">선택 삭제</BaseButton>
         </div>
       </AppHeader>
     </template>
@@ -133,15 +134,14 @@ const order = async () => {
       <NoticeBanner dot>{{ cart.error }}</NoticeBanner>
       <BaseButton v-if="!cart.loaded" variant="outline" size="md" block @click="cart.load">다시 시도</BaseButton>
     </template>
-    <p v-else-if="!cart.loaded" class="cart__loading" role="status">불러오는 중…</p>
+    <BaseText v-else-if="!cart.loaded" as="p" variant="status" role="status">불러오는 중…</BaseText>
 
     <template v-if="cart.items.length">
       <SectionCard v-if="aiGroups.length" v-model:open="aiOpen" title="채소니가 담은 장바구니" tone="brand-soft" collapsible class="cart__list">
         <template #action>
-          <label v-if="aiSellable.length" class="cart__all cart__all--sm">
-            <input v-model="aiAllSelected" type="checkbox" class="cart__check" />
+          <BaseCheckbox v-if="aiSellable.length" v-model="aiAllSelected" small>
             전체 선택 {{ aiPicked.length }}/{{ aiSellable.length }}
-          </label>
+          </BaseCheckbox>
         </template>
         <CartSubgroup v-for="g in aiGroups" :key="g.key" :label="g.label" :count="g.items.length">
           <CartItemRow
@@ -176,7 +176,7 @@ const order = async () => {
         <SummaryRow label="상품 금액" :value="won(originalTotal)" />
         <SummaryRow v-if="discount" label="상품 할인" :value="`−${won(discount)}`" emphasis="discount" />
         <SummaryRow label="합계" :value="won(total)" emphasis="total" />
-        <p class="cart__hint">배송비와 쿠폰 할인은 주문서에서 확인할 수 있어요</p>
+        <BaseText as="p" variant="caption">배송비와 쿠폰 할인은 주문서에서 확인할 수 있어요</BaseText>
       </SectionCard>
     </template>
 
@@ -206,51 +206,13 @@ const order = async () => {
   padding: 0 var(--space-4);
 }
 
-.cart__all {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: var(--size-touch);
-  font-weight: var(--weight-bold);
-}
-
-.cart__all--sm {
-  font-size: var(--text-sm);
-}
-
-.cart__check {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--color-brand);
-}
-
-.cart__delete {
-  min-height: var(--size-touch);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  cursor: pointer;
-}
 
 .cart__list {
   padding-top: var(--space-1);
   padding-bottom: var(--space-1);
 }
 
-.cart__loading {
-  padding: var(--space-8) 0;
-  text-align: center;
-  color: var(--color-text-muted);
-}
 
-.cart__hint {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
 
 .cart__empty {
   flex: 1 1 auto;
@@ -259,6 +221,6 @@ const order = async () => {
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-  padding-bottom: 80px;
+  padding-bottom: var(--space-20);
 }
 </style>

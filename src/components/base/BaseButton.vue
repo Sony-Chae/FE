@@ -19,7 +19,7 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 const props = withDefaults(
   defineProps<{
     /** 시각적 위계 */
-    variant?: 'primary' | 'sale' | 'info' | 'outline' | 'outline-brand' | 'outline-danger' | 'ghost' | 'kakao'
+    variant?: 'primary' | 'sale' | 'info' | 'outline' | 'outline-brand' | 'outline-danger' | 'ghost' | 'kakao' | 'accent' | 'muted' | 'link' | 'category' | 'on-brand' | 'promo'
     /** sm=40px(카드 안), md=48px, lg=52px(페이지 CTA) */
     size?: 'sm' | 'md' | 'lg'
     /** 부모 너비를 꽉 채움 */
@@ -95,6 +95,7 @@ const classes = computed(() => [
 }
 
 .base-button--sm {
+  position: relative;
   height: var(--size-btn-sm);
   padding: 0 var(--space-3);
   border-radius: var(--radius-sm);
@@ -175,5 +176,78 @@ const classes = computed(() => [
   color: var(--color-text-muted);
   border-color: transparent;
   cursor: not-allowed;
+}
+
+.base-button--accent {
+  height: auto;
+  min-height: var(--size-touch);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--wallet-glow);
+  color: var(--color-text-primary);
+  font-weight: var(--weight-bold);
+}
+
+.base-button--on-brand {
+  background: transparent;
+  color: var(--color-text-on-brand-muted);
+  font-weight: var(--weight-bold);
+}
+
+.base-button--muted,
+.base-button--category,
+.base-button--link {
+  height: auto;
+  min-width: var(--size-touch);
+  padding: 0;
+  background: transparent;
+  color: var(--color-text-brand);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.base-button--category {
+  font-weight: inherit;
+  white-space: normal;
+}
+
+.base-button--category,
+.base-button--muted {
+  min-height: var(--size-touch);
+}
+
+.base-button--muted {
+  color: var(--color-text-muted);
+}
+
+.base-button--link {
+  position: relative;
+}
+
+.base-button--sm::after,
+.base-button--link::after {
+  position: absolute;
+  content: '';
+  inset-inline: 0;
+  top: 50%;
+  height: var(--size-touch);
+  transform: translateY(-50%);
+}
+
+.base-button--promo {
+  gap: var(--space-1);
+  height: var(--size-touch);
+  padding: 0 var(--space-3-5);
+  border-radius: var(--radius-sm);
+  background: var(--color-promo-ink);
+  color: var(--color-promo);
+  font-weight: var(--weight-black);
+}
+
+.base-button--promo:disabled {
+  background: var(--color-promo-ink);
+  color: var(--color-promo);
+  opacity: 0.6;
+  cursor: default;
 }
 </style>

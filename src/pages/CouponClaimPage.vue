@@ -7,6 +7,7 @@
  * - POST /api/users/me/coupons { couponId } — 받기
  * 오픈·마감 시각이 되면 목록을 다시 불러와 상태를 바꾼다.
  */
+import BaseText from '@/components/base/BaseText.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { applyStock, claimCoupon, fetchCouponStock, fetchSpecialCoupons, fetchTodayCoupons, type ClaimableCoupon } from '@/api/coupons'
@@ -92,16 +93,16 @@ onBeforeUnmount(() => clearInterval(timer))
       <NoticeBanner dot>{{ error }}</NoticeBanner>
       <BaseButton variant="outline" size="md" block @click="load">새로고침</BaseButton>
     </template>
-    <p v-if="loading" class="claim__status" role="status">불러오는 중…</p>
-    <p v-else-if="!error && !all.length" class="claim__status">지금 받을 수 있는 쿠폰이 없어요</p>
+    <BaseText v-if="loading" as="p" variant="status" role="status">불러오는 중…</BaseText>
+    <BaseText v-else-if="!error && !all.length" as="p" variant="status">지금 받을 수 있는 쿠폰이 없어요</BaseText>
 
     <section v-if="today.length" class="claim__section">
-      <h2 class="claim__title">오늘의 쿠폰</h2>
+      <BaseText as="h2" variant="subtitle">오늘의 쿠폰</BaseText>
       <CouponReceiveCard v-for="c in today" :key="c.promo.id" :promo="c.promo" :status="c.status" @claim="claim(c)" @timeout="load" />
     </section>
 
     <section v-if="special.length" class="claim__section">
-      <h2 class="claim__title">특별 쿠폰</h2>
+      <BaseText as="h2" variant="subtitle">특별 쿠폰</BaseText>
       <CouponReceiveCard v-for="c in special" :key="c.promo.id" :promo="c.promo" :status="c.status" @claim="claim(c)" @timeout="load" />
     </section>
 
@@ -113,17 +114,6 @@ onBeforeUnmount(() => clearInterval(timer))
 .claim__section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.claim__title {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-black);
-}
-
-.claim__status {
-  padding: var(--space-8) 0;
-  text-align: center;
-  color: var(--color-text-muted);
+  gap: var(--space-2-5);
 }
 </style>

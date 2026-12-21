@@ -21,9 +21,14 @@
  * - 409 AICART409-CART_CONFLICT: 겹치는 상품 시트 → [더해서 담기 ADD] [초안 수량으로 바꾸기 REPLACE]
  * - 그 밖의 코드는 서버 문구를 그대로 보여 준다 (422 NO_MENU 등)
  */
+import SheetHeader from '@/components/composite/SheetHeader.vue'
+import BaseFieldset from '@/components/base/BaseFieldset.vue'
+import BaseList from '@/components/base/BaseList.vue'
+import BaseText from '@/components/base/BaseText.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
+import ShoppingAgent from '@/components/composite/ShoppingAgent.vue'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomCTA from '@/components/layout/BottomCTA.vue'
@@ -32,7 +37,7 @@ import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseSwitch from '@/components/base/BaseSwitch.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
 import ChatBubble from '@/components/base/ChatBubble.vue'
-import chaesoniAvatar from '@/assets/chaesoni-cutout.png'
+import AgentAvatar from '@/components/composite/AgentAvatar.vue'
 import ChatInput from '@/components/base/ChatInput.vue'
 import OptionCard from '@/components/base/OptionCard.vue'
 import SectionCard from '@/components/composite/SectionCard.vue'
@@ -1337,14 +1342,21 @@ const payNow = async () => {
     </template>
 
     <div class="ai-cart">
-      <ChatBubble :avatar="chaesoniAvatar" avatar-alt="채소니">{{ GREETING }}</ChatBubble>
+      <ShoppingAgent v-if="!messages.length && !draft && !creating && !checking && !chatting" />
+      <ChatBubble v-else>
+        <template #avatar><AgentAvatar alt="채소니" /></template>
+        {{ GREETING }}
+      </ChatBubble>
       <div v-if="!messages.length && !draft && !creating" class="ai-cart__chips">
         <BaseChip @click="send('부대찌개')">부대찌개 장바구니 꾸리기</BaseChip>
         <BaseChip :disabled="checking" @click="checkCart()">내 장바구니 검사하기</BaseChip>
       </div>
 
       <template v-for="m in messages" :key="m.id">
-        <ChatBubble :role="m.role" :avatar="chaesoniAvatar" avatar-alt="채소니">{{ m.text }}</ChatBubble>
+        <ChatBubble :role="m.role">
+          <template #avatar><AgentAvatar alt="채소니" /></template>
+          {{ m.text }}
+        </ChatBubble>
         <CartCheckPicker v-if="m.pick && cart.items.length" :items="cart.items" :disabled="checking" @check="checkPicked(m, $event)" />
         <div v-if="m.role === 'assistant' && m.actions?.length" class="ai-cart__actions">
           <BaseButton
@@ -1360,7 +1372,10 @@ const payNow = async () => {
         </div>
       </template>
 
-      <ChatBubble v-if="chatting || checking" :avatar="chaesoniAvatar" avatar-alt="채소니">생각하고 있어요…</ChatBubble>
+      <ChatBubble v-if="chatting || checking" thinking>
+        <template #avatar><AgentAvatar alt="채소니" /></template>
+        생각하고 있어요…
+      </ChatBubble>
 
       <div v-if="draft?.status === 'FAILED'" class="ai-cart__actions">
         <BaseButton size="sm" @click="retry">다시 요청하기</BaseButton>
@@ -1443,12 +1458,12 @@ const payNow = async () => {
           </DraftMenuSection>
           <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
           <SectionCard v-if="reasons.length" title="왜 이렇게 담았나요">
-            <ul class="ai-cart__reasons">
+            <BaseList>
               <li v-for="n in reasons" :key="`${n.type}-${n.text}`" class="ai-cart__reason">
                 <BaseIcon :name="reasonIcon(n.type)" :size="16" />
                 <span>{{ n.text }}</span>
               </li>
-            </ul>
+            </BaseList>
           </SectionCard>
           <BaseButton variant="ghost" size="md" block :disabled="busy" @click="resetDraft">처음 추천으로 되돌리기</BaseButton>
         </template>
@@ -1458,18 +1473,15 @@ const payNow = async () => {
           <div class="sheet__nav">
             <BaseButton variant="ghost" size="sm" @click="sheetView = 'cart'">‹ 장바구니</BaseButton>
           </div>
-          <div class="sheet__head">
-            <h2 class="sheet__title">{{ readyMealMenu.menuName }} 완제품</h2>
-            <span class="sheet__sub">담으면 지금 재료는 그대로 두고 완제품만 더 담겨요. 완제품이 대신하는 재료는 직접 빼 주세요.</span>
-          </div>
+          <SheetHeader>{{ readyMealMenu.menuName }} 완제품<template #description>담으면 지금 재료는 그대로 두고 완제품만 더 담겨요. 완제품이 대신하는 재료는 직접 빼 주세요.</template></SheetHeader>
           <SectionCard v-for="r in readyMealMenu.readyMeals" :key="r.productId">
             <DraftItemRow :item="readyMealRow(r)" />
-            <span v-if="r.ingredients.length" class="sheet__sub">{{ josa(r.ingredients.join('·'), '을를') }} 대신할 수 있어요</span>
+            <BaseText v-if="r.ingredients.length" as="span" variant="caption">{{ josa(r.ingredients.join('·'), '을를') }} 대신할 수 있어요</BaseText>
             <BaseButton variant="outline" size="sm" block :disabled="busy || r.inDraft" @click="addReadyMeal(readyMealMenu, r)">
               {{ r.inDraft ? '담겨 있어요' : '담기' }}
             </BaseButton>
           </SectionCard>
-          <p v-if="!readyMealMenu.readyMeals.length" class="sheet__status">담을 수 있는 완제품이 없어요.</p>
+          <BaseText v-if="!readyMealMenu.readyMeals.length" as="p" variant="caption" class="sheet__status">담을 수 있는 완제품이 없어요.</BaseText>
           <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
         </template>
 
@@ -1478,20 +1490,17 @@ const payNow = async () => {
           <div class="sheet__nav">
             <BaseButton variant="ghost" size="sm" @click="sheetView = 'cart'">‹ 장바구니</BaseButton>
           </div>
-          <div class="sheet__head">
-            <h2 class="sheet__title">{{ candTitle }} 다른 상품</h2>
-            <span class="sheet__sub">지금 담긴 상품: {{ candItem?.name }}</span>
-          </div>
+          <SheetHeader>{{ candTitle }} 다른 상품<template #description>지금 담긴 상품: {{ candItem?.name }}</template></SheetHeader>
 
           <!-- 바꾸면 빠지는 재료가 있을 때 -->
           <SectionCard v-if="candConfirm && confirmText" tone="danger" :title="confirmText.title">
-            <ul class="ai-cart__reasons">
+            <BaseList>
               <li v-for="line in confirmText.lines" :key="line">{{ line }}</li>
-            </ul>
+            </BaseList>
             <div v-for="o in candConfirm.overlaps" :key="o.productId" class="sheet__list">
-              <span class="sheet__sub">
+              <BaseText as="span" variant="caption">
                 {{ josa(o.shared.join('·'), '은는') }} 이미 담은 {{ o.name }}에도 있어요.{{ o.removable ? '' : ' 다른 재료도 들어 있어 그대로 둬요.' }}
-              </span>
+              </BaseText>
               <div v-if="o.removable" class="ai-cart__chips">
                 <BaseChip tone="outline" :selected="candDropOverlap.includes(o.productId)" @click="toggleDropOverlap(o.productId, true)">
                   {{ o.name }} 빼기
@@ -1515,10 +1524,10 @@ const payNow = async () => {
                 {{ sortChipLabel(s) }}
               </BaseChip>
             </div>
-            <fieldset v-for="v in candEmpty ? [] : candView" :key="v.group.key" class="sheet__list">
-              <legend class="sheet__legend">
+            <BaseFieldset v-for="v in candEmpty ? [] : candView" :key="v.group.key">
+              <BaseText as="legend" variant="legend" class="sheet__legend">
                 {{ v.group.title ?? (candSort ? candidateSortLabel(candSort) : '추천 순') }}
-              </legend>
+              </BaseText>
               <DraftAlternativeOption
                 v-for="a in v.visible"
                 :key="a.productId"
@@ -1527,20 +1536,20 @@ const payNow = async () => {
                 :alternative="a"
                 :covers="candCovers(a)"
               />
-              <p v-if="!candLoading && !v.visible.length" class="sheet__status">
+              <BaseText v-if="!candLoading && !v.visible.length" as="p" variant="caption" class="sheet__status">
                 {{ candSort?.key === 'DISCOUNT' ? '할인 중인 상품이 없어요.' : '맞는 상품이 없어요.' }}
-              </p>
+              </BaseText>
               <BaseButton v-if="v.hasMore && !candLoading" variant="ghost" size="sm" block @click="moreCandidates(v.group)">
                 {{ v.group.title ? `${v.group.title} 더 보기` : '후보 더 보기' }}
               </BaseButton>
-            </fieldset>
+            </BaseFieldset>
             <template v-if="candLoading">
               <DraftItemRow v-for="n in 3" :key="n" loading />
             </template>
-            <p v-else-if="candEmpty" class="sheet__status">
+            <BaseText v-else-if="candEmpty" as="p" variant="caption" class="sheet__status">
               {{ candItem?.kind === 'READY_MEAL' ? '비슷한 완제품을 못 찾았어요.' : '대신 담을 상품이 없어요.' }}
-            </p>
-            <span v-if="candUnconfirmed" class="sheet__sub">알레르기 표시가 없는 상품 {{ candUnconfirmed }}개는 뺐어요.</span>
+            </BaseText>
+            <BaseText v-if="candUnconfirmed" as="span" variant="caption">알레르기 표시가 없는 상품 {{ candUnconfirmed }}개는 뺐어요.</BaseText>
             <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
             <BaseButton v-if="!candEmpty" block :disabled="busy || candPicked === null" @click="pickCandidate">이걸로 바꾸기</BaseButton>
             <BaseButton v-if="candItem?.kind === 'PARTIAL'" variant="outline" size="md" block :disabled="busy" @click="openSplit">
@@ -1555,16 +1564,13 @@ const payNow = async () => {
             <BaseButton v-if="candAll.length" variant="ghost" size="sm" @click="sheetView = 'candidates'">‹ 다른 상품</BaseButton>
             <BaseButton v-else variant="ghost" size="sm" @click="sheetView = 'cart'">‹ 장바구니</BaseButton>
           </div>
-          <div class="sheet__head">
-            <h2 class="sheet__title">{{ candItem ? josa(candItem.name, '을를') : '' }} 재료별로 담으면</h2>
-            <span class="sheet__sub">✕ 로 뺀 재료는 "빠진 재료"에 남아요.</span>
-          </div>
+          <SheetHeader>{{ candItem ? josa(candItem.name, '을를') : '' }} 재료별로 담으면<template #description>✕ 로 뺀 재료는 "빠진 재료"에 남아요.</template></SheetHeader>
           <template v-if="splitLoading">
             <DraftItemRow v-for="n in 2" :key="n" loading />
           </template>
           <template v-else>
             <template v-for="row in splitRows" :key="row.slotId">
-              <p v-if="!row.list.length" class="sheet__status">{{ josa(row.ingredient, '은는') }} 맞는 상품을 못 찾았어요.</p>
+              <BaseText v-if="!row.list.length" as="p" variant="caption" class="sheet__status">{{ josa(row.ingredient, '은는') }} 맞는 상품을 못 찾았어요.</BaseText>
               <template v-else-if="row.keep && splitPicked(row)">
                 <DraftItemRow
                   :item="splitItemOf(splitPicked(row)!)"
@@ -1575,8 +1581,8 @@ const payNow = async () => {
                   @change="row.open = !row.open"
                   @remove="row.keep = false"
                 />
-                <fieldset v-if="row.open" class="sheet__list">
-                  <legend class="sheet__legend">{{ row.ingredient }} 다른 상품</legend>
+                <BaseFieldset v-if="row.open">
+                  <BaseText as="legend" variant="legend" class="sheet__legend">{{ row.ingredient }} 다른 상품</BaseText>
                   <DraftAlternativeOption
                     v-for="a in row.list.slice(0, SPLIT_SHOWN)"
                     :key="a.productId"
@@ -1586,7 +1592,7 @@ const payNow = async () => {
                     :covers="[row.ingredient]"
                     @update:model-value="(v) => { row.picked = v ?? row.picked; row.open = false }"
                   />
-                </fieldset>
+                </BaseFieldset>
               </template>
               <div v-else class="ai-cart__chips">
                 <BaseChip @click="row.keep = true">+ {{ row.ingredient }}</BaseChip>
@@ -1606,9 +1612,7 @@ const payNow = async () => {
           <div class="sheet__nav">
             <BaseButton variant="ghost" size="sm" @click="sheetView = 'cart'">‹ 장바구니</BaseButton>
           </div>
-          <div class="sheet__head">
-            <h2 class="sheet__title">{{ confirmSlot?.ingredient }} 직접 고르기</h2>
-          </div>
+          <SheetHeader>{{ confirmSlot?.ingredient }} 직접 고르기</SheetHeader>
           <NoticeBanner dot>
             알레르기 표시가 없는 상품이에요. <strong>{{ allergenNames.join('·') }}</strong> 성분이 없다고 장담할 수 없으니
             상품 상세의 원재료를 확인하고 골라 주세요.
@@ -1616,9 +1620,9 @@ const payNow = async () => {
           <template v-if="confirmLoading">
             <DraftItemRow v-for="n in 2" :key="n" loading />
           </template>
-          <p v-else-if="!confirmList.length" class="sheet__status">고를 수 있는 상품이 없어요.</p>
-          <fieldset v-else class="sheet__list">
-            <legend class="sheet__legend">표시 없는 상품 {{ confirmList.length }}개</legend>
+          <BaseText v-else-if="!confirmList.length" as="p" variant="caption" class="sheet__status">고를 수 있는 상품이 없어요.</BaseText>
+          <BaseFieldset v-else>
+            <BaseText as="legend" variant="legend" class="sheet__legend">표시 없는 상품 {{ confirmList.length }}개</BaseText>
             <DraftAlternativeOption
               v-for="a in confirmList"
               :key="a.productId"
@@ -1627,7 +1631,7 @@ const payNow = async () => {
               :alternative="a"
               :covers="[confirmSlot?.ingredient ?? '']"
             />
-          </fieldset>
+          </BaseFieldset>
           <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
           <BaseButton block :disabled="busy || confirmPicked === null" @click="applyConfirm">확인했어요, 담기</BaseButton>
         </template>
@@ -1637,10 +1641,7 @@ const payNow = async () => {
           <div class="sheet__nav">
             <BaseButton variant="ghost" size="sm" @click="sheetView = 'cart'">‹ 장바구니</BaseButton>
           </div>
-          <div class="sheet__head">
-            <h2 class="sheet__title">건강 정보 바꾸기</h2>
-            <span class="sheet__sub">고른 알레르기가 든 상품은 빼고 그 재료만 다시 담아요.</span>
-          </div>
+          <SheetHeader>건강 정보 바꾸기<template #description>고른 알레르기가 든 상품은 빼고 그 재료만 다시 담아요.</template></SheetHeader>
           <NoticeBanner v-if="unsupportedAllergies.length">
             <strong>{{ unsupportedAllergies.join('·') }}</strong>는 목록에 없어서 거를 수 없어요. 상품 정보를 직접 확인해 주세요.
           </NoticeBanner>
@@ -1650,11 +1651,11 @@ const payNow = async () => {
             label="다이어트 중"
             description="같은 재료의 상품 중 100g당 열량 표시가 낮은 쪽을 골라요. 표시가 없는 상품은 비교하지 못해요."
           />
-          <fieldset class="sheet__list">
-            <legend class="sheet__legend">어디에 저장할까요?</legend>
+          <BaseFieldset>
+            <BaseText as="legend" variant="legend" class="sheet__legend">어디에 저장할까요?</BaseText>
             <OptionCard v-model="allergySaveTo" name="allergy-save" value="me" title="내 정보에도 저장" description="다음 AI 장보기도 이 알레르기·다이어트 설정으로 시작해요." />
             <OptionCard v-model="allergySaveTo" name="allergy-save" value="draft" title="이번 장보기에만" description="내 정보는 그대로 둬요." />
-          </fieldset>
+          </BaseFieldset>
           <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
           <BaseButton block :disabled="busy" @click="applyAllergy">적용하기</BaseButton>
         </template>
@@ -1662,44 +1663,35 @@ const payNow = async () => {
     </BottomSheet>
 
     <!-- 말로 입력하는 동안: 채소니가 듣고 있어요 -->
-    <ListeningOverlay v-if="listening" :avatar="chaesoniAvatar" :text="input" @stop="chatInput?.stopVoice()" />
+    <ListeningOverlay v-if="listening" :text="input" @stop="chatInput?.stopVoice()" />
 
     <!-- 검사 전 알레르기 고르기 -->
     <BottomSheet v-model:open="checkAllergyOpen" label="알레르기 고르기">
-      <div class="sheet__head">
-        <h2 class="sheet__title">검사할 알레르기</h2>
-        <span class="sheet__sub">내 정보에 저장된 알레르기는 미리 골라 뒀어요.</span>
-      </div>
+      <SheetHeader>검사할 알레르기<template #description>내 정보에 저장된 알레르기는 미리 골라 뒀어요.</template></SheetHeader>
       <AllergenPicker v-model="checkAllergyPicked" :allergens="allergens" />
-      <fieldset v-if="checkAllergyChanged && checkAllergyPicked.length" class="sheet__list">
-        <legend class="sheet__legend">내 정보와 달라요. 어디에 적용할까요?</legend>
+      <BaseFieldset v-if="checkAllergyChanged && checkAllergyPicked.length">
+        <BaseText as="legend" variant="legend" class="sheet__legend">내 정보와 달라요. 어디에 적용할까요?</BaseText>
         <OptionCard v-model="checkAllergySaveTo" name="check-allergy-save" value="chat" title="이 대화에만" description="내 정보는 그대로 둬요." />
         <OptionCard v-model="checkAllergySaveTo" name="check-allergy-save" value="me" title="내 정보에도 반영" description="다음 검사와 AI 장보기도 이 알레르기로 시작해요." />
-      </fieldset>
+      </BaseFieldset>
       <NoticeBanner v-if="checkAllergyError" dot>{{ checkAllergyError }}</NoticeBanner>
       <BaseButton block :disabled="!checkAllergyPicked.length" @click="saveAndCheck">검사하기</BaseButton>
     </BottomSheet>
 
     <!-- 검사에서 걸린 상품 빼기 확인 -->
     <BottomSheet v-model:open="removeOpen" label="장바구니에서 빼기">
-      <div class="sheet__head">
-        <h2 class="sheet__title">장바구니에서 뺄까요?</h2>
-        <span class="sheet__sub">{{ removeAsk?.names.join(', ') }}</span>
-      </div>
+      <SheetHeader>장바구니에서 뺄까요?<template #description>{{ removeAsk?.names.join(', ') }}</template></SheetHeader>
       <BaseButton variant="outline-danger" block @click="removeFromCart">빼기</BaseButton>
       <BaseButton variant="ghost" size="md" block @click="removeOpen = false">취소</BaseButton>
     </BottomSheet>
 
     <!-- 다시 담기: 같은 요리로 담아 둔 상품이 장바구니에 있을 때 -->
     <BottomSheet v-model:open="recommitOpen" label="다시 담기">
-      <div class="sheet__head">
-        <h2 class="sheet__title">장바구니에 {{ sameDishMenus }} 재료가 이미 있어요</h2>
-        <span class="sheet__sub">채소니가 {{ sameDishMenus }}로 담아 둔 상품 {{ sameDishRows.length }}개예요. 바꿀지 더 담을지 골라 주세요.</span>
-      </div>
+      <SheetHeader>장바구니에 {{ sameDishMenus }} 재료가 이미 있어요<template #description>채소니가 {{ sameDishMenus }}로 담아 둔 상품 {{ sameDishRows.length }}개예요. 바꿀지 더 담을지 골라 주세요.</template></SheetHeader>
       <SectionCard :title="`${sameDishMenus}로 담아 둔 상품`">
-        <ul class="ai-cart__reasons">
+        <BaseList>
           <li v-for="row in sameDishRows" :key="row.cartItemId">{{ row.product.name }} · {{ row.quantity }}개</li>
-        </ul>
+        </BaseList>
       </SectionCard>
       <NoticeBanner>
         바꾸기는 위 상품을 빼고 지금 장바구니로 담아요. 다른 요리도 같이 쓰는 상품은 남겨요. 더 담기는 위 상품을 그대로 두고 담아요.
@@ -1710,12 +1702,7 @@ const payNow = async () => {
     </BottomSheet>
 
     <BottomSheet v-model:open="startOverOpen" label="새 대화">
-      <div class="sheet__head">
-        <h2 class="sheet__title">새 대화를 시작할까요?</h2>
-        <span class="sheet__sub">
-          {{ draft ? '지금 꾸린 장바구니는 내역에 저장돼요. 대화 내용은 저장되지 않아요.' : '지금 대화 내용은 저장되지 않아요.' }}
-        </span>
-      </div>
+      <SheetHeader>새 대화를 시작할까요?<template #description>{{ draft ? '지금 꾸린 장바구니는 내역에 저장돼요. 대화 내용은 저장되지 않아요.' : '지금 대화 내용은 저장되지 않아요.' }}</template></SheetHeader>
       <BaseButton block @click="startOver">새 대화 시작</BaseButton>
       <BaseButton variant="outline" size="md" block @click="startOverOpen = false">취소</BaseButton>
     </BottomSheet>
@@ -1731,6 +1718,7 @@ const payNow = async () => {
 }
 
 .ai-cart__chips {
+  justify-content: center;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -1748,37 +1736,13 @@ const payNow = async () => {
   gap: var(--space-2);
 }
 
-.ai-cart__reasons {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
-}
-
 .sheet__nav {
   display: flex;
   margin-left: calc(var(--space-3) * -1);
 }
 
-.sheet__head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.sheet__title {
-  font-size: 19px;
-  font-weight: var(--weight-black);
-}
-
-.sheet__sub,
 .sheet__status {
   margin: 0;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
 }
 
 .sheet__list {
@@ -1787,11 +1751,9 @@ const payNow = async () => {
   gap: var(--space-2);
   margin: 0;
   padding: 0;
-  border: 0;
 }
 
 .sheet__legend {
   margin-bottom: var(--space-2);
-  font-weight: var(--weight-heavy);
 }
 </style>

@@ -3,14 +3,19 @@
  * 결과 화면 가운데 정렬 블록: 원형 아이콘 + 제목 + 설명.
  * tone: sale(실패·거절), brand(완료·안심), neutral(확인 중·만료처럼 아직 결론이 없거나 중립인 상태)
  * 충전 실패, 주문서 만료 시트 등 "무슨 일이 일어났는지" 알려 주는 곳에 쓴다.
- * 결제 성공처럼 축하하는 큰 히어로는 페이지에서 직접 구성한다.
+ * 결제 결과는 celebrate로 크게 표시한다.
  */
 import BaseIcon, { type IconName } from '@/components/base/BaseIcon.vue'
 
 withDefaults(
   defineProps<{
+    /** 상단을 녹색으로 채운 결제 결과 */
+    celebrate?: boolean
+    /** 결과 제목 */
     title: string
+    /** 상태 아이콘 */
     icon?: IconName
+    /** 일반 결과의 의미 색상 */
     tone?: 'sale' | 'brand' | 'neutral'
     /** 아이콘 원 크기(px) */
     size?: number
@@ -25,7 +30,14 @@ defineSlots<{
 </script>
 
 <template>
-  <div class="status-hero" :class="`status-hero--${tone}`">
+  <section v-if="celebrate" class="success-hero">
+    <div class="success-hero__check">
+      <BaseIcon :name="icon" :size="42" :stroke-width="3" />
+    </div>
+    <h1 class="success-hero__title">{{ title }}</h1>
+    <p class="success-hero__eta"><slot /></p>
+  </section>
+  <div v-else class="status-hero" :class="`status-hero--${tone}`">
     <div class="status-hero__icon" :style="{ width: `${size}px`, height: `${size}px` }">
       <BaseIcon :name="icon" :size="size * 0.45" :stroke-width="2.4" />
     </div>
@@ -39,7 +51,7 @@ defineSlots<{
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-3-5);
   text-align: center;
 }
 
@@ -47,7 +59,7 @@ defineSlots<{
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
 }
 
 .status-hero--sale .status-hero__icon {
@@ -74,5 +86,39 @@ defineSlots<{
   font-size: var(--text-md);
   line-height: 1.55;
   color: var(--color-text-secondary);
+}
+
+.success-hero {
+  height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  background: var(--color-bg-brand);
+  color: var(--color-text-on-brand);
+  text-align: center;
+}
+
+.success-hero__check {
+  width: 80px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-round);
+  background: var(--color-highlight);
+  color: var(--color-text-primary);
+}
+
+.success-hero__title {
+  font-family: var(--font-display);
+  font-weight: var(--weight-black);
+  font-size: var(--text-display-md);
+}
+
+.success-hero__eta {
+  font-size: var(--text-body-lg);
+  font-weight: var(--weight-bold);
 }
 </style>

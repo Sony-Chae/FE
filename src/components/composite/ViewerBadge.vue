@@ -31,7 +31,7 @@ withDefaults(
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 7px var(--space-3);
+  padding: var(--space-chip) var(--space-3);
   border-radius: var(--radius-full);
   background: var(--color-bg-inverse);
   color: var(--color-text-on-inverse);
@@ -42,7 +42,7 @@ withDefaults(
 .viewer-badge__dot {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--color-live);
   animation: viewer-pulse 1.6s var(--ease-out) infinite;
 }

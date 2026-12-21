@@ -64,7 +64,7 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 .coupon-field__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
 }
 
 .coupon-field__label {

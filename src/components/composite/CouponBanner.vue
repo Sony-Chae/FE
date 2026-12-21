@@ -8,6 +8,7 @@
  * 남은 시간은 useCountdown이 계산한다 (serverTime을 주면 기기 시계 오차 보정).
  * 내용은 쿠폰 API의 오늘의 쿠폰(GET /api/coupons/today)에서 온다. endsAt이 없으면 남은 시간을 숨기고, remaining이 있으면 남은 수량을 보여 준다.
  */
+import CouponTicket from '@/components/composite/CouponTicket.vue'
 import { watch } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useCountdown } from '@/composables/useCountdown'
@@ -34,37 +35,28 @@ const won = (n: number) => n.toLocaleString('ko-KR')
 
 <template>
   <RouterLink :to="to" class="coupon-banner">
-    <div class="coupon-banner__main">
-      <span class="coupon-banner__tag">{{ promo.tag }}</span>
-      <span class="coupon-banner__title">{{ promo.title }}</span>
-      <span v-if="promo.endsAt" class="coupon-banner__timer tabular" :aria-label="`${hours}시간 ${minutes}분 ${seconds}초 남음`">
-        <span class="coupon-banner__chip">{{ hours }}</span>:<span class="coupon-banner__chip">{{ minutes }}</span>:<span class="coupon-banner__chip">{{ seconds }}</span>
-        <span class="coupon-banner__left">남음</span>
-      </span>
-    </div>
-    <div class="coupon-banner__cut" aria-hidden="true" />
-    <div class="coupon-banner__side">
-      <strong class="coupon-banner__amount tabular">{{ won(promo.amount) }}<small>원</small></strong>
-      <span class="coupon-banner__cond">{{ promo.condition }}</span>
-      <span v-if="promo.remaining !== undefined" class="coupon-banner__cond tabular">{{ won(promo.remaining) }}장 남음</span>
-      <span class="coupon-banner__cta">쿠폰 받기</span>
-    </div>
-    <span class="coupon-banner__notch coupon-banner__notch--top" aria-hidden="true" />
-    <span class="coupon-banner__notch coupon-banner__notch--bottom" aria-hidden="true" />
+    <CouponTicket banner>
+      <div class="coupon-banner__main">
+        <span class="coupon-banner__tag">{{ promo.tag }}</span>
+        <span class="coupon-banner__title">{{ promo.title }}</span>
+        <span v-if="promo.endsAt" class="coupon-banner__timer tabular" :aria-label="`${hours}시간 ${minutes}분 ${seconds}초 남음`">
+          <span class="coupon-banner__chip">{{ hours }}</span>:<span class="coupon-banner__chip">{{ minutes }}</span>:<span class="coupon-banner__chip">{{ seconds }}</span>
+          <span class="coupon-banner__left">남음</span>
+        </span>
+      </div>
+      <template #stub>
+        <strong class="coupon-banner__amount tabular">{{ won(promo.amount) }}<small>원</small></strong>
+        <span class="coupon-banner__cond">{{ promo.condition }}</span>
+        <span v-if="promo.remaining !== undefined" class="coupon-banner__cond tabular">{{ won(promo.remaining) }}장 남음</span>
+        <span class="coupon-banner__cta">쿠폰 받기</span>
+      </template>
+    </CouponTicket>
   </RouterLink>
 </template>
 
 <style scoped>
 .coupon-banner {
-  --side: 104px;
-
-  position: relative;
   display: flex;
-  min-height: 148px;
-  overflow: hidden;
-  border-radius: var(--radius-xl);
-  background: var(--color-promo);
-  color: var(--color-promo-ink);
   text-decoration: none;
 }
 
@@ -77,7 +69,7 @@ const won = (n: number) => n.toLocaleString('ko-KR')
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: 18px var(--space-4) var(--space-4) 18px;
+  padding: var(--space-4-5) var(--space-4) var(--space-4) var(--space-4-5);
 }
 
 .coupon-banner__tag {
@@ -92,7 +84,7 @@ const won = (n: number) => n.toLocaleString('ko-KR')
 
 .coupon-banner__title {
   white-space: pre-line;
-  font-size: 20px;
+  font-size: var(--text-heading);
   font-weight: var(--weight-black);
   line-height: var(--leading-snug);
 }
@@ -105,7 +97,7 @@ const won = (n: number) => n.toLocaleString('ko-KR')
 }
 
 .coupon-banner__chip {
-  padding: 2px 6px;
+  padding: var(--space-half) var(--space-1-5);
   border-radius: var(--radius-xs);
   background: var(--color-promo-ink);
   color: var(--color-text-on-inverse);
@@ -115,21 +107,6 @@ const won = (n: number) => n.toLocaleString('ko-KR')
   margin-left: var(--space-1);
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
-}
-
-.coupon-banner__cut {
-  margin: 14px 0;
-  border-left: 2px dashed var(--color-promo-dashed);
-}
-
-.coupon-banner__side {
-  flex: 0 0 var(--side);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  text-align: center;
 }
 
 .coupon-banner__amount {
@@ -157,16 +134,4 @@ const won = (n: number) => n.toLocaleString('ko-KR')
   font-weight: var(--weight-heavy);
 }
 
-/* 티켓 펀칭 홈: 배경색(app)과 같은 원을 절취선 위아래에 둔다 */
-.coupon-banner__notch {
-  position: absolute;
-  right: calc(var(--side) - 7px);
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--color-bg-app);
-}
-
-.coupon-banner__notch--top { top: -10px; }
-.coupon-banner__notch--bottom { bottom: -10px; }
 </style>

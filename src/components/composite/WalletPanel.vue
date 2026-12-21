@@ -60,8 +60,8 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 .wallet-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px var(--space-4);
+  gap: var(--space-2-5);
+  padding: var(--space-3-5) var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
 }

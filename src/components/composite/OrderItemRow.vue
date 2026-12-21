@@ -38,7 +38,7 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 10px 0;
+  padding: var(--space-2-5) 0;
 }
 
 .order-item__coupon {
@@ -56,7 +56,7 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
 }
 
 .order-item__name {

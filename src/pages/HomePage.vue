@@ -10,6 +10,7 @@
  * 영역마다 따로 불러와서 하나가 실패해도 나머지는 보인다.
  * 헤더 장바구니 개수는 stores/cart.ts (GET /api/cart), 안 읽은 알림 수는 stores/notifications.ts. 타임세일 영역은 이 레포에 없다.
  */
+import BaseText from '@/components/base/BaseText.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { fetchTodayCoupons, type ClaimableCoupon } from '@/api/coupons'
@@ -19,6 +20,7 @@ import { wonShort } from '@/utils/format'
 import type { Category, ProductSummary, RankingItem } from '@/types/domain'
 import { useCartStore } from '@/stores/cart'
 import { useNotificationStore } from '@/stores/notifications'
+import ShoppingAgent from '@/components/composite/ShoppingAgent.vue'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
@@ -93,6 +95,8 @@ onMounted(() => {
       </AppHeader>
     </template>
 
+    <ShoppingAgent compact />
+
     <BaseCarousel v-if="promos.length" :count="promos.length" label="쿠폰 이벤트" :autoplay="5000">
       <CouponBanner v-for="p in promos" :key="p.id" :promo="p" to="/coupons/today" @timeout="loadCoupons" />
     </BaseCarousel>
@@ -112,8 +116,8 @@ onMounted(() => {
 
     <section v-if="deals.length" class="home__section">
       <div class="home__section-head">
-        <h2 class="home__section-title">지금 할인 중</h2>
-        <RouterLink to="/products?discountOnly=true" class="home__more">전체보기</RouterLink>
+        <BaseText as="h2" variant="heading">지금 할인 중</BaseText>
+        <BaseButton variant="link" to="/products?discountOnly=true">전체보기</BaseButton>
       </div>
       <div class="home__deals">
         <ProductCard
@@ -138,7 +142,7 @@ onMounted(() => {
 .home__section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .home__section-head {
@@ -147,23 +151,9 @@ onMounted(() => {
   align-items: center;
 }
 
-.home__section-title {
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-black);
-}
-
-.home__more {
-  min-height: var(--size-touch);
-  display: flex;
-  align-items: center;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  text-decoration: none;
-}
-
 .home__deals {
   display: flex;
-  gap: 10px;
+  gap: var(--space-2-5);
   overflow-x: auto;
   scrollbar-width: none;
 }

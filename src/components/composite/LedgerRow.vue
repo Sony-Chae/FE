@@ -46,7 +46,7 @@ const won = (n: number) => `${Math.abs(n).toLocaleString('ko-KR')}원`
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
-  padding: 14px 0;
+  padding: var(--space-3-5) 0;
 }
 
 .ledger-row + .ledger-row {
@@ -74,7 +74,7 @@ const won = (n: number) => `${Math.abs(n).toLocaleString('ko-KR')}원`
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--space-half);
   white-space: nowrap;
 }
 

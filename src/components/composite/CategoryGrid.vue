@@ -39,7 +39,7 @@ defineEmits<{
 .category-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3) 6px;
+  gap: var(--space-3) var(--space-1-5);
   padding: var(--space-3) var(--space-2);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
@@ -49,7 +49,7 @@ defineEmits<{
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   border: 0;
   background: transparent;
   font-size: var(--text-xs);
@@ -63,7 +63,7 @@ defineEmits<{
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   font-size: var(--text-sm);
   font-weight: var(--weight-black);
   color: var(--color-text-secondary);

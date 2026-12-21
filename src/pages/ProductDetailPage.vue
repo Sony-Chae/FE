@@ -11,6 +11,7 @@
  * 바로 구매는 아직 목업이다. 이 상품의 재입고 알림이 오면 화면을 새로 불러온다.
  * 동시 조회수(ViewerBadge)는 팀 합의 전이라 이 화면에서 뺐다.
  */
+import BaseText from '@/components/base/BaseText.vue'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { claimCoupon, fetchTodayCoupons, type ClaimableCoupon } from '@/api/coupons'
@@ -200,19 +201,17 @@ const buyNow = async () => {
     </template>
 
     <StatusHero v-if="error" title="상품을 불러오지 못했어요" icon="alert" tone="neutral">{{ error }}</StatusHero>
-    <p v-else-if="!product || !detail" class="detail__loading" role="status">불러오는 중…</p>
+    <BaseText v-else-if="!product || !detail" as="p" variant="status" role="status">불러오는 중…</BaseText>
 
     <template v-else>
-      <div class="detail__hero">
-        <ProductThumb :name="product.name" :tone="product.tone" :src="product.imageUrl" :size="260" :muted="detail.soldOut" />
-      </div>
+      <ProductThumb hero :name="product.name" :tone="product.tone" :src="product.imageUrl" :size="260" :muted="detail.soldOut" />
 
       <div class="detail__body">
         <section class="detail__head">
-          <RouterLink :to="{ path: '/products', query: { categoryId: detail.category.id } }" class="detail__category">
+          <BaseButton variant="category" :to="{ path: '/products', query: { categoryId: detail.category.id } }" class="detail__category">
             {{ detail.category.parentName }} › {{ detail.category.name }}
-          </RouterLink>
-          <h1 class="detail__name">{{ product.name }}</h1>
+          </BaseButton>
+          <BaseText as="h1" variant="title">{{ product.name }}</BaseText>
           <PriceTag :price="product.salePrice" :rate="product.discountRate" :original="product.originalPrice" size="lg" />
         </section>
 
@@ -226,7 +225,7 @@ const buyNow = async () => {
         </SectionCard>
 
         <SectionCard v-for="t in longTexts" :key="t.title" :title="t.title">
-          <p class="detail__desc">{{ t.text }}</p>
+          <BaseText as="p" variant="description">{{ t.text }}</BaseText>
         </SectionCard>
       </div>
     </template>
@@ -247,15 +246,6 @@ const buyNow = async () => {
 </template>
 
 <style scoped>
-.detail__hero {
-  position: relative;
-  height: 300px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-bg-surface);
-}
-
 .detail__body {
   display: flex;
   flex-direction: column;
@@ -266,33 +256,10 @@ const buyNow = async () => {
 .detail__head {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .detail__category {
   align-self: flex-start;
-  min-height: var(--size-touch);
-  display: flex;
-  align-items: center;
-  font-size: var(--text-sm);
-  text-decoration: none;
-}
-
-.detail__loading {
-  padding: var(--space-8) 0;
-  text-align: center;
-  color: var(--color-text-muted);
-}
-
-.detail__name {
-  font-size: 20px;
-  font-weight: var(--weight-black);
-}
-
-.detail__desc {
-  font-size: var(--text-sm);
-  line-height: 1.6;
-  color: var(--color-text-secondary);
-  overflow-wrap: anywhere;
 }
 </style>

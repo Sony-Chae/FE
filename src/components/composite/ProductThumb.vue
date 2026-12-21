@@ -20,6 +20,8 @@ const props = withDefaults(
     muted?: boolean
     /** 부모 너비를 채우는 정사각형 (2열 상품 목록). size는 무시한다 */
     fluid?: boolean
+    /** 상세 화면의 흰 배경 중앙에 배치 */
+    hero?: boolean
   }>(),
   { tone: 'neutral', size: 84, muted: false, fluid: false },
 )
@@ -33,7 +35,11 @@ watch(
 </script>
 
 <template>
+  <div v-if="hero" class="product-hero">
+    <ProductThumb v-bind="$props" :hero="false" />
+  </div>
   <div
+    v-else
     class="product-thumb"
     :class="[`product-thumb--${tone}`, { 'product-thumb--muted': muted, 'product-thumb--fluid': fluid }]"
     :style="fluid ? undefined : { width: `${size}px`, height: `${size}px` }"
@@ -65,7 +71,7 @@ watch(
 }
 
 .product-thumb__initial {
-  font-size: 1.6em;
+  font-size: var(--text-initial);
   font-weight: var(--weight-black);
   color: var(--color-text-secondary);
   opacity: 0.6;
@@ -83,4 +89,13 @@ watch(
 .product-thumb--orange { background: var(--tint-orange); }
 .product-thumb--purple { background: var(--tint-purple); }
 .product-thumb--neutral { background: var(--tint-neutral); }
+
+.product-hero {
+  position: relative;
+  height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg-surface);
+}
 </style>
