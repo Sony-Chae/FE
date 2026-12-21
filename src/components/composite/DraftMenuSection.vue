@@ -4,8 +4,8 @@
  * 데이터: 초안 응답(POST·GET·PATCH /api/ai-cart/drafts)의 menus[] 한 건 + 화면이 더한 개수·금액.
  *
  * 위에서 아래로:
- * 1. 머리: 요리 이름 · N개 · 금액 + [장바구니에 담기] → commit, [결제하기] → pay (담고 바로 주문서로)
- * 2. conditions 슬롯 (적용 조건: 알레르기 [바꾸기])
+ * 1. 머리: 요리 이름 · N개 · 금액 + [장바구니에 담기] → commit, [결제하기] → pay (화면이 "이 상품들로 주문할까요?" 를 띄우고 장바구니를 거치지 않고 주문서로)
+ * 2. 적용된 건강 정보 — 내용은 conditions 슬롯 (알레르기·다이어트 줄)
  * 3. 담긴 상품 ⓘ — ⓘ 를 누르면 기본으로 고른 기준을 보여 준다. 줄마다 ↻ → change, ✕ → remove (DraftItemRow)
  *    이 요리의 완제품이 있으면 (menu.readyMeals) 아래에 [완제품 살펴보기 ›] → readyMeals. 완제품은 자동으로 담지 않는다 (2026-12-21)
  * 4. 빠진 재료 — 이유별로 묶고 (이유 앞에 아이콘) 재료는 모두 칩으로 (missingGroups): 상품이 없어요 · 알레르기가 든 상품뿐 · 품절은 누를 수 없는 칩 (+ 없음),
@@ -13,11 +13,14 @@
  * 5. 추가해도 좋을 재료 — 취향 재료·기본 조미료 (안 담음·집에 있음). ✕로 뺀 취향 재료도 여기로 돌아온다
  *    [추가하기]·칩을 누르면 바로 담는다 (add → PATCH 한 번). 담을 상품이 없으면 빠진 재료로 옮겨 이유를 보인다
  *
+ * 2~5 는 모두 같은 섹션 모양이다 (SectionCard divided: 위 구분선 + 15px 제목). 시트의 "왜 이렇게 담았나요"도 같다.
+ *
  * 바꾸기 요청은 화면(페이지)이 보낸다 — 여기서는 무엇을 눌렀는지만 알린다.
  */
 import { computed, ref } from 'vue'
 import type { DraftIngredientResponse, DraftItemResponse, DraftMenuResponse } from '@/types/domain'
 import BaseButton from '@/components/base/BaseButton.vue'
+import SectionCard from './SectionCard.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import NoticeBanner from './NoticeBanner.vue'
@@ -41,7 +44,7 @@ const props = withDefaults(
 defineEmits<{
   /** [장바구니에 담기] */
   commit: []
-  /** [결제하기] — 담은 뒤 바로 주문서로 */
+  /** [결제하기] — 장바구니에 담지 않고 이 상품들로 주문 (화면이 확인 시트를 띄운다) */
   pay: []
   /** ↻ 눌림 → 다른 상품 (후보 화면) */
   change: [item: DraftItemResponse]
@@ -56,7 +59,7 @@ defineEmits<{
 }>()
 
 defineSlots<{
-  /** 적용 조건 (알레르기 [바꾸기]) */
+  /** "적용된 건강 정보" 섹션 내용 (알레르기·다이어트 줄) */
   conditions?(): unknown
 }>()
 
@@ -77,50 +80,52 @@ const showBasis = ref(false)
         <span class="draft-menu__sum tabular">{{ count }}개 · {{ won(amount) }}</span>
       </div>
       <div class="draft-menu__actions">
-        <BaseButton variant="outline" size="sm" :disabled="disabled || !count" @click="$emit('commit')">장바구니에 담기</BaseButton>
+        <BaseButton variant="soft" size="sm" :disabled="disabled || !count" @click="$emit('commit')">장바구니에 담기</BaseButton>
         <BaseButton size="sm" :disabled="disabled || !count" @click="$emit('pay')">결제하기</BaseButton>
       </div>
     </div>
 
-    <slot name="conditions" />
+    <SectionCard v-if="$slots.conditions" divided title="적용된 건강 정보">
+      <slot name="conditions" />
+    </SectionCard>
 
-    <div class="draft-menu__label-row">
-      <span class="draft-menu__label">담긴 상품</span>
-      <button
-        type="button"
-        class="draft-menu__info"
-        :aria-expanded="showBasis"
-        aria-label="상품을 고른 기준"
-        @click="showBasis = !showBasis"
-      >
-        <BaseIcon name="info" :size="16" />
-      </button>
-    </div>
-    <NoticeBanner v-if="showBasis">
-      요리에 맞다고 판정된 상품 중 대표 상품 → 맞는 상품 순으로, 같으면 주원료 함량이 높은 상품을 골랐어요.
-      상품 수는 가장 적게 담아요.
-    </NoticeBanner>
+    <SectionCard divided title="담긴 상품">
+      <template #action>
+        <button
+          type="button"
+          class="draft-menu__info"
+          :aria-expanded="showBasis"
+          aria-label="상품을 고른 기준"
+          @click="showBasis = !showBasis"
+        >
+          <BaseIcon name="info" :size="16" />
+        </button>
+      </template>
+      <NoticeBanner v-if="showBasis">
+        요리에 맞다고 판정된 상품 중 대표 상품 → 맞는 상품 순으로, 같으면 주원료 함량이 높은 상품을 골랐어요.
+        상품 수는 가장 적게 담아요.
+      </NoticeBanner>
 
-    <div v-if="menu.items.length">
-      <DraftItemRow
-        v-for="item in menu.items"
-        :key="item.productId"
-        :item="item"
-        :covers="covers(item)"
-        editable
-        :disabled="disabled"
-        @change="$emit('change', item)"
-        @remove="$emit('remove', item)"
-      />
-    </div>
-    <p v-else class="draft-menu__empty">담긴 상품이 없어요.</p>
+      <div v-if="menu.items.length">
+        <DraftItemRow
+          v-for="item in menu.items"
+          :key="item.productId"
+          :item="item"
+          :covers="covers(item)"
+          editable
+          :disabled="disabled"
+          @change="$emit('change', item)"
+          @remove="$emit('remove', item)"
+        />
+      </div>
+      <p v-else class="draft-menu__empty">담긴 상품이 없어요.</p>
 
-    <BaseButton v-if="menu.readyMeals.length" variant="outline" size="sm" block :disabled="disabled" @click="$emit('readyMeals')">
-      {{ menu.menuName }} 완제품 {{ menu.readyMeals.length }}개 살펴보기 ›
-    </BaseButton>
+      <BaseButton v-if="menu.readyMeals.length" variant="outline" size="sm" block :disabled="disabled" @click="$emit('readyMeals')">
+        {{ menu.menuName }} 완제품 {{ menu.readyMeals.length }}개 살펴보기 ›
+      </BaseButton>
+    </SectionCard>
 
-    <div v-if="missing.length" class="draft-menu__group">
-      <span class="draft-menu__label">빠진 재료</span>
+    <SectionCard v-if="missing.length" divided title="빠진 재료">
       <div v-for="g in missing" :key="g.key" class="draft-menu__reason-group">
         <span class="draft-menu__reason"><BaseIcon :name="g.icon" :size="14" />{{ g.label }}</span>
         <div class="draft-menu__chips">
@@ -138,16 +143,15 @@ const showBasis = ref(false)
           </template>
         </div>
       </div>
-    </div>
+    </SectionCard>
 
-    <div v-if="optionalOnes.length" class="draft-menu__group">
-      <span class="draft-menu__label">추가해도 좋을 재료</span>
+    <SectionCard v-if="optionalOnes.length" divided title="추가해도 좋을 재료">
       <div class="draft-menu__chips">
         <BaseChip v-for="i in optionalOnes" :key="i.slotId" tone="outline" :disabled="disabled" @click="$emit('add', i.slotId)">
           {{ chipLabel(i) }}
         </BaseChip>
       </div>
-    </div>
+    </SectionCard>
   </section>
 </template>
 
@@ -174,7 +178,7 @@ const showBasis = ref(false)
 .draft-menu__title-box {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
 }
 
@@ -186,13 +190,6 @@ const showBasis = ref(false)
 .draft-menu__sum {
   font-size: var(--text-sm);
   color: var(--color-text-muted);
-}
-
-.draft-menu__label-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding-top: var(--space-2);
 }
 
 .draft-menu__info {
@@ -232,22 +229,9 @@ const showBasis = ref(false)
   color: var(--color-text-muted);
 }
 
-.draft-menu__group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--color-border);
-}
-
-.draft-menu__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-heavy);
-}
-
 .draft-menu__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 </style>

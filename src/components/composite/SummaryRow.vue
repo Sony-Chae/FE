@@ -43,8 +43,8 @@ defineSlots<{ default?(): unknown }>()
 }
 
 .summary-row--total {
-  margin-top: 2px;
-  padding-top: 10px;
+  margin-top: var(--space-half);
+  padding-top: var(--space-2-5);
   border-top: 1px solid var(--color-border);
 }
 

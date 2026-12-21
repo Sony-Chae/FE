@@ -54,11 +54,11 @@ const tab = computed({
 
 .category-filter__sub {
   border-top: 1px solid var(--color-border);
-  background: var(--color-bg-app);
+  background: var(--color-bg-surface);
 }
 
 .category-filter__chips {
-  gap: 6px;
+  gap: var(--space-1-5);
   padding: var(--space-2) var(--space-4);
 }
 </style>

@@ -3,7 +3,6 @@
  * 세로 진행 단계 목록: ① 토스 결제 인증 완료 → ② 충전 승인·잔액 적립 진행 중 → ③ 주문 결제.
  * 서버가 여러 단계를 처리하는 동안 "지금 어디까지 됐는지"를 보여 준다 (충전 승인 처리 중 화면).
  * 진행 중인 단계는 번호 둘레가 돌아서 기다리는 동안 멈춰 보이지 않는다 (움직임 줄이기 설정이면 멈춘다).
- * 주문 상세의 가로 배송 단계는 OrderStepper를 쓴다.
  */
 export interface ProcessStep {
   label: string
@@ -57,7 +56,7 @@ const STATE_LABEL = { done: '완료', active: '진행 중', pending: '' } as con
   align-items: center;
   justify-content: center;
   border: 2px solid var(--color-border-dashed);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   font-size: var(--text-sm);
   font-weight: var(--weight-black);
   color: var(--color-text-muted);
@@ -80,7 +79,7 @@ const STATE_LABEL = { done: '완료', active: '진행 중', pending: '' } as con
   inset: -2px;
   border: 2px solid transparent;
   border-top-color: var(--color-brand);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   animation: process-steps-spin 0.9s linear infinite;
 }
 

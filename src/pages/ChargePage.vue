@@ -21,8 +21,7 @@ import SectionCard from '@/components/composite/SectionCard.vue'
 import SummaryRow from '@/components/composite/SummaryRow.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import ChargeAmountPicker from '@/components/composite/ChargeAmountPicker.vue'
-import { fetchWallet, startCharge } from '@/api/wallet'
-import { isTossConfigured, requestTossPayment } from '@/api/toss'
+import { chargeWithToss, fetchWallet, MIN_CHARGE } from '@/api/wallet'
 import { toApiError } from '@/api/http'
 import { won } from '@/utils/format'
 
@@ -34,9 +33,10 @@ const route = useRoute()
 const nextOrderId = route.query.next === 'order' ? Number(route.query.order) : null
 const suggested = Number(route.query.amount ?? 0)
 
-const amount = ref(suggested >= 1000 ? Math.ceil(suggested / 1000) * 1000 : 30000)
+/** 부족분은 그대로 채운다 (단위 없음). 서버 최소 충전 금액 1,000원보다 적으면 1,000원 */
+const amount = ref(suggested > 0 ? Math.max(suggested, MIN_CHARGE) : 30000)
 const balance = ref(0)
-const valid = computed(() => amount.value >= 1000)
+const valid = computed(() => amount.value >= MIN_CHARGE)
 const error = ref('')
 const busy = ref(false)
 
@@ -49,26 +49,10 @@ onMounted(async () => {
 })
 
 const charge = async () => {
-  if (!isTossConfigured) {
-    error.value = '.env.local 에 VITE_TOSS_CLIENT_KEY 를 넣어야 결제창을 띄울 수 있어요.'
-    return
-  }
   busy.value = true
   error.value = ''
   try {
-    // ① 서버가 거래를 기록하고 주문번호를 만든다
-    const started = await startCharge(amount.value)
-    // ② 돌아올 주소에 우리 맥락을 실어 둔다 (토스가 paymentKey·orderId·amount 를 덧붙인다)
-    const back = new URL('/charges/success', location.origin)
-    if (nextOrderId) back.searchParams.set('next-order', String(nextOrderId))
-    // ③ 결제창을 띄운다. 금액·주문번호는 서버가 만든 값 그대로다
-    await requestTossPayment({
-      amount: started.amount,
-      orderId: started.orderId,
-      orderName: started.orderName,
-      successUrl: back.toString(),
-      failUrl: new URL('/charges/fail', location.origin).toString(),
-    })
+    await chargeWithToss(amount.value, nextOrderId)
   } catch (e) {
     error.value = e instanceof Error && !('response' in e) ? e.message : toApiError(e).message
   } finally {
@@ -78,7 +62,7 @@ const charge = async () => {
 </script>
 
 <template>
-  <PageLayout>
+  <PageLayout background="surface">
     <template #header><AppHeader title="잔액 충전" back-fallback="/wallet" /></template>
 
     <SectionCard title="충전할 금액">
@@ -88,7 +72,7 @@ const charge = async () => {
     <NoticeBanner v-if="nextOrderId" dot>충전이 끝나면 주문서로 돌아가 바로 결제해요.</NoticeBanner>
     <NoticeBanner v-if="error" dot>{{ error }}</NoticeBanner>
 
-    <SectionCard>
+    <SectionCard divided>
       <SummaryRow label="현재 잔액" :value="won(balance)" />
       <SummaryRow label="충전 금액" :value="`+${won(amount)}`" emphasis="positive" />
       <SummaryRow label="충전 후 잔액" :value="won(balance + amount)" emphasis="total" />

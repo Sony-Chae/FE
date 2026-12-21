@@ -2,8 +2,8 @@
 /**
  * 쿠폰함의 티켓형 쿠폰. 왼쪽 색 띠 + 금액/조건 + 점선 + 오른쪽 행동.
  * status가 AVAILABLE이면 "쓰러 가기" 버튼, USED/EXPIRED면 기울어진 도장을 보여 준다.
- * 상품 상세에서 "쿠폰 받기" 하는 띠는 CouponOffer를 쓴다.
  */
+import CouponTicket from '@/components/composite/CouponTicket.vue'
 import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import type { Coupon } from '@/types/domain'
@@ -24,36 +24,32 @@ const stamp = computed(() => (props.coupon.status === 'USED' ? '사용 완료' :
     class="coupon-card"
     :class="[`coupon-card--${coupon.tone}`, { 'coupon-card--inactive': inactive }]"
   >
-    <div class="coupon-card__stripe" aria-hidden="true" />
-    <div class="coupon-card__body">
-      <span class="coupon-card__amount tabular">{{ coupon.amount.toLocaleString('ko-KR') }}원</span>
-      <span class="coupon-card__title">{{ coupon.title }}</span>
-      <span class="coupon-card__condition">{{ coupon.condition }}</span>
-      <span class="coupon-card__expires">{{ coupon.expiresLabel }}</span>
-    </div>
-    <div class="coupon-card__divider" aria-hidden="true" />
-    <div class="coupon-card__side">
-      <span v-if="inactive" class="coupon-card__stamp">{{ stamp }}</span>
-      <BaseButton
-        v-else
-        size="sm"
-        :to="to"
-        :variant="coupon.tone === 'info' ? 'info' : 'primary'"
-      >
-        쓰러 가기
-      </BaseButton>
-    </div>
+    <CouponTicket owned>
+      <div class="coupon-card__stripe" aria-hidden="true" />
+      <div class="coupon-card__body">
+        <span class="coupon-card__amount tabular">{{ coupon.amount.toLocaleString('ko-KR') }}원</span>
+        <span class="coupon-card__title">{{ coupon.title }}</span>
+        <span class="coupon-card__condition">{{ coupon.condition }}</span>
+        <span class="coupon-card__expires">{{ coupon.expiresLabel }}</span>
+      </div>
+      <template #stub>
+        <span v-if="inactive" class="coupon-card__stamp">{{ stamp }}</span>
+        <BaseButton
+          v-else
+          size="sm"
+          :to="to"
+          :variant="coupon.tone === 'info' ? 'info' : 'primary'"
+        >
+          쓰러 가기
+        </BaseButton>
+      </template>
+    </CouponTicket>
   </article>
 </template>
 
 <style scoped>
 .coupon-card {
   --coupon-accent: var(--color-brand);
-
-  display: flex;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--color-bg-surface);
 }
 
 .coupon-card--info {
@@ -67,7 +63,7 @@ const stamp = computed(() => (props.coupon.status === 'USED' ? '사용 완료' :
 }
 
 .coupon-card__stripe {
-  width: 10px;
+  width: 5px;
   background: var(--coupon-accent);
 }
 
@@ -75,8 +71,8 @@ const stamp = computed(() => (props.coupon.status === 'USED' ? '사용 완료' :
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 14px 14px 14px var(--space-4);
+  gap: var(--space-tight);
+  padding: var(--space-3-5) var(--space-3-5) var(--space-3-5) var(--space-4);
 }
 
 .coupon-card__amount {
@@ -104,18 +100,6 @@ const stamp = computed(() => (props.coupon.status === 'USED' ? '사용 완료' :
   color: var(--color-text-muted);
 }
 
-.coupon-card__divider {
-  margin: var(--space-3) 0;
-  border-left: 2px dashed var(--color-border-dashed);
-}
-
-.coupon-card__side {
-  flex: 0 0 100px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .coupon-card__stamp {
   padding: var(--space-1) var(--space-2);
   border: 2px solid var(--color-border-strong);
@@ -125,4 +109,5 @@ const stamp = computed(() => (props.coupon.status === 'USED' ? '사용 완료' :
   font-weight: var(--weight-heavy);
   transform: rotate(-8deg);
 }
+
 </style>

@@ -6,13 +6,51 @@
    ========================================================== */
 
 :root {
+  --space-hairline: 1px;
+  --space-tight: 3px;
+  --space-icon: 5px;
+  --space-chip: 7px;
+  --space-4-5: 18px;
+  --space-5-5: 22px;
+  --space-6-5: 26px;
+  --text-initial: 1.6em;
+  --text-stat: 24px;
+  --text-total: 32px;
+  --radius-dot: 3px;
+  --radius-tiny: 4px;
+  --radius-control: 9px;
+  --radius-eye: 50% 50% 0 0 / 100% 100% 0 0;
+  --space-half: 2px;
+  --space-1-5: 6px;
+  --space-2-5: 10px;
+  --space-3-5: 14px;
+  --space-10: 40px;
+  --space-18: 72px;
+  --space-20: 80px;
+  --text-body-lg: 16px;
+  --text-sheet: 19px;
+  --text-heading: 20px;
+  --text-balance: clamp(var(--text-4xl), 7vw, var(--text-display-md));
+  --text-agent: clamp(var(--text-2xl), 5vw, var(--text-3xl));
+  --size-ticket-stub: 104px;
+  --radius-round: 50%;
+
+  --wallet-surface: radial-gradient(ellipse at 100% 0%, #354339, transparent 62%), linear-gradient(115deg, #1C1E21, #08090B);
+  --wallet-edge: rgb(255 255 255 / 15%);
+  --wallet-glow: #C6F896;
+  --ticket-paper: linear-gradient(125deg, #FFF5CE, #FFE39A 65%, #FFD876);
+  --ticket-stub: rgb(255 255 255 / 28%);
+  --lid-left: linear-gradient(145deg, #FCF8F4, #F2E6DE 65%);
+  --lid-right: linear-gradient(145deg, #E9DED6, #E3D8D0);
+
   /* ---------- Primitive: Color ---------- */
-  --green-50: #E2F3EA;
+  --green-50: #E5F7EF;
   --green-200: #9FD0B6;
   --green-500: #0E8A56;
   --green-600: #0B7A4B;
   --green-700: #0B5C38;
   --green-800: #075C38;
+  --lime-300: #C6E52B; /* 채소니 잎 라임 */
 
   --red-50: #FDE7E2;
   --red-100: #F1DDD8;
@@ -38,16 +76,16 @@
   --kakao-label: #191600;
 
   --neutral-0: #FFFFFF;
-  --neutral-50: #F6F4EE;
-  --neutral-100: #ECE9E1;
-  --neutral-150: #E3DFD5;
-  --neutral-200: #D6D2C8;
+  --neutral-50: #F5F7F9;
+  --neutral-100: #EDF0F3;
+  --neutral-150: #E3E7EB;
+  --neutral-200: #D6DCE2;
   --neutral-300: #B9C2BC;
   --neutral-350: #AEB8B1;
   --neutral-400: #C9D3CC;
-  --neutral-600: #57605A;
-  --neutral-700: #3D453F;
-  --neutral-900: #141A16;
+  --neutral-600: #626D79;
+  --neutral-700: #414C58;
+  --neutral-900: #191F27;
 
   /* 상품·카테고리 썸네일 배경 (데이터 색) */
   --tint-red: #FDE1DC;
@@ -56,17 +94,24 @@
   --tint-yellow: #FFF4D6;
   --tint-orange: #FFE8D9;
   --tint-purple: #E9E1F3;
-  --tint-neutral: #F1EFE4;
+  --tint-neutral: #F0F3F5;
 
   /* ---------- Semantic: Background ---------- */
   --color-bg-app: var(--neutral-50);
   --color-bg-surface: var(--neutral-0);
+  --color-bg-page: var(--neutral-50); /* 페이지 바탕 (PageLayout 기본 app). 홈처럼 상품 색이 강한 화면은 surface(흰색) */
+  --color-bg-section: var(--neutral-0); /* 페이지 위 섹션 카드 (SectionCard·RankingList·CategoryGrid) */
+
+  /* 채소니(AI 장보기) 배경: 하늘 → 민트 → 연두. 홈 배너 카드와 AI 장보기 채팅방 전체가 같이 쓴다 */
+  --gradient-agent: linear-gradient(145deg, var(--tint-blue), var(--color-bg-brand-soft) 55%, var(--tint-green));
   --color-bg-inverse: var(--neutral-900);
   --color-bg-brand: var(--green-600);
   --color-bg-brand-soft: var(--green-50);
   --color-bg-sale-soft: var(--red-50);
   --color-bg-warning: var(--yellow-50);
   --color-bg-disabled: var(--neutral-100);
+  --color-bg-neutral-soft: var(--neutral-150); /* 작은 보조 버튼(soft) 채움. disabled 보다 한 단계 진하게 */
+  --color-bg-danger-soft: var(--red-50); /* 작은 위험 버튼(soft-danger) 채움 */
   --color-bg-skeleton: var(--neutral-150); /* 불러오는 중 회색 자리 */
   --color-bg-info-soft: var(--blue-50);
   --color-bg-overlay: rgb(20 26 22 / 55%);
@@ -82,6 +127,9 @@
   --color-text-on-inverse: var(--neutral-0);
   --color-text-on-inverse-muted: var(--neutral-400);
   --color-text-on-inverse-subtle: var(--neutral-350);
+  --color-text-on-inverse-accent: var(--lime-300); /* 검정 위 강조 글자 (AI 장보기 하단 금액) */
+  --color-indicator-ready: var(--lime-300); /* 검정 위 상태 점: 만들어짐 (빛남) */
+  --color-indicator-idle: var(--neutral-600); /* 검정 위 상태 점: 아직 / 고치는 중 */
   --color-text-on-brand: var(--neutral-0);
   --color-text-on-brand-muted: var(--green-50);
   --color-text-brand: var(--green-600);
@@ -120,17 +168,17 @@
   --color-border-danger: var(--red-100); /* 실패 안내 카드 테두리 */
 
   /* ---------- Typography ---------- */
-  --font-sans: inter, 'Noto Sans KR', system-ui, sans-serif;
-  --font-display: 'Black Han Sans', 'Noto Sans KR', sans-serif; /* 로고·히어로 전용 */
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace; /* 상태 코드 라벨 */
+  --font-sans: 'Pretendard Variable', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --font-display: var(--font-sans); /* 로고·히어로 전용 */
+  --font-mono: ui-monospace, monospace; /* 상태 코드 라벨 */
 
   --text-caption: 11px; /* 탭바 라벨, 뱃지 */
   --text-xs: 12px; /* 보조 정보 */
   --text-sm: 13px; /* 보조 본문, 링크 */
   --text-md: 14px; /* 본문 기본 */
-  --text-lg: 15px; /* 카드 제목, CTA */
+  --text-lg: 15px; /* 섹션·카드 제목 (BaseText section), CTA */
   --text-xl: 17px; /* 헤더 제목, 상품 가격 */
-  --text-2xl: 18px; /* 섹션 제목 */
+  --text-2xl: 18px; /* 순위 숫자 등 큰 강조 */
   --text-3xl: 22px; /* 페이지 제목, 결제 합계 */
   --text-4xl: 26px; /* 상세 가격, 쿠폰 금액 */
   --text-display-sm: 30px;
@@ -138,11 +186,11 @@
   --text-display-lg: 46px;
   --text-timer: 40px;
 
-  --weight-regular: 400;
+  --weight-regular: 450;
   --weight-semibold: 600;
-  --weight-bold: 700;
-  --weight-heavy: 800;
-  --weight-black: 900;
+  --weight-bold: 665;
+  --weight-heavy: 735;
+  --weight-black: 790;
 
   --leading-tight: 1.1;
   --leading-snug: 1.3;
@@ -178,7 +226,7 @@
   --size-tabbar: 68px;
 
   /* ---------- Elevation / Motion ---------- */
-  --shadow-card: 0 1px 0 var(--color-border);
+  --shadow-card: 0 2px 8px rgb(25 40 55 / 4%), 0 1px 2px rgb(25 40 55 / 3%);
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

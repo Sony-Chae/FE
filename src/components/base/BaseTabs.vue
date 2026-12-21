@@ -19,6 +19,8 @@ defineProps<{
   label: string
   /** 탭을 글자 너비대로 놓고 옆으로 밀어 넘긴다. 없으면 같은 너비로 나눈다 */
   scrollable?: boolean
+  /** 왼쪽 정렬과 브랜드 색 밑줄 */
+  compact?: boolean
 }>()
 
 /** 선택된 탭 key */
@@ -32,7 +34,7 @@ const model = defineModel<string>({ required: true })
     :aria-label="label"
     :active="scrollable ? model : undefined"
     class="base-tabs"
-    :class="{ 'base-tabs--scrollable': scrollable }"
+    :class="{ 'base-tabs--scrollable': scrollable, 'base-tabs--compact': compact }"
   >
     <button
       v-for="tab in tabs"
@@ -76,5 +78,32 @@ const model = defineModel<string>({ required: true })
   color: var(--color-text-primary);
   font-weight: var(--weight-black);
   box-shadow: inset 0 -3px 0 var(--color-text-primary);
+}
+
+.base-tabs--compact {
+  gap: var(--space-6);
+  padding-inline: var(--space-page-x);
+}
+
+.base-tabs--compact .base-tabs__tab {
+  position: relative;
+  flex: none;
+  padding: 0;
+  font-size: var(--text-lg);
+}
+
+.base-tabs--compact .base-tabs__tab::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: var(--size-touch);
+  transform: translateX(-50%);
+}
+
+.base-tabs--compact .base-tabs__tab--active {
+  color: var(--color-text-brand);
+  box-shadow: inset 0 -3px var(--color-brand);
+  font-weight: var(--weight-heavy);
 }
 </style>

@@ -11,6 +11,7 @@
  *
  * API: GET /api/orders/{id} · POST /api/orders/{id}/cancel
  */
+import BaseText from '@/components/base/BaseText.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useRoute } from 'vue-router'
@@ -50,6 +51,7 @@ const items = computed<OrderItem[]>(() =>
   (order.value?.items ?? []).map((i) => ({
     productId: i.productId,
     name: i.productName,
+    imageUrl: i.imageUrl,
     tone: 'neutral',
     quantity: i.quantity,
     originalPrice: i.originalPrice,
@@ -116,7 +118,7 @@ const cancel = async () => {
     <template v-if="order">
     <SectionCard>
       <div class="detail__top">
-        <span class="detail__muted">{{ kstDateTime(order!.createdAt) }} · 주문번호 {{ order!.orderId }}</span>
+        <BaseText as="span" variant="caption">{{ kstDateTime(order!.createdAt) }} · 주문번호 {{ order!.orderId }}</BaseText>
         <BaseBadge :tone="paid ? 'brand-soft' : 'neutral'" shape="pill">
           {{ paid ? '결제 완료' : order!.status === 'CANCELED' ? '주문 취소' : order!.payable ? '결제 대기' : '주문서 만료' }}
         </BaseBadge>
@@ -141,14 +143,14 @@ const cancel = async () => {
     <!-- 배송지는 아직 서버에 없다 -->
     <SectionCard title="배송지">
       <span>서울 마포구 서교동</span>
-      <span class="detail__muted">문 앞에 놓아 주세요</span>
+      <BaseText as="span" variant="caption">문 앞에 놓아 주세요</BaseText>
     </SectionCard>
 
     <div v-if="cancellable" class="detail__cancel">
       <BaseButton variant="outline-danger" block @click="confirmOpen = true">주문 취소하기</BaseButton>
-      <p class="detail__notice">
+      <BaseText as="p" variant="note">
         취소하면 재고와 쿠폰이 돌아가요.<br />{{ refundNotice }}
-      </p>
+      </BaseText>
     </div>
 
     </template>
@@ -170,27 +172,14 @@ const cancel = async () => {
   align-items: center;
 }
 
-
 .detail__items {
   padding-top: var(--space-1);
   padding-bottom: var(--space-1);
-}
-
-.detail__muted {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
 }
 
 .detail__cancel {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-
-.detail__notice {
-  font-size: var(--text-xs);
-  line-height: var(--leading-normal);
-  color: var(--color-text-secondary);
-  text-align: center;
 }
 </style>

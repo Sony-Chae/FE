@@ -1,9 +1,9 @@
 # 마트앱 — Frontend (사용 설명서)
 
-Vue 3 + TypeScript + Vite 모바일 웹앱입니다. 들어 있는 것:
+Vue 3 + TypeScript + Vite로 만든 채소니 모바일 웹앱입니다.
 
-- 캔버스 **디자인 v2**에서 뽑은 디자인 시스템 (토큰 + 컴포넌트 45개, 모두 Storybook story 포함)
-- 화면 14개 (로그인·홈·상품 상세·장바구니·주문서·배송지·충전·결제 완료·잔액·주문 내역/상세·쿠폰함)
+- [UI 리팩토링 기록과 유지보수 절차](../docs/ui-refactor.md)에서 문제, 원인, 전후 수치와 수정 위치를 확인할 수 있습니다.
+- [화면과 API 대응표](docs/screen-map.md)와 [Storybook 사용 규칙](src/docs/Guide.mdx)을 함께 참고하세요.
 - Claude Code용 지침서(`CLAUDE.md`), 스킬 2개(`make-screen`, `add-component`), Storybook MCP 연결
 
 ## 1. 실행
@@ -18,7 +18,8 @@ npm run storybook      # 디자인 시스템 + MCP → http://localhost:6006
 | 명령 | 하는 일 |
 |---|---|
 | `npm run typecheck` | vue-tsc 타입 검사 |
-| `npm run lint:style` | 하드코딩 색(hex·색 이름·rgb) 검사 |
+| `npm run check:ui` | 페이지 구성, 기본 폼 요소 직접 사용, 컴포넌트 계층, 스토리 누락 검사 |
+| `npm run lint:style` | check:ui 실행 후 색상·페이지 배치·간격·선택자 규칙 검사 |
 | `npm run build` | 타입 검사 + 프로덕션 빌드 |
 | `npm run build-storybook` | 정적 Storybook 빌드 (배포·공유용) |
 
@@ -34,7 +35,8 @@ npm run storybook      # 디자인 시스템 + MCP → http://localhost:6006
 | 주소 | 캔버스 | 보이는 것 |
 |---|---|---|
 | `/login` | 01 | 카카오 로그인 (비로그인으로 `/`를 처음 열면 여기부터) |
-| `/` | 02 | 쿠폰 배너 슬라이드(5초 자동) · 카테고리 · 많이 팔린 TOP 10 · 할인 상품 |
+| `/` | 02 | 채소니 AI 장보기 · 쿠폰 배너 슬라이드(5초 자동) · 카테고리 · 많이 팔린 TOP 10 · 할인 상품 |
+| `/ai-cart` · `/ai-cart/history` | A1 | AI 장보기 대화 · 장바구니 초안 · 이전 내역 |
 | `/search` | S1 | 검색 · 자동완성 · 최근/인기 검색어 |
 | `/products` · `/products?keyword=두부` | — | 상품 목록 / 검색 결과 |
 | `/products/{id}` | D1 | 상품 상세 · 쿠폰 받기 · 장바구니 담기 / 바로 구매 |
@@ -42,17 +44,17 @@ npm run storybook      # 디자인 시스템 + MCP → http://localhost:6006
 | 장바구니 → **주문하기** | O1 · P1 · P5 · O2 · 13 | 주문서 — 쿠폰 시트(여러 장) · 결제 수단 · 잔액 부족 → 충전 후 결제 · 만료 시트 |
 | 주문서 → **결제하기** | P4 · P4-T | 결제 완료 (잔액 / 토스) |
 | 결제 실패 시 | P11 | 품절 · 만료 · 쿠폰 불가 · 승인 거절을 코드로 갈라 다른 문구 |
-| `/wallet` · `/wallet/charge` | P6 · P7 | 잔액·거래 내역 / 직접 충전 (토스 결제창) |
+| `/wallet` · `/wallet/charge` | P6 · P7 | 지갑 잔액·거래 내역 / 직접 충전 (토스 결제창) |
 | 충전 후 복귀 | P3 → P4 · P8 · P9 | 승인 처리 중 → 완료 / 확인 중 / 충전됐지만 결제 실패 |
-| `/orders` · `/orders/{id}` | 08 · 09 | 주문 내역 / 주문 상세 · 취소 |
+| `/orders` · `/orders/{id}` | 08 · 09 | 주문내역·주문 취소 탭 / 주문 상세와 취소 요청 |
 | `/coupons` · `/coupons/today` | 10 | 쿠폰함(로그인 필요) / 쿠폰 받기 |
 | `/notifications` | — | 알림 목록 (로그인 필요). 헤더의 종에서 연다 |
-| `/my` | — | 내 정보 · 알림 켜기/끄기 · 로그아웃 (로그인 필요) |
+| `/my` | — | 내 정보 · 쇼핑(주문내역·쿠폰함) · 건강 정보 · 알림 켜기/끄기 · 로그아웃 (로그인 필요) |
 
 로그인이 필요한 화면·행동은 **먼저 물어보고** 로그인으로 보냅니다 (바로 튕기지 않습니다).
-하단 탭은 **홈 · 쿠폰 · 주문 · 잔액 · 마이** 5개입니다. 타임세일 화면·탭은 이 레포에 없습니다.
+하단 탭은 **홈 · AI 장보기 · 지갑 · 마이**입니다. 주문내역과 쿠폰함은 **마이 → 쇼핑**에서 엽니다. AI 장보기에서는 입력창이 하단을 차지합니다. 타임세일 화면·탭은 이 레포에 없습니다.
 
-화면별 컴포넌트·API 대응 전체: [`docs/screen-map.md`](docs/screen-map.md)
+주문 관리의 **주문 취소** 탭은 취소된 주문을 조회합니다. 취소 요청은 주문 상세에서 합니다.
 
 ## 3. 구조와 원칙
 
@@ -129,7 +131,7 @@ Claude는 여기서 컴포넌트 목록·props·사용 예시를 **소스를 추
 | `docs-show-story` | 특정 story 하나의 코드 |
 | `stories-find-by-component` | 어떤 컴포넌트를 쓰는 story 찾기 |
 | `get-storybook-story-instructions` | 이 프로젝트의 story 작성 규칙 |
-| `stories-preview` | 바꾼 컴포넌트를 렌더링해 확인 |
+| `stories-preview` | 변경한 스토리의 미리보기 URL 조회 후 브라우저에서 확인 |
 
 Storybook 사이드바: `Guide/사용 규칙`(컴포넌트 고르기 표) → `Base` / `Composite` / `Layout` / `TimeSale`(타임세일 화면용).
 
@@ -153,8 +155,10 @@ Storybook 사이드바: `Guide/사용 규칙`(컴포넌트 고르기 표) → `B
 - [ ] 모든 prop·emit·slot에 한 줄 JSDoc
 - [ ] 같은 폴더에 `.stories.ts`, `const meta` 위에 컴포넌트 설명 JSDoc
 - [ ] 상태·variant별 story
-- [ ] 색·간격은 토큰만 (`npm run lint:style`)
-- [ ] `npm run typecheck`
+- [ ] 같은 데이터와 너비로 변경 전후 스토리와 실제 화면 비교
+- [ ] 사용 규칙과 화면 대응표에 바뀐 역할·경로 반영
+- [ ] `npm run typecheck && npm run lint:style`
+- [ ] `npm run build && npm run build-storybook`
 
 ## 8. 문제 해결
 

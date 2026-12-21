@@ -20,6 +20,8 @@ const props = withDefaults(
     muted?: boolean
     /** 부모 너비를 채우는 정사각형 (2열 상품 목록). size는 무시한다 */
     fluid?: boolean
+    /** 상세 화면의 흰 배경 중앙에 배치 */
+    hero?: boolean
   }>(),
   { tone: 'neutral', size: 84, muted: false, fluid: false },
 )
@@ -33,9 +35,13 @@ watch(
 </script>
 
 <template>
+  <div v-if="hero" class="product-hero">
+    <ProductThumb v-bind="$props" :hero="false" />
+  </div>
   <div
+    v-else
     class="product-thumb"
-    :class="[`product-thumb--${tone}`, { 'product-thumb--muted': muted, 'product-thumb--fluid': fluid }]"
+    :class="[`product-thumb--${tone}`, { 'product-thumb--muted': muted, 'product-thumb--fluid': fluid, 'product-thumb--photo': src && !failed }]"
     :style="fluid ? undefined : { width: `${size}px`, height: `${size}px` }"
   >
     <img v-if="src && !failed" :src="src" :alt="name" loading="lazy" class="product-thumb__img" @error="failed = true" />
@@ -58,6 +64,12 @@ watch(
   aspect-ratio: 1;
 }
 
+/* 상품 사진은 대개 흰 배경이라 흰 바탕·흰 카드 위에서 경계가 사라진다. 사진 위에 옅은 테두리를 그린다 */
+.product-thumb--photo {
+  outline: 1px solid var(--color-border);
+  outline-offset: -1px;
+}
+
 .product-thumb__img {
   width: 100%;
   height: 100%;
@@ -65,7 +77,7 @@ watch(
 }
 
 .product-thumb__initial {
-  font-size: 1.6em;
+  font-size: var(--text-initial);
   font-weight: var(--weight-black);
   color: var(--color-text-secondary);
   opacity: 0.6;
@@ -83,4 +95,13 @@ watch(
 .product-thumb--orange { background: var(--tint-orange); }
 .product-thumb--purple { background: var(--tint-purple); }
 .product-thumb--neutral { background: var(--tint-neutral); }
+
+.product-hero {
+  position: relative;
+  height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg-surface);
+}
 </style>

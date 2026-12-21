@@ -10,8 +10,8 @@
  */
 withDefaults(
   defineProps<{
-    /** 배경. app=기본 오프화이트, brand=로그인처럼 브랜드 초록 */
-    background?: 'app' | 'brand' | 'surface'
+    /** 배경. app=기본 회색(흰 섹션), surface=흰 페이지(홈·상품 목록·주문 관리·주문서), agent=채소니 그라데이션(AI 장보기 채팅방), brand=로그인처럼 브랜드 초록 */
+    background?: 'app' | 'brand' | 'surface' | 'agent'
     /** 본문 좌우·상하 패딩을 넣을지. 히어로가 화면 끝까지 붙는 페이지는 false */
     padded?: boolean
   }>(),
@@ -53,7 +53,7 @@ defineSlots<{
 }
 
 .page-layout--app {
-  background: var(--color-bg-app);
+  background: var(--color-bg-page);
 }
 
 .page-layout--brand {
@@ -61,8 +61,32 @@ defineSlots<{
   color: var(--color-text-on-brand);
 }
 
+/* 흰 페이지에서는 섹션도 흰색이라 섹션 좌우 여백을 없애 본문 가장자리에 맞춘다 */
 .page-layout--surface {
+  --section-inset-x: 0;
+
   background: var(--color-bg-surface);
+}
+
+/*
+ * 그라데이션을 화면(뷰포트)에 고정해 깔아 스크롤해도 그대로다.
+ * 하단 입력 영역(BottomCTA)도 같은 크기 그라데이션의 아래쪽을 그려서 이어져 보인다
+ */
+.page-layout--agent {
+  --bottom-cta-bg: var(--gradient-agent) center bottom / 100% 100dvh no-repeat;
+  --bottom-cta-border: 0;
+
+  isolation: isolate;
+}
+
+.page-layout--agent::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  max-width: var(--app-max-width);
+  margin-inline: auto;
+  background: var(--gradient-agent);
 }
 
 .page-layout__main {

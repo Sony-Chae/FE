@@ -4,6 +4,8 @@
  * 카드 전체가 <label> 이라 어디를 눌러도 선택된다. 고르면 초록 테두리 + 연한 초록 바탕.
  * 제목·설명만 있는 선택지("내 정보에도 저장 / 이번 장보기에만")는 title·description 으로,
  * 상품처럼 그림이 있는 선택지는 media·default 슬롯으로 채운다.
+ * action 슬롯은 오른쪽 끝, 세로 구분선 너머에 둔다 (예: 상품 상세 ›). 그 안의 링크·버튼을 누르면 선택되지 않고 그 동작만 한다.
+ * disabled 면 고를 수 없고 흐리게 보인다 (예: 이미 담긴 완제품).
  */
 import { useId } from 'vue'
 
@@ -16,6 +18,8 @@ defineProps<{
   title?: string
   /** 제목 아래 설명. default 슬롯을 주면 무시 */
   description?: string
+  /** 고를 수 없음 (흐리게) */
+  disabled?: boolean
 }>()
 
 /** 고른 값 */
@@ -26,14 +30,16 @@ defineSlots<{
   media?(): unknown
   /** 본문. 주면 title·description 대신 그린다 */
   default?(): unknown
+  /** 오른쪽 끝 동작 (구분선 너머). 눌러도 선택되지 않는다 */
+  action?(): unknown
 }>()
 
 const id = useId()
 </script>
 
 <template>
-  <label :for="id" class="option-card" :class="{ 'option-card--selected': model === value }">
-    <input :id="id" v-model="model" type="radio" :name="name" :value="value" class="option-card__radio" />
+  <label :for="id" class="option-card" :class="{ 'option-card--selected': model === value, 'option-card--disabled': disabled }">
+    <input :id="id" v-model="model" type="radio" :name="name" :value="value" :disabled="disabled" class="option-card__radio" />
     <span v-if="$slots.media" class="option-card__media"><slot name="media" /></span>
     <span class="option-card__body">
       <slot>
@@ -41,6 +47,7 @@ const id = useId()
         <span v-if="description" class="option-card__desc">{{ description }}</span>
       </slot>
     </span>
+    <span v-if="$slots.action" class="option-card__action"><slot name="action" /></span>
   </label>
 </template>
 
@@ -50,7 +57,7 @@ const id = useId()
   align-items: center;
   gap: var(--space-3);
   min-height: var(--size-touch);
-  padding: 14px var(--space-4);
+  padding: var(--space-3-5) var(--space-4);
   border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
@@ -60,6 +67,25 @@ const id = useId()
 .option-card--selected {
   border-color: var(--color-brand);
   background: var(--color-bg-brand-soft);
+}
+
+.option-card--disabled {
+  cursor: default;
+}
+
+.option-card--disabled .option-card__media,
+.option-card--disabled .option-card__body {
+  opacity: 0.5;
+}
+
+.option-card__action {
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  margin-right: calc(var(--space-2) * -1);
+  padding-left: var(--space-1);
+  border-left: 1px solid var(--color-border);
 }
 
 .option-card__radio {
@@ -80,7 +106,7 @@ const id = useId()
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
 }
 
 .option-card__title {

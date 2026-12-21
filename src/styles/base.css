@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+@import url('pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css');
 @import url('./tokens.css');
 
 *,
@@ -10,10 +10,12 @@
 html,
 body {
   margin: 0;
-  background: var(--color-bg-app);
+  background: var(--color-bg-page);
   color: var(--color-text-primary);
+  letter-spacing: -0.018em;
   font-family: var(--font-sans);
   font-size: var(--text-md);
+  font-weight: var(--weight-regular);
   line-height: var(--leading-normal);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -26,12 +28,29 @@ p {
   margin: 0;
 }
 
+/* 브라우저 기본 bold(700)는 토큰에 없는 굵기라 토큰으로 바꿔 둔다. 컴포넌트 클래스가 정하면 그쪽이 이긴다 */
+h1,
+h2,
+h3 {
+  letter-spacing: -0.035em;
+  font-weight: var(--weight-heavy);
+  text-wrap: balance;
+}
+
+strong,
+b {
+  font-weight: var(--weight-bold);
+}
+
 a {
   color: var(--color-text-brand);
 }
 
 button,
+textarea,
+select,
 input {
+  letter-spacing: inherit;
   font: inherit;
   color: inherit;
 }

@@ -6,6 +6,15 @@ import { Meta } from '@storybook/addon-docs/blocks'
 
 캔버스 **디자인 v2**(시작·홈·상품 / 장바구니·주문서 / 결제·충전 / 주문 내역·쿠폰함)에서 뽑은 토큰과 컴포넌트입니다. **새 화면은 이 컴포넌트들을 조립해서 만듭니다.**
 
+## 공통 UI를 바꾸는 순서
+
+1. 아래 표에서 역할이 같은 컴포넌트를 찾고 기존 상태와 사용 화면을 확인합니다.
+2. 공통 값은 토큰으로, 같은 역할의 모양 차이는 prop이나 variant로, 화면별 내용과 동작은 슬롯이나 이벤트로 전달합니다.
+3. 기본 상태와 함께 처리 중·비활성·빈 상태 등 영향을 받는 스토리를 확인합니다. 페이지에서는 배치와 데이터 연결을 맡습니다.
+4. `npm run lint:style`은 UI 구조 검사도 실행합니다. 스토리 누락 검사와 별도로 실제 앱에서 진입 경로와 터치 동작을 확인합니다.
+
+예를 들어 쿠폰 절취선은 `CouponTicket`에서 수정하고 홈 배너·쿠폰 받기·쿠폰함에서 비교합니다. 발급 버튼 색상은 `BaseButton`의 promo 상태에서 확인합니다. 전후 수치와 작업별 검증 방법은 프로젝트 루트의 `mart-app/docs/ui-refactor.md`에 있습니다.
+
 ## 계층
 
 | 계층 | 위치 | 역할 | 예 |
@@ -22,9 +31,9 @@ import { Meta } from '@storybook/addon-docs/blocks'
 | 가격, 할인율, 취소선 정가 | `PriceTag` (`layout="stacked"`이면 행 오른쪽 세로 배치) |
 | 좌우로 넘기는 배너 + 점 | `BaseCarousel` 안에 `CouponBanner` |
 | 쿠폰 홍보 티켓 (노랑·주황, 남은 시간) | `CouponBanner` |
-| 많이 팔린 TOP 10 (5위까지 + 더 보기) | `RankingList` |
+| 많이 팔린 TOP 10 (5위까지 + 더 보기) | `RankingList` (머리는 `SectionHeading`) |
+| 홈 피드 섹션 머리 (초록 라벨 + 큰 제목 + 전체보기) | `SectionHeading`, 카드째면 `SectionCard heading="feed"` |
 | 쿠폰 받기 (받기 / 받았어요 / 소진 / 오픈 예정 / 마감, 남은 수량) | `CouponReceiveCard` |
-| "현재 N명이 보고 있어요" | `ViewerBadge` (보류 · 팀 합의 전) |
 | 수량 − 1 + | `QuantityStepper` |
 | 장바구니 행 (체크·수량·삭제) | `CartItemRow` |
 | 주문 상품 행 (수량만, 할인 시 정가 취소선) | `OrderItemRow` |
@@ -36,8 +45,7 @@ import { Meta } from '@storybook/addon-docs/blocks'
 | 충전 금액 고르기 | `ChargeAmountPicker` |
 | 거래 내역 한 줄 | `LedgerRow` |
 | 처리 단계 (승인 → 충전 → 결제, AI 장보기 준비 중) | `ProcessSteps` (진행 중 단계는 번호 둘레가 돈다) |
-| 주문 진행 단계 (결제 완료 → 배송) | `OrderStepper` |
-| 주문 내역 카드 | `OrderCard` |
+| 주문 내역 행 (구분선 목록) | `OrderCard` |
 | 상품 행 / 상품 카드 | `ProductCard` layout (2열 목록은 `layout="grid"`, 품절은 `sold-out`) |
 | 검색창 (입력 / 누르면 검색 화면으로) | `SearchInput` / `SearchInput to` |
 | 자동완성 · 최근 검색어 · 인기 검색어 | `SearchSuggestList` · `RecentKeywords` · `PopularKeywords` |
@@ -54,14 +62,28 @@ import { Meta } from '@storybook/addon-docs/blocks'
 | 결과 화면 아이콘+제목+설명 | `StatusHero` |
 | 하단 고정 버튼 | `BottomCTA` + `BaseButton` |
 | 상단 (홈 / 뒤로 / 제목, 장바구니 버튼, 알림 종) | `AppHeader` variant + `showCart` · `showNotice` |
-| 하단 5개 탭 (홈·AI 장보기·주문·잔액·마이) | `BottomTabBar` (탭 루트 화면만) |
-| 대화 말풍선 (내 말 초록 / AI 흰색 + 채소니 얼굴) | `ChatBubble` role, avatar |
+| 설정 한 줄 (굵은 이름 + 설명 + 오른쪽 버튼, 예: 알레르기 등록하기/수정하기) | `SettingRow` (켜고 끄는 줄은 `BaseSwitch`) |
+| 하단 4개 탭 (홈·AI 장보기·지갑·마이) | `BottomTabBar` (주문 관리에서는 마이 활성화) |
+| 주문내역 / 주문 취소 | `BaseTabs compact` (마이 → 쇼핑 → 주문내역) |
+| 잔액 카드와 충전 이동 | `WalletBalanceCard` + `BaseButton variant="accent"` |
+| 쿠폰 외형과 절취선 | `CouponTicket`의 기본 슬롯과 stub 슬롯 |
+| 제목, 상태, 설명 | `BaseText`의 as와 variant |
+| 선택 항목 묶음, 전체 선택 | `BaseFieldset`, `BaseCheckbox` |
+| 안내 목록 | `BaseList` |
+| 시트 제목과 설명 | `SheetHeader` (설명을 옆에 배치할 때 inline) |
+| 로그인 소개 | `LoginIntro` |
+| 결제 결과 | `StatusHero celebrate` |
+| AI 장보기 안내와 홈 링크 | `ShoppingAgent` (홈에서 compact) |
+| 캐릭터와 음성 표정 | `AgentAvatar` (listening, hearing) |
+| 응답 대기 | `ChatBubble thinking` |
+| 상품 상세 이미지 | `ProductThumb hero` |
+| 대화 말풍선 (내 말 초록 / AI 흰색 + 채소니 얼굴) | `ChatBubble` role, avatar 슬롯에 `AgentAvatar` |
 | 대화 입력창 + 보내기 | `ChatInput` |
-| 제목·설명 라디오 카드 / 그림 있는 라디오 카드 | `OptionCard` title·description / media·default 슬롯 |
+| 제목·설명 라디오 카드 / 그림 있는 라디오 카드 | `OptionCard` title·description / media·default 슬롯 (오른쪽 끝 동작은 action 슬롯, 고를 수 없으면 disabled) |
 | 미리 골라 둔 제안 칩 ("문장에서 찾음") | `BaseChip suggested` |
 | AI 장보기 장바구니 시트 본문 (머리·적용 조건·담긴 상품 ⓘ·못 찾은 재료·추가해도 좋을 재료·뺀 재료) | `DraftMenuSection` (적용 조건은 `conditions` 슬롯) |
 | AI 장보기 담긴 상품 한 줄 (대신하는 재료·완제품·비슷한 요리·내가 고름, 누르면 상세) | `DraftItemRow` (↻·✕는 `editable`, 찾는 중이면 `loading`) |
-| AI 장보기 후보 화면의 상품 하나 | `DraftAlternativeOption` (장바구니 시트 안) |
+| AI 장보기 후보 화면·완제품 살펴보기의 상품 하나 | `DraftAlternativeOption` (장바구니 시트 안. 두 시트가 같은 카드 — 누르면 고르고, 오른쪽 › 는 상품 상세) |
 | 화면 전체를 덮는 진행 로딩 (AI 장보기 첫 장바구니) | `ProgressOverlay` (오래 걸리면 `leavable`) |
 | AI 장보기 하단 "N개 · 금액 · 전체 보기" | `DraftTotalButton` + `ChatInput` 을 `BottomCTA direction="column"` 에 |
 | 알레르기 고르기 칩 | `AllergenPicker` |
@@ -69,24 +91,43 @@ import { Meta } from '@storybook/addon-docs/blocks'
 
 ## TimeSale 그룹
 
-Storybook `TimeSale/` 아래 컴포넌트(SaleBanner, StockBar, LiveFeed, CouponOffer, CouponResultCard, RankCard)는 타임세일 화면용입니다. 이 앱의 일반 화면에서는 쓰지 않습니다.
+Storybook `TimeSale/` 아래 컴포넌트(CouponResultCard)는 타임세일 화면용입니다. 이 앱의 일반 화면에서는 쓰지 않습니다.
 
 ## 버튼 variant 기준
 
 - `primary` 초록: 일반 주요 행동 (결제하기, 장바구니 담기, 이 주소로 받을게요)
 - `outline` / `outline-brand`: 보조 행동
 - `outline-danger`: 되돌리기 어려운 행동 (주문 취소)
+- `soft` / `soft-brand` / `soft-danger`: **한 줄에 놓이는 작은 버튼(`size="sm"`)** 의 보조 · 브랜드 · 위험 행동. 테두리 없이 옅은 색을 채웁니다 (예: AI 장보기 내역 행의 대화하기 · 보기 · 삭제). 그 자리에 outline 계열을 쓰면 `check:ui`가 막습니다. 꽉 찬(`block`) 작은 버튼([완제품 살펴보기], 완제품 [담기])은 흰 바탕 + 테두리 `outline`을 씁니다
 - `ghost`: 텍스트 링크형 (홈으로)
+- `promo`: 쿠폰 받기
+
+크기 규칙: 세로로 쌓인 꽉 찬 버튼 묶음(시트 아래 [이걸로 바꾸기] + [재료별로 보기] 등)은 모두 같은 크기(`lg`)로 둡니다. 글자형인 `ghost` [취소]만 `md`로 둡니다.
 - `kakao`: 카카오 로그인 전용
+- `accent`: 어두운 잔액 카드의 충전 버튼
+- `on-brand`: 브랜드 배경에서 보조 동작
+- `muted`: 선택 삭제와 같은 보조 동작
+- `category` / `link`: 상품 분류 이동 / 목록 전체보기
 - `sale` 빨강: 타임세일 전용 — 일반 화면에서 쓰지 않음
 
 ## 색 규칙
 
 - 브랜드(초록) = 일반 행동, 홍보(`--color-promo*` 노랑·주황) = 쿠폰 배너, 빨강 = 할인 금액·위험.
 - 색은 반드시 `var(--color-*)` semantic 토큰. hex·색 이름은 stylelint가 막습니다.
-- 간격 `--space-1`(4px) ~ `--space-8`(32px), 4px 그리드. 둥글기 `--radius-xs/sm/md/lg/xl`.
+- 바탕은 두 가지를 섞어 씁니다.
+  - 기본(`PageLayout` app): 회색 바탕(`--color-bg-page`) 위에 흰 섹션(`--color-bg-section`). 마이·지갑·주문·쿠폰함처럼 정보 화면.
+  - 채소니 페이지(`PageLayout background="agent"`): AI 장보기 채팅방. 홈 배너와 같은 그라데이션(`--gradient-agent`)을 화면 전체에 깝니다.
+  - 흰 페이지(`PageLayout background="surface"`): 홈·상품 목록·검색처럼 상품 사진 색이 강한 화면, 주문 관리·AI 장보기 내역처럼 같은 모양 행이 이어지는 목록, 주문서, 잔액 충전, 상품 상세. 섹션도 흰색이고 테두리·그림자를 주지 않습니다. 필요한 곳에만 구분선(`--color-border`)을 씁니다 (예: 주문 행 사이, 순위 행 사이, 주문서 섹션 사이는 `SectionCard divided`). 바텀시트도 같은 규칙이에요. AI 장바구니 시트의 다섯 섹션(적용된 건강 정보·담긴 상품·빠진 재료·추가해도 좋을 재료·왜 이렇게 담았나요)은 모두 `SectionCard divided`예요. 상품 사진(`ProductThumb`)에는 옅은 테두리가 자동으로 붙습니다.
+- 간격은 `--space-*`, 둥글기는 `--radius-*` 토큰을 사용합니다. 기본 간격은 4px 단위이며 좁은 간격에는 기존 세부 토큰을 씁니다.
 - 가격·타이머 숫자에는 `.tabular` (자릿수 폭 고정).
 - 토큰 원본: `src/styles/tokens.css`
+
+## 글자 규칙
+
+- 글꼴은 Pretendard 하나(`--font-sans`). 크기는 `--text-*`, 굵기는 `--weight-*` 토큰만 씁니다.
+- 일반 글자는 `body`의 `--weight-regular`를 그대로 씁니다. `h1`~`h3`는 heavy, `strong`·`b`는 bold로 `base.css`에서 정해 두었으므로 브라우저 기본 bold(700)는 나오지 않습니다.
+- 섹션 제목은 두 가지입니다. 카드 안 제목(마이·주문서)은 `BaseText variant="section"`(15px · heavy), 홈 피드 같은 쇼핑 섹션 머리는 `SectionHeading`(초록 라벨 `eyebrow` + `title` 20px · black)입니다.
+- 화면 맨 위 제목은 `AppHeader`, 결과 화면 제목은 `StatusHero`가 맡습니다.
 
 ## 시간·금액
 

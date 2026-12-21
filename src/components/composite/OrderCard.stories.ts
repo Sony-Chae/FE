@@ -3,7 +3,7 @@ import OrderCard from './OrderCard.vue'
 import { orders } from '@/mocks/data'
 
 /**
- * 주문 내역 목록의 한 행. 주문 상태(OrderStatus) + 배송 단계(DeliveryStatus)로 뱃지 색·문구가 자동으로 정해진다.
+ * 주문 내역 목록의 한 행 (흰 페이지 위, 행 사이 구분선). 주문 상태(OrderStatus) + 배송 단계(DeliveryStatus)로 뱃지 색·문구가 자동으로 정해진다.
  * 상태 → 뱃지 매핑을 이 컴포넌트 한 곳에서만 관리해서, 화면마다 색이 달라지는 걸 막는다.
  * EXPIRED 주문은 목록에서 기본 제외지만(API), 들어오면 회색 "주문서 만료"로 보인다.
  */

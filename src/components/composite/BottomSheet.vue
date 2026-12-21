@@ -67,7 +67,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   background: var(--color-bg-overlay);
 }
 
+/* 시트도 흰 바탕이라 흰 섹션의 좌우 여백을 없애 시트 가장자리에 맞춘다 (PageLayout surface 와 같다) */
 .bottom-sheet__panel {
+  --section-inset-x: 0;
+
   position: relative;
   width: 100%;
   max-width: var(--app-max-width);
@@ -77,16 +80,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   gap: var(--space-3);
   max-height: 90dvh;
   overflow-y: auto;
-  padding: 14px 22px calc(26px + var(--safe-bottom));
+  padding: var(--space-3-5) var(--space-5-5) calc(var(--space-6-5) + var(--safe-bottom));
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background: var(--color-bg-surface);
 }
 
+/* 내용이 길어 스크롤될 때 세로 flex 가 자식을 눌러 납작해지지 않게 (48px 버튼이 21px 알약이 되고, 손잡이가 사라졌었다) */
+.bottom-sheet__panel > :slotted(*) {
+  flex-shrink: 0;
+}
+
 .bottom-sheet__handle {
+  flex-shrink: 0;
   align-self: center;
   width: 44px;
   height: 5px;
-  border-radius: 3px;
+  border-radius: var(--radius-dot);
   background: var(--color-border-dashed);
 }
 

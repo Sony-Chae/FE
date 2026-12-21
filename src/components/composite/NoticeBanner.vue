@@ -36,8 +36,8 @@ defineSlots<{
 .notice-banner {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: var(--space-3) 14px;
+  gap: var(--space-2-5);
+  padding: var(--space-3) var(--space-3-5);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   text-align: left;
@@ -59,7 +59,7 @@ defineSlots<{
   flex: 0 0 auto;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--color-sale);
 }
 

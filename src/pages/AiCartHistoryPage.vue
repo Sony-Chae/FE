@@ -4,6 +4,7 @@
  * 작성 중·담은 초안은 [이 장바구니로 대화하기]·[AI 장바구니 보기]로 /ai-cart?draftId= 에서 이어서 고치고, [삭제]로 내역에서 지운다.
  * API: GET /api/ai-cart/drafts?cursor=&size= (api/aiCart.ts fetchDraftHistory), DELETE /api/ai-cart/drafts/{id} (deleteDraft)
  */
+import BaseText from '@/components/base/BaseText.vue'
 import { ref, useTemplateRef } from 'vue'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
@@ -51,21 +52,23 @@ const confirmDelete = async () => {
 </script>
 
 <template>
-  <PageLayout>
+  <PageLayout background="surface">
     <template #header>
       <AppHeader title="AI 장보기 내역" back-fallback="/ai-cart" />
     </template>
 
     <div class="history">
-      <DraftHistoryRow v-for="d in items" :key="d.draftId" :item="d" :disabled="deleteBusy" @delete="askDelete(d)" />
+      <div class="history__list">
+        <DraftHistoryRow v-for="d in items" :key="d.draftId" :item="d" :disabled="deleteBusy" @delete="askDelete(d)" />
+      </div>
 
       <template v-if="error">
         <NoticeBanner dot>{{ error }}</NoticeBanner>
         <BaseButton variant="outline" size="md" block @click="loadMore">다시 시도</BaseButton>
       </template>
-      <p v-else-if="loading" class="history__status" role="status">불러오는 중…</p>
+      <BaseText v-else-if="loading" as="p" variant="status" role="status">불러오는 중…</BaseText>
       <template v-else-if="loaded && !items.length">
-        <p class="history__status">아직 AI 장보기 내역이 없어요.</p>
+        <BaseText as="p" variant="status">아직 AI 장보기 내역이 없어요.</BaseText>
         <BaseButton variant="outline-brand" size="md" block to="/ai-cart">AI 장보기 시작하기</BaseButton>
       </template>
       <div ref="bottom" aria-hidden="true" />
@@ -74,9 +77,9 @@ const confirmDelete = async () => {
     <BottomSheet v-model:open="deleteOpen" label="내역 삭제">
       <div class="history__sheet">
         <strong>이 장보기 내역을 지울까요?</strong>
-        <span class="history__status">
+        <BaseText as="span" variant="status">
           {{ deleting?.message ?? deleting?.menuNames.join(' · ') }} — 지우면 되돌릴 수 없어요. 이미 장바구니에 담은 상품은 그대로 남아요.
-        </span>
+        </BaseText>
         <NoticeBanner v-if="deleteError" dot>{{ deleteError }}</NoticeBanner>
         <BaseButton variant="outline-danger" block :disabled="deleteBusy" @click="confirmDelete">삭제</BaseButton>
         <BaseButton variant="ghost" size="md" block @click="deleteOpen = false">취소</BaseButton>
@@ -93,9 +96,8 @@ const confirmDelete = async () => {
   gap: var(--space-3);
 }
 
-.history__status {
-  padding: var(--space-8) 0;
-  text-align: center;
-  color: var(--color-text-muted);
+.history__list {
+  display: flex;
+  flex-direction: column;
 }
 </style>

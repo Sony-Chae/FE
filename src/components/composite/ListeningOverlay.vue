@@ -1,14 +1,13 @@
 <script setup lang="ts">
 /**
- * 말로 입력하는 동안 화면을 흐리게 덮고 화면 맨 아래에 채소니만 크게 붙여 (몸통 밑선이 바닥에 닿고 손끝은 잘린다) 듣고 있는 모습을 보여 준다 (AI 장보기 마이크). 판(카드)은 없다.
+ * 말로 입력하는 동안 화면을 흐리게 덮고 화면 맨 아래에 채소니만 크게 붙여 듣고 있는 모습을 보여 준다 (AI 장보기 마이크). 판(카드)은 없다.
  * 캐릭터 몸은 가만히 있고 눈을 깜빡인다. 말을 알아들을 때마다 눈이 웃고 잎이 쫑긋한다. 뒤에서는 원이 퍼지고 잎 옆에 소리 물결이 뜬다. 알아들은 문장을 캐릭터 위에 계속 보여 준다.
  * 화면 아무 곳이나 누르면 stop 을 알린다 → 화면이 듣기를 멈춘다. 데이터·API 는 없다 (브라우저 음성 인식).
  */
+import AgentAvatar from '@/components/composite/AgentAvatar.vue'
 import { onBeforeUnmount, ref, watch } from 'vue'
 
 const props = defineProps<{
-  /** 캐릭터 그림 주소 (배경이 투명한 chaesoni-cutout.png. 눈·잎 위치를 이 그림에 맞춰 두었다) */
-  avatar: string
   /** 지금까지 알아들은 문장. 비어 있으면 그 자리를 비워 둔다 (예시 문장을 넣지 않는다) */
   text?: string
 }>()
@@ -45,17 +44,12 @@ onBeforeUnmount(() => clearTimeout(timer))
       </p>
       <p class="listening__text" aria-live="polite">{{ text }}</p>
       <p class="listening__hint">다 말했으면 화면을 눌러 주세요</p>
-      <div class="listening__stage" :class="{ 'listening__stage--hearing': hearing }" aria-hidden="true">
+      <div class="listening__stage" aria-hidden="true">
         <span class="listening__ring" />
         <span class="listening__ring listening__ring--late" />
         <span class="listening__wave listening__wave--left"><i /><i /></span>
         <span class="listening__wave listening__wave--right"><i /><i /></span>
-        <div class="listening__char">
-          <img class="listening__part listening__part--body" :src="avatar" alt="" />
-          <img class="listening__part listening__part--leaf" :src="avatar" alt="" />
-          <span class="listening__lid listening__lid--left" />
-          <span class="listening__lid listening__lid--right" />
-        </div>
+        <AgentAvatar listening :hearing="hearing" />
       </div>
     </div>
   </div>
@@ -114,7 +108,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   bottom: -150px;
   width: 300px;
   height: 300px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   border: 3px solid var(--color-text-on-inverse);
   opacity: 0;
   animation: listening-ring 1.8s ease-out infinite;
@@ -130,7 +124,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   top: 14px;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-icon);
 }
 
 .listening__wave--left {
@@ -149,7 +143,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   border-left-color: transparent;
   border-top-color: transparent;
   border-bottom-color: transparent;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   opacity: 0;
   animation: listening-wave 1.4s ease-in-out infinite;
 }
@@ -164,77 +158,6 @@ onBeforeUnmount(() => clearTimeout(timer))
 }
 
 /* 캐릭터: 같은 그림을 잎(위 30%)과 몸통으로 나눠 겹친다. 눈꺼풀 위치는 그림(480×399) 기준 % */
-.listening__char {
-  position: relative;
-  width: 300px;
-  aspect-ratio: 480 / 399;
-
-  /* 몸통 밑선을 화면 바닥에 맞춘다: 그 아래로 나온 손끝은 잘린다 */
-  margin-bottom: -20px;
-}
-
-.listening__part {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.listening__part--body {
-  clip-path: inset(29.5% 0 0 0);
-}
-
-/* 이음선(위에서 30%)을 축으로 늘이고 기울여서 몸통과 어긋나지 않는다 */
-.listening__part--leaf {
-  clip-path: inset(0 0 70% 0);
-  transform-origin: 50% 30%;
-  animation: listening-leaf 2.4s ease-in-out infinite;
-}
-
-.listening__stage--hearing .listening__part--leaf {
-  animation: listening-perk 0.45s ease-in-out 2;
-}
-
-.listening__lid {
-  position: absolute;
-  top: 46%;
-  width: 8.4%;
-  height: 14.5%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-character-body);
-  opacity: 0;
-  animation: listening-blink 3.6s linear infinite;
-}
-
-.listening__lid--left { left: 33%; }
-.listening__lid--right { left: 58.2%; }
-
-/* 감은 눈: 가로선 */
-.listening__lid::after {
-  content: '';
-  width: 100%;
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: var(--color-character-line);
-}
-
-/* 알아들었을 때: 웃는 눈(∩) */
-.listening__stage--hearing .listening__lid {
-  opacity: 1;
-  animation: none;
-}
-
-.listening__stage--hearing .listening__lid::after {
-  height: 13px;
-  border: 4px solid var(--color-character-line);
-  border-bottom: 0;
-  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-  background: none;
-}
-
 .listening__title {
   margin: 0;
   display: flex;
@@ -246,13 +169,13 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 .listening__dots {
   display: inline-flex;
-  gap: 3px;
+  gap: var(--space-tight);
 }
 
 .listening__dots i {
   width: 5px;
   height: 5px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--color-text-on-inverse);
   animation: listening-dot 1.2s ease-in-out infinite;
 }
@@ -288,22 +211,6 @@ onBeforeUnmount(() => clearTimeout(timer))
   100% { transform: scale(1.5); opacity: 0; }
 }
 
-@keyframes listening-blink {
-  0%, 44%, 50%, 86%, 90%, 100% { opacity: 0; }
-  45%, 49%, 87%, 89% { opacity: 1; }
-}
-
-@keyframes listening-leaf {
-  0%, 100% { transform: skewX(-2deg); }
-  50% { transform: skewX(2deg); }
-}
-
-@keyframes listening-perk {
-  0%, 100% { transform: scaleY(1) skewX(0deg); }
-  30% { transform: scaleY(1.16) skewX(-5deg); }
-  70% { transform: scaleY(1.1) skewX(5deg); }
-}
-
 @keyframes listening-wave {
   0%, 100% { opacity: 0; }
   40%, 60% { opacity: 0.85; }
@@ -319,8 +226,6 @@ onBeforeUnmount(() => clearTimeout(timer))
   .listening__panel,
   .listening__ring,
   .listening__wave i,
-  .listening__part--leaf,
-  .listening__lid,
   .listening__dots i {
     animation: none;
   }

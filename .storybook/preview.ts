@@ -23,9 +23,9 @@ const preview: Preview = {
     layout: 'padded',
     backgrounds: {
       options: {
-        app: { name: 'app (기본)', value: '#F6F4EE' },
-        surface: { name: 'surface', value: '#FFFFFF' },
-        inverse: { name: 'inverse', value: '#141A16' },
+        app: { name: 'app (기본)', value: 'var(--color-bg-page)' },
+        surface: { name: 'surface', value: 'var(--color-bg-surface)' },
+        inverse: { name: 'inverse', value: 'var(--color-bg-inverse)' },
       },
     },
     viewport: {

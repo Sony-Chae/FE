@@ -10,7 +10,8 @@
  * 영역마다 따로 불러와서 하나가 실패해도 나머지는 보인다.
  * 헤더 장바구니 개수는 stores/cart.ts (GET /api/cart), 안 읽은 알림 수는 stores/notifications.ts. 타임세일 영역은 이 레포에 없다.
  */
-import { computed, onMounted, ref } from 'vue'
+import SectionCard from '@/components/composite/SectionCard.vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { fetchTodayCoupons, type ClaimableCoupon } from '@/api/coupons'
 import { toApiError } from '@/api/http'
@@ -18,7 +19,9 @@ import { fetchBestSellers, fetchCategories, fetchProducts, toCategory } from '@/
 import { wonShort } from '@/utils/format'
 import type { Category, ProductSummary, RankingItem } from '@/types/domain'
 import { useCartStore } from '@/stores/cart'
+import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
+import ShoppingAgent from '@/components/composite/ShoppingAgent.vue'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
@@ -34,6 +37,15 @@ import RankingList from '@/components/composite/RankingList.vue'
 const router = useRouter()
 const cart = useCartStore()
 const notifications = useNotificationStore()
+const auth = useAuthStore()
+/** 채소니 머리말 "OO님의 건강을 지키는" 에 쓸 이름. 로그인돼 있으면 한 번 불러 둔다 (실패해도 이름 없이 보인다) */
+watch(
+  () => auth.isLoggedIn,
+  (loggedIn) => {
+    if (loggedIn) auth.loadUser().catch(() => {})
+  },
+  { immediate: true },
+)
 
 /* ---------- 쿠폰 배너 ---------- */
 const coupons = ref<ClaimableCoupon[]>([])
@@ -80,7 +92,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <PageLayout>
+  <PageLayout background="surface">
     <template #header>
       <AppHeader
         variant="home"
@@ -92,6 +104,8 @@ onMounted(() => {
         <SearchInput to="/search" />
       </AppHeader>
     </template>
+
+    <ShoppingAgent compact :user-name="auth.user?.nickname" />
 
     <BaseCarousel v-if="promos.length" :count="promos.length" label="쿠폰 이벤트" :autoplay="5000">
       <CouponBanner v-for="p in promos" :key="p.id" :promo="p" to="/coupons/today" @timeout="loadCoupons" />
@@ -108,13 +122,10 @@ onMounted(() => {
       @select="(key) => router.push({ path: '/products', query: { categoryId: key } })"
     />
 
-    <RankingList v-if="best.length" :items="best" :title="`최근 3일 많이 팔린 TOP ${best.length}`" />
+    <RankingList v-if="best.length" :items="best" :title="`많이 팔린 TOP ${best.length}`" />
 
-    <section v-if="deals.length" class="home__section">
-      <div class="home__section-head">
-        <h2 class="home__section-title">지금 할인 중</h2>
-        <RouterLink to="/products?discountOnly=true" class="home__more">전체보기</RouterLink>
-      </div>
+    <SectionCard v-if="deals.length" heading="feed" eyebrow="SALE" title="지금 할인 중">
+      <template #action><BaseButton variant="link" to="/products?discountOnly=true">전체보기</BaseButton></template>
       <div class="home__deals">
         <ProductCard
           v-for="d in deals"
@@ -128,42 +139,16 @@ onMounted(() => {
           :to="`/products/${d.id}`"
         />
       </div>
-    </section>
+    </SectionCard>
 
     <template #footer><BottomTabBar /></template>
   </PageLayout>
 </template>
 
 <style scoped>
-.home__section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.home__section-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.home__section-title {
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-black);
-}
-
-.home__more {
-  min-height: var(--size-touch);
-  display: flex;
-  align-items: center;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  text-decoration: none;
-}
-
 .home__deals {
   display: flex;
-  gap: 10px;
+  gap: var(--space-2-5);
   overflow-x: auto;
   scrollbar-width: none;
 }

@@ -11,6 +11,8 @@
  * - upcoming: "오픈 예정" (남은 시간은 오픈까지)
  * 남은 시간은 useCountdown이 promo.endsAt과 serverTime으로 계산한다. 0이 되면 timeout을 보낸다.
  */
+import BaseButton from '@/components/base/BaseButton.vue'
+import CouponTicket from '@/components/composite/CouponTicket.vue'
 import { computed, watch } from 'vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import { useCountdown } from '@/composables/useCountdown'
@@ -55,40 +57,34 @@ const doneLabel: Partial<Record<CouponClaimStatus, string>> = {
 
 <template>
   <section class="coupon-receive" :class="{ 'coupon-receive--done': done }" :aria-label="`${promo.condition} ${amount}`">
-    <div class="coupon-receive__main">
-      <span class="coupon-receive__tag tabular">{{ promo.tag }}{{ timer }}</span>
-      <strong class="coupon-receive__amount">{{ amount }}</strong>
-      <span class="coupon-receive__cond">{{ promo.condition }} · 1인 1장</span>
-      <span v-if="promo.remaining !== undefined && (!done || status === 'upcoming')" class="coupon-receive__cond tabular">
-        선착순 {{ promo.remaining.toLocaleString('ko-KR') }}장 남음
-      </span>
-    </div>
-    <div class="coupon-receive__cut" aria-hidden="true" />
-    <div class="coupon-receive__side">
-      <button
-        v-if="!done"
-        type="button"
-        class="coupon-receive__btn"
-        :disabled="status === 'claiming'"
-        @click="emit('claim', promo.id)"
-      >
-        <BaseIcon name="plus" :size="16" :stroke-width="2.6" />받기
-      </button>
-      <span v-else class="coupon-receive__done" role="status">
-        <BaseIcon v-if="status === 'claimed'" name="check" :size="16" :stroke-width="2.6" />{{ doneLabel[status] }}
-      </span>
-    </div>
+    <CouponTicket>
+      <div class="coupon-receive__main">
+        <span class="coupon-receive__tag tabular">{{ promo.tag }}{{ timer }}</span>
+        <strong class="coupon-receive__amount">{{ amount }}</strong>
+        <span class="coupon-receive__cond">{{ promo.condition }} · 1인 1장</span>
+        <span v-if="promo.remaining !== undefined && (!done || status === 'upcoming')" class="coupon-receive__cond tabular">
+          선착순 {{ promo.remaining.toLocaleString('ko-KR') }}장 남음
+        </span>
+      </div>
+      <template #stub>
+        <BaseButton
+          v-if="!done"
+          variant="promo"
+          size="md"
+          :disabled="status === 'claiming'"
+          @click="emit('claim', promo.id)"
+        >
+          <BaseIcon name="plus" :size="16" :stroke-width="2.6" />받기
+        </BaseButton>
+        <span v-else class="coupon-receive__done" role="status">
+          <BaseIcon v-if="status === 'claimed'" name="check" :size="16" :stroke-width="2.6" />{{ doneLabel[status] }}
+        </span>
+      </template>
+    </CouponTicket>
   </section>
 </template>
 
 <style scoped>
-.coupon-receive {
-  display: flex;
-  border-radius: var(--radius-lg);
-  background: var(--color-promo);
-  color: var(--color-promo-ink);
-  overflow: hidden;
-}
 
 .coupon-receive--done {
   opacity: 0.85;
@@ -99,7 +95,7 @@ const doneLabel: Partial<Record<CouponClaimStatus, string>> = {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: 14px 14px 14px var(--space-4);
+  padding: var(--space-3-5) var(--space-3-5) var(--space-3-5) var(--space-4);
 }
 
 .coupon-receive__tag,
@@ -110,41 +106,8 @@ const doneLabel: Partial<Record<CouponClaimStatus, string>> = {
 }
 
 .coupon-receive__amount {
-  font-size: var(--text-lg);
+  font-size: var(--text-3xl);
   font-weight: var(--weight-black);
-}
-
-.coupon-receive__cut {
-  margin: var(--space-3) 0;
-  border-left: 2px dashed var(--color-promo-dashed);
-}
-
-.coupon-receive__side {
-  flex: 0 0 104px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 var(--space-2);
-}
-
-.coupon-receive__btn {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--size-touch);
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--color-promo-ink);
-  color: var(--color-promo);
-  font: inherit;
-  font-weight: var(--weight-black);
-  cursor: pointer;
-}
-
-.coupon-receive__btn:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 .coupon-receive__done {
@@ -155,4 +118,5 @@ const doneLabel: Partial<Record<CouponClaimStatus, string>> = {
   font-weight: var(--weight-heavy);
   text-align: center;
 }
+
 </style>

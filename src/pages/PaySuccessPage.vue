@@ -11,12 +11,13 @@
  * API: GET /api/orders/{id} · GET /api/wallet
  * 쿼리: ?order=&method=wallet|toss&charged=&pending=
  */
+import BaseText from '@/components/base/BaseText.vue'
 import { computed, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import BaseIcon from '@/components/base/BaseIcon.vue'
+import StatusHero from '@/components/composite/StatusHero.vue'
 import SectionCard from '@/components/composite/SectionCard.vue'
 import SummaryRow from '@/components/composite/SummaryRow.vue'
 import OrderItemRow from '@/components/composite/OrderItemRow.vue'
@@ -99,11 +100,12 @@ const poll = () => {
 }
 onUnmounted(() => clearInterval(timer))
 
-/** OrderItemRow 가 쓰는 모양으로 맞춘다. 카테고리가 없어 썸네일 색은 기본값이다 */
+/** OrderItemRow 가 쓰는 모양으로 맞춘다. 사진이 없을 때 썸네일 색은 기본값이다 */
 const items = computed<OrderItem[]>(() =>
   (order.value?.items ?? []).map((i) => ({
     productId: i.productId,
     name: i.productName,
+    imageUrl: i.imageUrl,
     tone: 'neutral',
     quantity: i.quantity,
     originalPrice: i.originalPrice,
@@ -123,32 +125,30 @@ const heroEta = computed(() => {
 <template>
   <PageLayout :padded="false">
     <template #header>
-      <section class="success-hero">
-        <div class="success-hero__check">
-          <BaseIcon :name="loading || pending ? 'clock' : 'check'" :size="42" :stroke-width="3" />
-        </div>
-        <h1 class="success-hero__title">{{ loading || pending ? '결제를 확인하고 있어요' : '결제 완료!' }}</h1>
-        <p class="success-hero__eta">{{ heroEta }}</p>
-      </section>
+      <StatusHero
+        celebrate
+        :icon="loading || pending ? 'clock' : 'check'"
+        :title="loading || pending ? '결제를 확인하고 있어요' : '결제 완료!'"
+      >{{ heroEta }}</StatusHero>
     </template>
 
     <div class="success__body">
       <SectionCard v-if="loading">
-        <p class="success__status" role="status">불러오는 중…</p>
+        <BaseText as="p" variant="feedback" class="success__status" role="status">불러오는 중…</BaseText>
       </SectionCard>
       <NoticeBanner v-else-if="!order" dot>{{ loadError || '주문을 불러오지 못했어요.' }}</NoticeBanner>
 
       <template v-else>
         <SectionCard>
           <div class="success__head">
-            <h2 class="success__title">주문 상품 {{ items.length }}건</h2>
-            <span class="success__muted">주문번호 {{ orderId }}</span>
+            <BaseText as="h2" variant="section">주문 상품 {{ items.length }}건</BaseText>
+            <BaseText as="span" variant="caption">주문번호 {{ orderId }}</BaseText>
           </div>
           <OrderItemRow v-for="item in items" :key="item.productId" :item="item" />
         </SectionCard>
 
         <SectionCard>
-          <h2 class="success__title">금액</h2>
+          <BaseText as="h2" variant="section">금액</BaseText>
           <SummaryRow label="상품 금액" :value="won(order.listAmount)" />
           <SummaryRow v-if="order.productDiscountAmount" label="상품 할인" :value="`−${won(order.productDiscountAmount)}`" emphasis="discount" />
           <SummaryRow v-if="order.discountAmount" label="쿠폰 할인" :value="`−${won(order.discountAmount)}`" emphasis="discount" />
@@ -156,7 +156,7 @@ const heroEta = computed(() => {
         </SectionCard>
 
         <SectionCard>
-          <h2 class="success__title">결제 정보 · {{ isToss ? '토스로 바로 결제' : '잔액 결제' }}</h2>
+          <BaseText as="h2" variant="section">결제 정보 · {{ isToss ? '토스로 바로 결제' : '잔액 결제' }}</BaseText>
           <template v-if="isToss">
             <SummaryRow label="결제 수단" value="토스 바로 결제" />
             <SummaryRow v-if="order?.paidAt" label="결제 시각" :value="order.paidAt.replace('T', ' ').slice(5, 16)" />
@@ -182,54 +182,18 @@ const heroEta = computed(() => {
       </template>
     </div>
 
-    <template #footer><BottomTabBar active="orders" /></template>
+    <template #footer><BottomTabBar active="my" /></template>
   </PageLayout>
 </template>
 
 <style scoped>
 .success__status {
   padding: var(--space-4) 0;
-  text-align: center;
-  color: var(--color-text-secondary);
-}
-
-.success-hero {
-  height: 240px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  background: var(--color-bg-brand);
-  color: var(--color-text-on-brand);
-  text-align: center;
-}
-
-.success-hero__check {
-  width: 80px;
-  height: 80px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--color-highlight);
-  color: var(--color-text-primary);
-}
-
-.success-hero__title {
-  font-family: var(--font-display);
-  font-weight: var(--weight-regular);
-  font-size: var(--text-display-md);
-}
-
-.success-hero__eta {
-  font-size: 16px;
-  font-weight: var(--weight-bold);
 }
 
 .success__body {
   position: relative;
-  margin-top: -32px;
+  margin-top: calc(-1 * var(--space-8));
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -240,16 +204,6 @@ const heroEta = computed(() => {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-}
-
-.success__title {
-  font-size: 15px;
-  font-weight: var(--weight-heavy);
-}
-
-.success__muted {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
 }
 
 .success__actions {

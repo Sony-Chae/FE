@@ -12,6 +12,9 @@ import BaseIcon from './BaseIcon.vue'
  * - sale: 타임세일 구매 행동 (지금 구매, 다시 구매하기)
  * - outline: 보조 행동 (쇼핑 계속하기, 알림 받기)
  * - outline-danger: 되돌리기 어려운 행동 (주문 취소)
+ * - soft / soft-brand / soft-danger: 한 줄에 놓이는 작은 버튼(sm)의 보조 · 브랜드 · 위험 행동. 테두리 대신 옅은 색을 채운다
+ *   (그 자리에는 outline 계열을 쓰지 않는다. 테두리 두께·색 차이가 작은 크기에서 일관성 없어 보인다 — check:ui 가 막는다.
+ *   꽉 찬(block) 작은 버튼은 흰 바탕 + 테두리 outline 을 쓴다)
  * - ghost: 텍스트 링크형 (홈으로, 둘러보기)
  * - info: 일반(비 타임세일) 쿠폰처럼 파란 계열 행동
  * - kakao: 카카오 로그인 전용
@@ -71,5 +74,53 @@ export const AllVariants: Story = {
       <BaseButton block variant="ghost" size="md">ghost</BaseButton>
       <BaseButton block disabled>disabled</BaseButton>
     </div>`,
+  }),
+}
+
+/** 한 줄에 놓이는 작은 버튼(sm): 테두리 없이 색을 채운다. outline 계열을 쓰면 두께·색이 제각각이 된다. 꽉 찬 작은 버튼은 outline */
+export const SmallSoft: Story = {
+  render: () => ({
+    components: { BaseButton },
+    template: `<div style="display:flex;flex-wrap:wrap;gap:8px;max-width:358px">
+      <BaseButton size="sm" variant="soft-brand">이 장바구니로 대화하기</BaseButton>
+      <BaseButton size="sm" variant="soft">AI 장바구니 보기</BaseButton>
+      <BaseButton size="sm" variant="soft-danger">삭제</BaseButton>
+      <BaseButton size="sm">결제하기</BaseButton>
+      <BaseButton size="sm" variant="soft" disabled>비활성</BaseButton>
+    </div>`,
+  }),
+}
+
+export const Accent: Story = {
+  args: { variant: 'accent', size: 'md' },
+  render: (args) => ({ components: { BaseButton }, setup: () => ({ args }), template: `<BaseButton v-bind="args">＋ 충전하기</BaseButton>` }),
+}
+
+export const Muted: Story = {
+  args: { variant: 'muted', size: 'md' },
+  render: (args) => ({ components: { BaseButton }, setup: () => ({ args }), template: `<BaseButton v-bind="args">선택 삭제</BaseButton>` }),
+}
+
+export const Category: Story = {
+  args: { variant: 'category', size: 'md' },
+  render: (args) => ({ components: { BaseButton }, setup: () => ({ args }), template: `<BaseButton v-bind="args">채소 › 뿌리채소</BaseButton>` }),
+}
+
+export const Link: Story = {
+  args: { variant: 'link', size: 'md' },
+  render: (args) => ({ components: { BaseButton }, setup: () => ({ args }), template: `<BaseButton v-bind="args">전체보기</BaseButton>` }),
+}
+
+export const OnBrand: Story = {
+  args: { variant: 'on-brand', size: 'md' },
+  render: (args) => ({ components: { BaseButton }, setup: () => ({ args }), template: `<BaseButton v-bind="args">로그인 없이 둘러보기</BaseButton>` }),
+}
+
+export const Promo: Story = {
+  args: { variant: 'promo', size: 'md' },
+  render: (args) => ({
+    components: { BaseButton, BaseIcon },
+    setup: () => ({ args }),
+    template: '<BaseButton v-bind="args"><BaseIcon name="plus" :size="16" />받기</BaseButton>',
   }),
 }

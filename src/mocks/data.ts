@@ -17,7 +17,6 @@ import type {
   DraftItemResponse,
   DraftResponse,
   LedgerEntry,
-  LiveFeedItem,
   OrderDetail,
   OrderStep,
   OrderSummary,
@@ -176,13 +175,6 @@ export const ledger: LedgerEntry[] = [
 ]
 
 export const chargeOptions = [10000, 30000, 50000]
-
-/* ---------------- 타임세일 컴포넌트 스토리용 ---------------- */
-
-export const liveFeed: LiveFeedItem[] = [
-  { id: 1, region: '망원동', text: '한우 등심 1개 구매', ago: '방금' },
-  { id: 2, region: '서교동', text: '한우 등심 1개 구매', ago: '2초 전' },
-]
 
 /* ---------------- AI 장보기 (초안) ---------------- */
 

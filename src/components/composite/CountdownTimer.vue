@@ -72,7 +72,7 @@ watch(isDone, (v) => v && emit('done'))
 .cd-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   font-weight: var(--weight-black);
 }
 
@@ -83,11 +83,11 @@ watch(isDone, (v) => v && emit('done'))
 }
 
 .cd-chip__num {
-  padding: 2px 6px;
+  padding: var(--space-half) var(--space-1-5);
   border-radius: var(--radius-xs);
   background: var(--color-bg-surface);
   color: var(--color-text-primary);
-  font-size: 16px;
+  font-size: var(--text-body-lg);
 }
 
 /* hero */
@@ -128,15 +128,15 @@ watch(isDone, (v) => v && emit('done'))
 }
 
 .cd-hero__sep {
-  padding-bottom: 20px;
-  font-size: 32px;
+  padding-bottom: var(--space-5);
+  font-size: var(--text-total);
   font-weight: var(--weight-black);
 }
 
 /* pill */
 .cd-pill {
   display: inline-flex;
-  padding: 6px 10px;
+  padding: var(--space-1-5) var(--space-2-5);
   border-radius: var(--radius-full);
   background: var(--color-bg-inverse);
   color: var(--color-text-on-inverse);
@@ -149,7 +149,7 @@ watch(isDone, (v) => v && emit('done'))
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: 10px var(--space-4) var(--space-3);
+  padding: var(--space-2-5) var(--space-4) var(--space-3);
   background: var(--color-sale);
   color: var(--color-text-on-brand);
 }
@@ -161,7 +161,7 @@ watch(isDone, (v) => v && emit('done'))
 .cd-bar__row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .cd-bar__label {
@@ -170,13 +170,13 @@ watch(isDone, (v) => v && emit('done'))
 }
 
 .cd-bar__time {
-  font-size: 20px;
+  font-size: var(--text-heading);
   font-weight: var(--weight-black);
 }
 
 .cd-bar__track {
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-dot);
   background: var(--color-sale-pressed);
   overflow: hidden;
 }

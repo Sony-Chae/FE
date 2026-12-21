@@ -30,3 +30,5 @@ export const Tones: Story = {
     </div>`,
   }),
 }
+
+export const Hero: Story = { args: { hero: true, size: 260 } }

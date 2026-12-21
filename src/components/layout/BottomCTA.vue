@@ -25,14 +25,14 @@ defineSlots<{ default(): unknown }>()
 .bottom-cta {
   display: flex;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) calc(22px + var(--safe-bottom));
-  background: var(--color-bg-surface);
-  border-top: 1px solid var(--color-border);
+  padding: var(--space-3) var(--space-4) calc(var(--space-5-5) + var(--safe-bottom));
+  background: var(--bottom-cta-bg, var(--color-bg-surface));
+  border-top: var(--bottom-cta-border, 1px solid var(--color-border));
 }
 
 .bottom-cta--column {
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 
 .bottom-cta--row > :deep(:last-child) {
