@@ -713,7 +713,7 @@ export interface DraftMenuResponse {
   menuName: string
   /** 예전 값 (완제품 자동 담기). 지금은 완제품을 자동으로 담지 않아 화면에서 쓰지 않는다 */
   readyMealAllowed: boolean
-  /** 이 요리의 담을 수 있는 완제품. 비어 있으면 [완제품 보기] 를 그리지 않는다 */
+  /** 이 요리의 담을 수 있는 완제품. 비어 있으면 [완제품 살펴보기] 를 그리지 않는다 */
   readyMeals: DraftReadyMeal[]
   /** 준비 중이면 빈 목록 */
   ingredients: DraftIngredientResponse[]

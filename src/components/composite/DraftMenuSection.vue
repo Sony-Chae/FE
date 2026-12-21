@@ -7,7 +7,7 @@
  * 1. 머리: 요리 이름 · N개 · 금액 + [장바구니에 담기] → commit, [결제하기] → pay (담고 바로 주문서로)
  * 2. conditions 슬롯 (적용 조건: 알레르기 [바꾸기])
  * 3. 담긴 상품 ⓘ — ⓘ 를 누르면 기본으로 고른 기준을 보여 준다. 줄마다 ↻ → change, ✕ → remove (DraftItemRow)
- *    이 요리의 완제품이 있으면 (menu.readyMeals) 아래에 [완제품 보기 ›] → readyMeals. 완제품은 자동으로 담지 않는다 (2026-12-21)
+ *    이 요리의 완제품이 있으면 (menu.readyMeals) 아래에 [완제품 살펴보기 ›] → readyMeals. 완제품은 자동으로 담지 않는다 (2026-12-21)
  * 4. 빠진 재료 — 이유별로 묶고 (이유 앞에 아이콘) 재료는 모두 칩으로 (missingGroups): 상품이 없어요 · 알레르기가 든 상품뿐 · 품절은 누를 수 없는 칩 (+ 없음),
  *    알레르기 표시가 없음은 [재료 직접 고르기 ›] → confirm, 직접 뺐어요 · 집에 있어요는 [+ 재료] → add (2026-12-21)
  * 5. 추가해도 좋을 재료 — 취향 재료·기본 조미료 (안 담음·집에 있음). ✕로 뺀 취향 재료도 여기로 돌아온다
@@ -51,7 +51,7 @@ defineEmits<{
   add: [slotId: number]
   /** [재료 직접 고르기] 눌림 → 알레르기 표시가 없는 상품을 경고와 함께 보고 고르기 */
   confirm: [slotId: number]
-  /** [완제품 보기] 눌림 → 이 요리의 완제품 목록 */
+  /** [완제품 살펴보기] 눌림 → 이 요리의 완제품 목록 */
   readyMeals: []
 }>()
 
@@ -116,7 +116,7 @@ const showBasis = ref(false)
     <p v-else class="draft-menu__empty">담긴 상품이 없어요.</p>
 
     <BaseButton v-if="menu.readyMeals.length" variant="outline" size="sm" block :disabled="disabled" @click="$emit('readyMeals')">
-      {{ menu.menuName }} 완제품 {{ menu.readyMeals.length }}개 보기 ›
+      {{ menu.menuName }} 완제품 {{ menu.readyMeals.length }}개 살펴보기 ›
     </BaseButton>
 
     <div v-if="missing.length" class="draft-menu__group">

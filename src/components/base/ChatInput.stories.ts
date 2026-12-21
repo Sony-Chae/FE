@@ -26,3 +26,5 @@ type Story = StoryObj<typeof meta>
 export const Empty: Story = {}
 /** 초안을 만드는 동안 */
 export const Disabled: Story = { args: { disabled: true } }
+/** 말로 입력하기: 마이크 버튼 (음성 인식을 지원하는 브라우저에서만 보인다) */
+export const Voice: Story = { args: { voice: true } }

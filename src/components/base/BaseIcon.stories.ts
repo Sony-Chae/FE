@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import BaseIcon from './BaseIcon.vue'
 
-const ALL = ['home', 'clock', 'ticket', 'receipt', 'cart', 'back', 'bell', 'check', 'close', 'alert', 'pin', 'kakao', 'user', 'search', 'send', 'sparkle', 'refresh', 'info'] as const
+const ALL = ['home', 'clock', 'ticket', 'receipt', 'cart', 'back', 'bell', 'check', 'close', 'alert', 'pin', 'kakao', 'user', 'search', 'send', 'sparkle', 'refresh', 'info', 'mic'] as const
 
 /**
  * 선 아이콘 세트. 와이어프레임에 쓰인 아이콘만 모아 두었다.

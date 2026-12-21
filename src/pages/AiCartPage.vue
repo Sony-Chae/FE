@@ -32,7 +32,7 @@ import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseSwitch from '@/components/base/BaseSwitch.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
 import ChatBubble from '@/components/base/ChatBubble.vue'
-import chaesoniAvatar from '@/assets/chaesoni-avatar.png'
+import chaesoniAvatar from '@/assets/chaesoni-cutout.png'
 import ChatInput from '@/components/base/ChatInput.vue'
 import OptionCard from '@/components/base/OptionCard.vue'
 import SectionCard from '@/components/composite/SectionCard.vue'
@@ -64,6 +64,7 @@ import { createOrder } from '@/api/orders'
 import { toApiError } from '@/api/http'
 import { useCartStore } from '@/stores/cart'
 import CartCheckPicker from '@/components/composite/CartCheckPicker.vue'
+import ListeningOverlay from '@/components/composite/ListeningOverlay.vue'
 import { useNotificationStore } from '@/stores/notifications'
 import { rememberCartItems, rememberWalletOnly } from '@/utils/orderCartItems'
 import {
@@ -140,6 +141,10 @@ type ChatAction =
   | { kind: 'PICK_ALLERGY'; label: string }
   | { kind: 'CHECK'; label: string }
   | { kind: 'REMOVE_CART'; label: string; cartItemIds: number[]; names: string[] }
+
+/** 말로 입력하는 중 (마이크가 켜져 있다) */
+const listening = ref(false)
+const chatInput = ref<{ stopVoice: () => void } | null>(null)
 
 const messages = ref<ChatMessage[]>([])
 let messageSeq = 0
@@ -1378,10 +1383,14 @@ const payNow = async () => {
       <BottomCTA direction="column">
         <DraftTotalButton v-if="drafting" :count="total.count" :amount="total.amount" @click="openCart" />
         <ChatInput
+          ref="chatInput"
           v-model="input"
           :placeholder="drafting ? '예) 양파는 빼고 김치는 집에 있어' : '예) 부대찌개, 김치는 집에 있어'"
           :disabled="creating || busy"
+          voice
           @submit="send"
+          @voice-error="say('assistant', $event)"
+          @listening="listening = $event"
         />
       </BottomCTA>
     </template>
@@ -1451,11 +1460,11 @@ const payNow = async () => {
           </div>
           <div class="sheet__head">
             <h2 class="sheet__title">{{ readyMealMenu.menuName }} 완제품</h2>
-            <span class="sheet__sub">담으면 지금 재료는 그대로 두고 완제품만 더 담겨요. 겹치는 재료는 직접 빼 주세요.</span>
+            <span class="sheet__sub">담으면 지금 재료는 그대로 두고 완제품만 더 담겨요. 완제품이 대신하는 재료는 직접 빼 주세요.</span>
           </div>
           <SectionCard v-for="r in readyMealMenu.readyMeals" :key="r.productId">
             <DraftItemRow :item="readyMealRow(r)" />
-            <span v-if="r.ingredients.length" class="sheet__sub">{{ josa(r.ingredients.join('·'), '이가') }} 들어 있어요</span>
+            <span v-if="r.ingredients.length" class="sheet__sub">{{ josa(r.ingredients.join('·'), '을를') }} 대신할 수 있어요</span>
             <BaseButton variant="outline" size="sm" block :disabled="busy || r.inDraft" @click="addReadyMeal(readyMealMenu, r)">
               {{ r.inDraft ? '담겨 있어요' : '담기' }}
             </BaseButton>
@@ -1651,6 +1660,9 @@ const payNow = async () => {
         </template>
       </template>
     </BottomSheet>
+
+    <!-- 말로 입력하는 동안: 채소니가 듣고 있어요 -->
+    <ListeningOverlay v-if="listening" :avatar="chaesoniAvatar" :text="input" @stop="chatInput?.stopVoice()" />
 
     <!-- 검사 전 알레르기 고르기 -->
     <BottomSheet v-model:open="checkAllergyOpen" label="알레르기 고르기">

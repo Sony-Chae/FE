@@ -75,6 +75,10 @@
   --color-text-primary: var(--neutral-900);
   --color-text-secondary: var(--neutral-700);
   --color-text-muted: var(--neutral-600);
+
+  /* 채소니 캐릭터 그림의 몸통색·선색 (그림 위에 눈꺼풀 등을 덧그릴 때) */
+  --color-character-body: #FBF4E7;
+  --color-character-line: #153820;
   --color-text-on-inverse: var(--neutral-0);
   --color-text-on-inverse-muted: var(--neutral-400);
   --color-text-on-inverse-subtle: var(--neutral-350);

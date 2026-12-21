@@ -25,6 +25,7 @@ export type IconName =
   | 'eye'
   | 'box'
   | 'user'
+  | 'mic'
   | 'search'
   | 'send'
   | 'sparkle'
@@ -69,6 +70,7 @@ const PATHS: Record<IconName, string[]> = {
   refresh: ['M20 11a8 8 0 0 0-14.3-4.9L4 8', 'M4 3v5h5', 'M4 13a8 8 0 0 0 14.3 4.9L20 16', 'M20 21v-5h-5'],
   info: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M12 11v6', 'M12 7h.01'],
   user: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'],
+  mic: ['M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z', 'M5 11a7 7 0 0 0 14 0', 'M12 18v3'],
 }
 
 const paths = computed(() => PATHS[props.name])

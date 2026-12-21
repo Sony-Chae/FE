@@ -192,7 +192,7 @@ export const firstReply = (draft: DraftResponse, won: (n: number) => string) => 
   draft.notices.filter((n) => n.type === 'AT_HOME' || n.type === 'EXCLUDED').forEach((n) => parts.push(n.text))
   parts.push(...missingSentences(draft.menus))
   const readyMeals = draft.menus.reduce((n, m) => n + m.readyMeals.length, 0)
-  if (readyMeals) parts.push(`완제품도 ${readyMeals}개 있어요. 장바구니의 [완제품 보기]에서 더 담을 수 있어요.`)
+  if (readyMeals) parts.push(`완제품도 ${readyMeals}개 있어요. 장바구니의 [완제품 살펴보기]에서 더 담을 수 있어요.`)
   parts.push('장바구니를 보시고 바꾸고 싶은 게 있으면 말씀해 주세요.')
   return parts.join(' ')
 }
