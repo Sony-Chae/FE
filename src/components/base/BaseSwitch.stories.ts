@@ -24,3 +24,5 @@ export const On: Story = {}
 export const Off: Story = { args: { modelValue: false } }
 /** 저장하는 중 */
 export const Disabled: Story = { args: { disabled: true } }
+/** 요약 줄과 나란히 놓는 작은 스위치 (AI 장바구니 · 다이어트) */
+export const Small: Story = { args: { size: 'sm', label: '다이어트', description: undefined } }

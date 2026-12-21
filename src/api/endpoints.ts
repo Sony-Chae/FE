@@ -63,6 +63,7 @@ export const API = {
   /** (알레르기) 백엔드 allergen 컨트롤러 */
   allergens: '/api/allergens',
   myAllergens: '/api/users/me/allergens',
+  myDiet: '/api/users/me/diet',
   aiCart: {
     drafts: '/api/ai-cart/drafts',
     draft: (draftId: number) => `/api/ai-cart/drafts/${draftId}`,

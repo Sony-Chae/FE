@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
  * 켜기·끄기 스위치 한 줄. 왼쪽에 이름과 설명, 오른쪽에 스위치가 있고 줄 전체를 누를 수 있다. (마이 · 재입고 알림)
+ * size="sm"은 요약 줄(SummaryRow)과 나란히 놓을 때: 이름이 요약 줄 글자 크기·색이고 스위치가 작다. (AI 장바구니 · 다이어트)
  * 누르는 즉시 적용되는 설정에 쓴다. 저장 버튼을 눌러야 적용되는 값에는 쓰지 않는다.
  */
-defineProps<{
+withDefaults(
+  defineProps<{
   /** 켜져 있는지 (v-model) */
   modelValue: boolean
   /** 설정 이름 */
@@ -12,7 +14,11 @@ defineProps<{
   description?: string
   /** 저장하는 중이거나 아직 값을 모를 때 */
   disabled?: boolean
-}>()
+  /** md=설정 화면의 한 줄(기본), sm=요약 줄과 같은 글자 크기에 작은 스위치 */
+  size?: 'md' | 'sm'
+  }>(),
+  { size: 'md' },
+)
 
 defineEmits<{
   /** 눌러서 바뀔 값 */
@@ -25,6 +31,7 @@ defineEmits<{
     type="button"
     role="switch"
     class="base-switch"
+    :class="`base-switch--${size}`"
     :aria-checked="modelValue"
     :disabled="disabled"
     @click="$emit('update:modelValue', !modelValue)"
@@ -102,6 +109,26 @@ defineEmits<{
 
 .base-switch__track--on .base-switch__thumb {
   transform: translateX(20px);
+}
+
+.base-switch--sm .base-switch__label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--color-text-secondary);
+}
+
+.base-switch--sm .base-switch__track {
+  width: 40px;
+  height: 24px;
+}
+
+.base-switch--sm .base-switch__thumb {
+  width: 18px;
+  height: 18px;
+}
+
+.base-switch--sm .base-switch__track--on .base-switch__thumb {
+  transform: translateX(16px);
 }
 
 @media (prefers-reduced-motion: reduce) {

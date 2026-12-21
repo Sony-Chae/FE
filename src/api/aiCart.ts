@@ -72,6 +72,13 @@ export const fetchMyAllergens = async () => (await http.get<UserAllergensRespons
 export const saveMyAllergens = async (allergenIds: number[]) =>
   (await http.put<UserAllergensResponse>(API.myAllergens, { allergenIds })).data
 
+/** (건강 정보) 다이어트 중인지. 저장한 적 없으면 false. 켜 두면 새 AI 장보기가 열량 낮게로 시작한다 */
+export const fetchMyDiet = async () => (await http.get<{ lowCalorie: boolean }>(API.myDiet)).data.lowCalorie
+
+/** (건강 정보) 다이어트 중 켜기·끄기. 이미 만든 장바구니는 바뀌지 않는다 */
+export const saveMyDiet = async (lowCalorie: boolean) =>
+  (await http.put<{ lowCalorie: boolean }>(API.myDiet, { lowCalorie })).data.lowCalorie
+
 /** allergies 를 빈 목록이어도 꼭 보낸다 (안 보내면 서버가 내 정보의 알레르기를 쓴다). 배열은 같은 이름을 반복한다 */
 const allergyParams = (allergies: string[]) => {
   const params = new URLSearchParams()

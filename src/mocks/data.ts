@@ -227,6 +227,7 @@ export const draftMock: DraftResponse = {
   status: 'DRAFTING',
   version: 3,
   allergenIds: [2, 5],
+  lowCalorie: false,
   menus: [
     {
       draftMenuId: 41,
@@ -280,6 +281,7 @@ export const draftSimilarDishMock: DraftResponse = {
   ...draftMock,
   draftId: 32,
   allergenIds: [],
+  lowCalorie: false,
   menus: [
     {
       draftMenuId: 42,
@@ -307,6 +309,7 @@ export const draftPreparingMock: DraftResponse = {
   status: 'PREPARING',
   version: 0,
   allergenIds: [],
+  lowCalorie: false,
   menus: [{ draftMenuId: 43, menuName: '마라샹궈', readyMealAllowed: true, readyMeals: [], ingredients: [], items: [], uncoveredSlotIds: [], missingSlots: [] }],
   notices: [],
   removedPinnedProductIds: [],

@@ -33,6 +33,7 @@ const model = defineModel<number | null>()
     </span>
     <span class="draft-alt__line">
       <span v-if="alternative.capacity">{{ alternative.capacity }} ·</span>
+      <span v-if="alternative.kcalPer100 != null">100g당 {{ alternative.kcalPer100 }}kcal ·</span>
       <PriceTag :price="alternative.salePrice" :rate="alternative.discountRate ?? undefined" size="sm" />
     </span>
     <span class="draft-alt__note">

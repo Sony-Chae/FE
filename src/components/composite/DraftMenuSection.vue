@@ -8,7 +8,7 @@
  * 2. conditions 슬롯 (적용 조건: 알레르기 [바꾸기])
  * 3. 담긴 상품 ⓘ — ⓘ 를 누르면 기본으로 고른 기준을 보여 준다. 줄마다 ↻ → change, ✕ → remove (DraftItemRow)
  *    이 요리의 완제품이 있으면 (menu.readyMeals) 아래에 [완제품 보기 ›] → readyMeals. 완제품은 자동으로 담지 않는다 (2026-12-21)
- * 4. 빠진 재료 — 이유별로 묶어 한 줄에 재료를 모은다 (missingGroups): 상품이 없어요 · 알레르기가 든 상품뿐 · 품절은 이름만,
+ * 4. 빠진 재료 — 이유별로 묶고 (이유 앞에 아이콘) 재료는 모두 칩으로 (missingGroups): 상품이 없어요 · 알레르기가 든 상품뿐 · 품절은 누를 수 없는 칩 (+ 없음),
  *    알레르기 표시가 없음은 [재료 직접 고르기 ›] → confirm, 직접 뺐어요 · 집에 있어요는 [+ 재료] → add (2026-12-21)
  * 5. 추가해도 좋을 재료 — 취향 재료·기본 조미료 (안 담음·집에 있음). ✕로 뺀 취향 재료도 여기로 돌아온다
  *    [추가하기]·칩을 누르면 바로 담는다 (add → PATCH 한 번). 담을 상품이 없으면 빠진 재료로 옮겨 이유를 보인다
@@ -122,19 +122,21 @@ const showBasis = ref(false)
     <div v-if="missing.length" class="draft-menu__group">
       <span class="draft-menu__label">빠진 재료</span>
       <div v-for="g in missing" :key="g.key" class="draft-menu__reason-group">
-        <span class="draft-menu__reason">{{ g.label }}</span>
-        <div v-if="g.action" class="draft-menu__chips">
-          <BaseChip
-            v-for="i in g.items"
-            :key="i.slotId"
-            tone="outline"
-            :disabled="disabled"
-            @click="g.action === 'ADD' ? $emit('add', i.slotId) : $emit('confirm', i.slotId)"
-          >
-            {{ g.action === 'ADD' ? `+ ${i.ingredient}` : `${i.ingredient} 직접 고르기 ›` }}
-          </BaseChip>
+        <span class="draft-menu__reason"><BaseIcon :name="g.icon" :size="14" />{{ g.label }}</span>
+        <div class="draft-menu__chips">
+          <template v-for="i in g.items" :key="i.slotId">
+            <BaseChip
+              v-if="g.action"
+              tone="outline"
+              :disabled="disabled"
+              @click="g.action === 'ADD' ? $emit('add', i.slotId) : $emit('confirm', i.slotId)"
+            >
+              {{ g.action === 'ADD' ? `+ ${i.ingredient}` : `${i.ingredient} 직접 고르기 ›` }}
+            </BaseChip>
+            <!-- 담을 상품이 없다: 누를 수 없으니 + 없이 이름만 -->
+            <BaseChip v-else tone="outline" readonly>{{ i.ingredient }}</BaseChip>
+          </template>
         </div>
-        <span v-else class="draft-menu__names">{{ g.items.map((i) => i.ingredient).join(' · ') }}</span>
       </div>
     </div>
 
@@ -223,13 +225,11 @@ const showBasis = ref(false)
 }
 
 .draft-menu__reason {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   font-size: var(--text-xs);
   color: var(--color-text-muted);
-}
-
-.draft-menu__names {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-heavy);
 }
 
 .draft-menu__group {

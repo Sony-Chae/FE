@@ -5,12 +5,13 @@
  * API
  * - (회원) GET /api/users/me, POST /api/auth/logout
  * - (알레르기) GET /api/allergens, GET·PUT /api/users/me/allergens — 저장하면 다음 AI 장보기가 이 알레르기로 시작한다
+ * - (다이어트 중) GET·PUT /api/users/me/diet — 켜 두면 다음 AI 장보기가 열량 낮은 상품을 우선한다
  * - (알림) GET·PUT /api/users/me/notification-settings
  */
 import { onMounted, ref } from 'vue'
 import { toApiError } from '@/api/http'
 import { fetchNotificationEnabled, updateNotificationEnabled } from '@/api/notifications'
-import { fetchAllergens, fetchMyAllergens, saveMyAllergens } from '@/api/aiCart'
+import { fetchAllergens, fetchMyAllergens, fetchMyDiet, saveMyAllergens, saveMyDiet } from '@/api/aiCart'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
@@ -68,6 +69,23 @@ const toggle = async (next: boolean) => {
   saving.value = false
 }
 
+/* ---------- 건강 정보 (다이어트 중) ---------- */
+/** null이면 아직 모른다 */
+const lowCalorie = ref<boolean | null>(null)
+const dietSaving = ref(false)
+const dietError = ref('')
+const toggleDiet = async (value: boolean) => {
+  dietSaving.value = true
+  dietError.value = ''
+  try {
+    lowCalorie.value = await saveMyDiet(value)
+  } catch (e) {
+    dietError.value = toApiError(e).message
+  } finally {
+    dietSaving.value = false
+  }
+}
+
 /* ---------- 건강 정보 (알레르기) ---------- */
 /** null이면 아직 모른다 */
 const myAllergens = ref<AllergenResponse[] | null>(null)
@@ -111,6 +129,9 @@ onMounted(() =>
       fetchMyAllergens().then((value) => {
         myAllergens.value = value.allergens
       }),
+      fetchMyDiet().then((value) => {
+        lowCalorie.value = value
+      }),
     ]),
   ),
 )
@@ -138,6 +159,15 @@ onMounted(() =>
       <template #action>
         <BaseButton variant="ghost" size="sm" @click="openAllergy">{{ myAllergens.length ? '바꾸기' : '등록하기' }}</BaseButton>
       </template>
+      <BaseSwitch
+        v-if="lowCalorie !== null"
+        :model-value="lowCalorie"
+        label="다이어트 중"
+        :description="lowCalorie ? 'AI 장보기가 같은 재료 중 100g당 열량이 낮은 상품을 먼저 골라요' : '켜면 AI 장보기가 열량이 낮은 상품을 먼저 골라요'"
+        :disabled="dietSaving"
+        @update:model-value="toggleDiet"
+      />
+      <NoticeBanner v-if="dietError" dot>{{ dietError }}</NoticeBanner>
     </SectionCard>
 
     <SectionCard v-if="enabled !== null" title="알림">

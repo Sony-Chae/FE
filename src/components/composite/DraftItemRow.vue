@@ -76,7 +76,7 @@ const similarDish = computed(() => props.item?.grade === 'AMBIGUOUS' && props.it
       <ProductThumb :name="item.name" :src="item.imageUrl ?? undefined" :size="56" />
       <span class="draft-item__text">
         <span class="draft-item__name">{{ item.name }}</span>
-        <span class="draft-item__meta">{{ [item.capacity, `${item.quantity}개`].filter(Boolean).join(' · ') }}</span>
+        <span class="draft-item__meta">{{ [item.capacity, `${item.quantity}개`, item.kcalPer100 != null ? `100g당 ${item.kcalPer100}kcal` : null].filter(Boolean).join(' · ') }}</span>
         <span v-if="coversLine" class="draft-item__covers">{{ coversLine }}</span>
         <span v-if="item.kind === 'READY_MEAL' || similarDish || item.pinned" class="draft-item__badges">
           <BaseBadge v-if="item.pinned" tone="brand">내가 고름</BaseBadge>

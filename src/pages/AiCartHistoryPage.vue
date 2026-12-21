@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * AI 장보기 내역 — 작성 중·준비 중·담은 초안을 최신순으로 보여 준다 (준비 실패는 숨긴다).
- * 작성 중·담은 초안은 [이 장바구니로 대화하기]·[장바구니 보기]로 /ai-cart?draftId= 에서 이어서 고치고, [삭제]로 내역에서 지운다.
+ * 작성 중·담은 초안은 [이 장바구니로 대화하기]·[AI 장바구니 보기]로 /ai-cart?draftId= 에서 이어서 고치고, [삭제]로 내역에서 지운다.
  * API: GET /api/ai-cart/drafts?cursor=&size= (api/aiCart.ts fetchDraftHistory), DELETE /api/ai-cart/drafts/{id} (deleteDraft)
  */
 import { ref, useTemplateRef } from 'vue'

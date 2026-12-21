@@ -47,3 +47,11 @@ export const Suggested: Story = {
 
 /** 흰 바탕 위 여러 개 고르기 (알레르기, 더 담을 재료) */
 export const Outline: Story = { args: { tone: 'outline', selected: true } }
+
+/** AI 장보기 빠진 재료: 담을 상품이 없어 누를 수 없는 칩 */
+export const Readonly: Story = {
+  render: () => ({
+    components: { BaseChip },
+    template: '<BaseChip tone="outline" readonly>대파</BaseChip>',
+  }),
+}

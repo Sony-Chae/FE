@@ -49,17 +49,19 @@ export type MissingGroupKey = 'NO_PRODUCT' | 'ALLERGY' | 'UNCONFIRMED' | 'OUT_OF
 export interface MissingGroup {
   key: MissingGroupKey
   label: string
+  /** 이유 앞에 붙이는 아이콘 (BaseIcon 이름) */
+  icon: 'box' | 'alert' | 'info' | 'clock' | 'minus' | 'home'
   /** ADD: [+ 재료] 다시 담기, CONFIRM: [재료 직접 고르기], null: 이름만 */
   action: 'ADD' | 'CONFIRM' | null
   items: { slotId: number; ingredient: string }[]
 }
-const MISSING_GROUPS: { key: MissingGroupKey; label: string; action: MissingGroup['action'] }[] = [
-  { key: 'NO_PRODUCT', label: '우리 마트에 상품이 없어요', action: null },
-  { key: 'ALLERGY', label: '알레르기 성분이 든 상품뿐이에요', action: null },
-  { key: 'UNCONFIRMED', label: '알레르기 표시가 없어 확인 못 했어요', action: 'CONFIRM' },
-  { key: 'OUT_OF_STOCK', label: '모두 품절이에요', action: null },
-  { key: 'REMOVED', label: '직접 뺐어요', action: 'ADD' },
-  { key: 'HOME', label: '집에 있어요', action: 'ADD' },
+const MISSING_GROUPS: Omit<MissingGroup, 'items'>[] = [
+  { key: 'NO_PRODUCT', label: '우리 마트에 상품이 없어요', icon: 'box', action: null },
+  { key: 'ALLERGY', label: '알레르기 성분이 든 상품뿐이에요', icon: 'alert', action: null },
+  { key: 'UNCONFIRMED', label: '알레르기 표시가 없어 확인 못 했어요', icon: 'info', action: 'CONFIRM' },
+  { key: 'OUT_OF_STOCK', label: '모두 품절이에요', icon: 'clock', action: null },
+  { key: 'REMOVED', label: '직접 뺐어요', icon: 'minus', action: 'ADD' },
+  { key: 'HOME', label: '집에 있어요', icon: 'home', action: 'ADD' },
 ]
 const groupOfStatus = (status: DraftMissingSlot['status']): MissingGroupKey =>
   status === 'ALL_EXCLUDED_BY_ALLERGY' ? 'ALLERGY' : status === 'NEEDS_CONFIRMATION' ? 'UNCONFIRMED' : status === 'OUT_OF_STOCK' ? 'OUT_OF_STOCK' : 'NO_PRODUCT'
@@ -93,6 +95,21 @@ export const missingSentences = (menus: DraftMenuResponse[], only?: Set<number>)
  * "왜 이렇게 담았나요"에 쓸 문장. 다른 자리에 이미 보이는 것은 뺀다:
  * 뺀 상품(대화 답), 못 담은 재료(빠진 재료 줄), 취향 재료(추가해도 좋을 재료 칩)
  */
+/** "왜 이렇게 담았나요" 문장 앞에 붙이는 아이콘 (BaseIcon 이름). 종류마다 하나 */
+export const reasonIcon = (type: DraftResponse['notices'][number]['type']) =>
+  (
+    {
+      PARTIAL: 'box',
+      READY_MEAL: 'box',
+      SIMILAR_DISH: 'search',
+      CONTAINED: 'info',
+      AT_HOME: 'home',
+      EXCLUDED: 'minus',
+      BASIC_SEASONING: 'check',
+      LOW_CALORIE: 'sparkle',
+    } as const
+  )[type as 'PARTIAL'] ?? 'info'
+
 export const reasonNotices = (draft: DraftResponse) =>
   draft.notices.filter((n) => !['REMOVED_PINNED', 'MISSING_INGREDIENT', 'PREFERENCE_OFF'].includes(n.type))
 
@@ -140,6 +157,7 @@ export const substituteAlternative = (
     discountRate: s.discountRate,
     imageUrl: s.imageUrl,
     capacity: s.capacity,
+    kcalPer100: s.kcalPer100,
     kind,
     slotIds,
     current: false,
@@ -252,10 +270,10 @@ export const changeReply = (before: DraftResponse, after: DraftResponse, criteri
 /* ---------- 후보 화면 기준 칩 (정렬은 코드: ai-cart-plan.md 4절) ---------- */
 
 /**
- * 후보 정렬 기준 (2026-12-21): 가격 · 할인 · 용량 · 함량. 같은 칩을 다시 누르면 낮은 순 ↔ 높은 순.
+ * 후보 정렬 기준 (2026-12-21): 가격 · 할인 · 용량 · 함량 · 열량(100g당, 표시가 있는 상품이 둘 이상일 때). 같은 칩을 다시 누르면 낮은 순 ↔ 높은 순.
  * 할인은 할인 중인 상품만 남긴다. 쿠폰은 대분류마다 주문 전체에 붙어 상품끼리 차이가 없어 기준에 넣지 않았다
  */
-export type CandidateSortKey = 'PRICE' | 'DISCOUNT' | 'CAPACITY' | 'RATIO'
+export type CandidateSortKey = 'PRICE' | 'DISCOUNT' | 'CAPACITY' | 'RATIO' | 'KCAL'
 export interface CandidateSort {
   key: CandidateSortKey
   /** true = 높은 순 */
@@ -266,13 +284,15 @@ export const CANDIDATE_SORT_NAME: Record<CandidateSortKey, string> = {
   DISCOUNT: '할인율',
   CAPACITY: '용량',
   RATIO: '함량',
+  KCAL: '열량',
 }
-/** 처음 누를 때 방향: 가격은 낮은 순, 나머지는 높은 순 */
+/** 처음 누를 때 방향: 가격·열량은 낮은 순, 나머지는 높은 순 */
 export const CANDIDATE_SORT_FIRST_DESC: Record<CandidateSortKey, boolean> = {
   PRICE: false,
   DISCOUNT: true,
   CAPACITY: true,
   RATIO: true,
+  KCAL: false,
 }
 /** "가격 낮은 순" */
 export const candidateSortLabel = (sort: CandidateSort) => `${CANDIDATE_SORT_NAME[sort.key]} ${sort.desc ? '높은' : '낮은'} 순`
@@ -307,6 +327,11 @@ export const sortAlternatives = (list: DraftAlternative[], sort: CandidateSort |
       return by((a) => capacityAmount(a.capacity), sort.desc)
     case 'RATIO':
       return by((a) => a.mainIngredientRatio ?? null, sort.desc)
+    case 'KCAL': {
+      // 열량 표시가 없는 상품은 빼지 않고 뒤에 둔다 (비교만 못 할 뿐 고를 수는 있다)
+      const known = by((a) => a.kcalPer100 ?? null, sort.desc)
+      return [...known, ...list.filter((a) => (a.kcalPer100 ?? null) === null)]
+    }
   }
 }
 
@@ -420,6 +445,14 @@ export const chatActionLines = (actions: ChatActionResult[], before: DraftRespon
         break
       case 'RESET':
         if (applied) lines.push('처음 추천으로 되돌렸어요.')
+        break
+      case 'LOW_CALORIE':
+        if (applied) lines.push('다이어트 중이시군요. 같은 재료의 상품 중 100g당 열량 표시가 낮은 쪽으로 다시 골랐어요. 열량 표시가 없는 상품은 비교하지 못했어요.')
+        if (unchanged) lines.push('이미 열량이 낮은 쪽으로 고르고 있어요.')
+        break
+      case 'NORMAL_CALORIE':
+        if (applied) lines.push('열량은 따지지 않고 원래 추천으로 다시 골랐어요.')
+        if (unchanged) lines.push('지금도 열량은 따지지 않고 있어요.')
         break
       case 'ALLERGY':
         if (applied) lines.push(`${t} 알레르기를 추가했어요. ${josa(t, '이가')} 든 상품은 뺐어요.`)

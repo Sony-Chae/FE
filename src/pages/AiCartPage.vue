@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * AI 장보기 (채소니) — B안: 대화 + 장바구니 시트 (2026-12-20, docs ai-cart-plan.md 2절).
- * 대화에는 요약 답만 쌓고, 장바구니는 시트 한 곳에서만 그린다. 하단은 "N개 · 금액 · 장바구니 보기 ›" + 입력창 (장바구니를 여는 곳은 여기 하나, 말풍선마다 버튼을 두지 않는다).
+ * 대화에는 요약 답만 쌓고, 장바구니는 시트 한 곳에서만 그린다. 하단은 "N개 · 금액 · AI 장바구니 보기 ›" + 입력창 (장바구니를 여는 곳은 여기 하나, 말풍선마다 버튼을 두지 않는다).
  * 첫 장바구니는 화면 전체를 덮는 로딩(ProgressOverlay)으로 기다리고, 끝나면 요약 답 + 시트가 한 번 열린다.
  * /ai-cart?draftId= 로 들어오면 그 초안을 다시 그린다 (알림 AI_CART_DRAFT_READY·FAILED, 내역에서 이어 하기).
  * &sheet=cart 면 시트를 연 채로 그린다 (상품 상세에서 돌아왔을 때). 대화는 초안마다 sessionStorage 에 둔다.
@@ -28,6 +28,8 @@ import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomCTA from '@/components/layout/BottomCTA.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseIcon from '@/components/base/BaseIcon.vue'
+import BaseSwitch from '@/components/base/BaseSwitch.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
 import ChatBubble from '@/components/base/ChatBubble.vue'
 import chaesoniAvatar from '@/assets/chaesoni-avatar.png'
@@ -53,6 +55,7 @@ import {
   fetchSubstitutes,
   checkCartAllergies,
   saveMyAllergens,
+  saveMyDiet,
   sendChatMessage,
   updateDraft,
 } from '@/api/aiCart'
@@ -76,6 +79,7 @@ import {
   firstReply,
   AI_CART_CHAT_KEY,
   josa,
+  reasonIcon,
   rebuiltReply,
   pivotSlot,
   reasonNotices,
@@ -119,7 +123,7 @@ interface ChatMessage {
   id: number
   role: 'user' | 'assistant'
   text: string
-  /** [장바구니 보기] 버튼 (담은 뒤: 실제 장바구니 /cart). 대화를 다시 열어도 남게 메시지에 둔다 */
+  /** 장바구니에 담거나 검사한 뒤의 답 (예전엔 여기에 [장바구니 보기] 를 붙였다. 지금은 머리줄에 하나만 둔다) */
   toCart?: boolean
   /** 대화 안의 확인 버튼 (누르면 사라진다) */
   actions?: ChatAction[]
@@ -720,7 +724,11 @@ const candTitle = computed(() => {
 })
 /** 함량은 재료 후보에만 있다 (묶음·완제품은 없음) */
 const candSorts = computed<CandidateSortKey[]>(() =>
-  candGroups.value.some((g) => g.slotId !== null) ? ['PRICE', 'DISCOUNT', 'CAPACITY', 'RATIO'] : ['PRICE', 'DISCOUNT', 'CAPACITY'],
+  [
+    ...(candGroups.value.some((g) => g.slotId !== null) ? (['PRICE', 'DISCOUNT', 'CAPACITY', 'RATIO'] as const) : (['PRICE', 'DISCOUNT', 'CAPACITY'] as const)),
+    // 열량: 견줄 상품이 둘 이상일 때만 (100g당 열량 표시가 있는 후보)
+    ...(candGroups.value.flatMap((g) => g.list).filter((a) => a.kcalPer100 != null).length >= 2 ? (['KCAL'] as const) : []),
+  ],
 )
 /** 칩 글자: 고른 칩은 방향까지 ("가격 낮은 순"), 아니면 이름만 */
 const sortChipLabel = (key: CandidateSortKey) =>
@@ -935,6 +943,8 @@ const openCandidates = async (menu: DraftMenuResponse, item: DraftItemResponse, 
   if (draft.value?.allergenIds.length) await loadAllergens()
   try {
     await loadCandidates(menu, item)
+    // 다이어트 중인 장바구니는 열량 낮은 순으로 열어 준다 (견줄 상품이 있을 때)
+    if (draft.value?.lowCalorie && candSorts.value.includes('KCAL')) candSort.value = { key: 'KCAL', desc: false }
   } catch (e) {
     actionError.value = toApiError(e).message
   } finally {
@@ -1028,10 +1038,13 @@ const confirmText = computed(() => {
 
 const allergyPicked = ref<number[]>([])
 const allergySaveTo = ref<'draft' | 'me'>('draft')
+/** 같은 화면의 [다이어트 중] 스위치 (열량 낮게). 적용하면 SET_LOW_CALORIE 로 함께 보낸다 */
+const dietPicked = ref(false)
 const openAllergy = async () => {
   if (!draft.value) return
   allergyPicked.value = [...new Set([...draft.value.allergenIds, ...suggestedAllergenIds.value])]
   allergySaveTo.value = 'draft'
+  dietPicked.value = draft.value.lowCalorie
   actionError.value = ''
   sheetView.value = 'allergy'
   await loadAllergens()
@@ -1040,14 +1053,27 @@ const applyAllergy = async () => {
   actionError.value = ''
   if (allergySaveTo.value === 'me') {
     try {
-      await saveMyAllergens(allergyPicked.value)
+      await Promise.all([saveMyAllergens(allergyPicked.value), saveMyDiet(dietPicked.value)])
     } catch (e) {
       actionError.value = toApiError(e).message
       return
     }
   }
-  if (await apply([{ type: 'SET_ALLERGIES', allergenIds: allergyPicked.value }])) suggestedAllergenIds.value = []
+  const changes: DraftChange[] = [{ type: 'SET_ALLERGIES', allergenIds: allergyPicked.value }]
+  const dietChanged = dietPicked.value !== draft.value?.lowCalorie
+  if (dietChanged) changes.push({ type: 'SET_LOW_CALORIE', lowCalorie: dietPicked.value })
+  const reply = dietChanged
+    ? (after: DraftResponse) =>
+        rebuiltReply(dietPicked.value ? '100g당 열량 표시가 낮은 상품으로 다시 골랐어요.' : '열량은 따지지 않고 다시 골랐어요.', after, won)
+    : undefined
+  if (await apply(changes, { reply })) suggestedAllergenIds.value = []
 }
+
+/** 장바구니의 [다이어트 중] 스위치: 이 장바구니에만 바로 적용한다 (내 정보는 건강 정보 화면·마이 탭에서) */
+const toggleDiet = (lowCalorie: boolean) =>
+  apply([{ type: 'SET_LOW_CALORIE', lowCalorie }], {
+    reply: (after) => rebuiltReply(lowCalorie ? '100g당 열량 표시가 낮은 상품으로 다시 골랐어요.' : '열량은 따지지 않고 다시 골랐어요.', after, won),
+  })
 
 /* ---------- 담기 ---------- */
 
@@ -1164,6 +1190,8 @@ const payNow = async () => {
         <template #actions>
           <BaseButton v-if="messages.length || draft" variant="ghost" size="sm" :disabled="busy || creating" @click="askStartOver">새 대화</BaseButton>
           <BaseButton variant="ghost" size="sm" to="/ai-cart/history">내역</BaseButton>
+          <!-- 실제 장바구니(/cart)로 가는 곳은 여기 하나. 아래 [AI 장바구니 보기] 는 이 대화의 장바구니 시트를 연다 -->
+          <BaseButton variant="ghost" size="sm" to="/cart">장바구니 보기</BaseButton>
         </template>
       </AppHeader>
     </template>
@@ -1188,10 +1216,6 @@ const payNow = async () => {
           >
             {{ a.label }}
           </BaseButton>
-        </div>
-        <!-- 담기 직후엔 아래 "장바구니에 담았어요" 카드가 같은 버튼을 가진다. 다시 열었을 때만 -->
-        <div v-if="m.role === 'assistant' && m.toCart && !committedCart" class="ai-cart__actions">
-          <BaseButton variant="outline-brand" size="sm" to="/cart">장바구니 보기</BaseButton>
         </div>
       </template>
 
@@ -1256,6 +1280,17 @@ const payNow = async () => {
                   <BaseButton variant="ghost" size="sm" :disabled="busy" @click="openAllergy">바꾸기</BaseButton>
                 </template>
               </SectionCard>
+              <!-- 알레르기 줄과 같은 카드·글자 크기에 스위치 (누르면 이 장바구니에 바로 적용) -->
+              <SectionCard>
+                <BaseSwitch
+                  size="sm"
+                  :model-value="draft.lowCalorie"
+                  label="다이어트"
+                  :description="draft.lowCalorie ? '같은 재료 중 100g당 열량이 낮은 상품으로 골랐어요' : undefined"
+                  :disabled="busy"
+                  @update:model-value="toggleDiet"
+                />
+              </SectionCard>
               <NoticeBanner v-if="unsupportedAllergies.length">
                 <strong>{{ unsupportedAllergies.join('·') }}</strong>는 거를 수 없어요. 상품 정보를 직접 확인해 주세요.
               </NoticeBanner>
@@ -1264,7 +1299,10 @@ const payNow = async () => {
           <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
           <SectionCard v-if="reasons.length" title="왜 이렇게 담았나요">
             <ul class="ai-cart__reasons">
-              <li v-for="n in reasons" :key="`${n.type}-${n.text}`">{{ n.text }}</li>
+              <li v-for="n in reasons" :key="`${n.type}-${n.text}`" class="ai-cart__reason">
+                <BaseIcon :name="reasonIcon(n.type)" :size="16" />
+                <span>{{ n.text }}</span>
+              </li>
             </ul>
           </SectionCard>
           <BaseButton variant="ghost" size="md" block :disabled="busy" @click="resetDraft">처음 추천으로 되돌리기</BaseButton>
@@ -1455,16 +1493,21 @@ const payNow = async () => {
             <BaseButton variant="ghost" size="sm" @click="sheetView = 'cart'">‹ 장바구니</BaseButton>
           </div>
           <div class="sheet__head">
-            <h2 class="sheet__title">알레르기 바꾸기</h2>
+            <h2 class="sheet__title">건강 정보 바꾸기</h2>
             <span class="sheet__sub">고른 알레르기가 든 상품은 빼고 그 재료만 다시 담아요.</span>
           </div>
           <NoticeBanner v-if="unsupportedAllergies.length">
             <strong>{{ unsupportedAllergies.join('·') }}</strong>는 목록에 없어서 거를 수 없어요. 상품 정보를 직접 확인해 주세요.
           </NoticeBanner>
           <AllergenPicker v-model="allergyPicked" :allergens="allergens" :suggested-ids="suggestedAllergenIds" />
+          <BaseSwitch
+            v-model="dietPicked"
+            label="다이어트 중"
+            description="같은 재료의 상품 중 100g당 열량 표시가 낮은 쪽을 골라요. 표시가 없는 상품은 비교하지 못해요."
+          />
           <fieldset class="sheet__list">
             <legend class="sheet__legend">어디에 저장할까요?</legend>
-            <OptionCard v-model="allergySaveTo" name="allergy-save" value="me" title="내 정보에도 저장" description="다음 AI 장보기도 이 알레르기로 시작해요." />
+            <OptionCard v-model="allergySaveTo" name="allergy-save" value="me" title="내 정보에도 저장" description="다음 AI 장보기도 이 알레르기·다이어트 설정으로 시작해요." />
             <OptionCard v-model="allergySaveTo" name="allergy-save" value="draft" title="이번 장보기에만" description="내 정보는 그대로 둬요." />
           </fieldset>
           <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
@@ -1536,9 +1579,16 @@ const payNow = async () => {
   gap: var(--space-2);
 }
 
+.ai-cart__reason {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
 .ai-cart__reasons {
   margin: 0;
-  padding-left: var(--space-4);
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);

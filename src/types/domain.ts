@@ -646,6 +646,7 @@ export type DraftNoticeType =
   | 'BASIC_SEASONING'
   | 'AT_HOME'
   | 'EXCLUDED'
+  | 'LOW_CALORIE'
 
 /** 메뉴에 필요한 재료 한 칸 */
 export interface DraftIngredientResponse {
@@ -664,6 +665,8 @@ export interface DraftIngredientResponse {
 export interface DraftItemResponse {
   productId: number
   name: string
+  /** 100g(ml)당 열량 kcal. 영양성분에서 읽지 못하면 null */
+  kcalPer100?: number | null
   /** 정가 */
   price: number
   /** 실제 판매가 (할인 중이면 할인가) */
@@ -701,6 +704,8 @@ export interface DraftReadyMeal {
   ingredients: string[]
   /** 이미 이 장바구니에 담겼는지 */
   inDraft: boolean
+  /** 100g(ml)당 열량 kcal. 영양성분에서 읽지 못하면 null */
+  kcalPer100?: number | null
 }
 
 export interface DraftMenuResponse {
@@ -745,6 +750,8 @@ export interface DraftResponse {
   version: number
   /** 이 대화에 적용한 알레르기 id (이름은 GET /api/allergens) */
   allergenIds: number[]
+  /** 열량 낮게 (다이어트 중). 켜면 같은 재료의 상품 중 100g당 열량 표시가 낮은 쪽을 고른다 (SET_LOW_CALORIE) */
+  lowCalorie: boolean
   menus: DraftMenuResponse[]
   notices: DraftNoticeResponse[]
   /** 이번 변경에서 알레르기·품절로 뺀 고정 상품 (변경 응답에서만) */
@@ -786,6 +793,8 @@ export type DraftChange =
   /** 완제품을 재료와 따로 더 담는다 (재료는 그대로) */
   | { type: 'ADD_READY_MEAL'; draftMenuId: number; productId: number }
   | { type: 'RESET_MENU'; draftMenuId: number }
+  /** 열량 낮게 (다이어트 중) 켜기·끄기 */
+  | { type: 'SET_LOW_CALORIE'; lowCalorie: boolean }
   | { type: 'SET_ALLERGIES'; allergenIds: number[] }
 
 /** 재료 후보·대신하는 상품 API 가 공통으로 주는 상품 값 */
@@ -800,6 +809,8 @@ interface AiCartProductBase {
   discountRate: number | null
   imageUrl: string | null
   capacity: string | null
+  /** 100g(ml)당 열량 kcal. 영양성분에서 읽지 못하면 null */
+  kcalPer100?: number | null
 }
 
 /** 대화에서 LLM 이 고른 동작 (서버가 할 수 있는 것만) */
@@ -810,6 +821,8 @@ export type ChatActionType =
   | 'READY_MEAL'
   | 'COOK_MYSELF'
   | 'RESET'
+  | 'LOW_CALORIE'
+  | 'NORMAL_CALORIE'
   | 'ALLERGY'
   | 'ALTERNATIVES'
   | 'BY_INGREDIENT'
