@@ -90,12 +90,14 @@ import {
 import { won } from '@/utils/format'
 import type {
   AllergenResponse,
+  CartItem,
   CartResponse,
   ChatActionResult,
   DraftAlternative,
   DraftChange,
   DraftItemResponse,
   DraftMenuResponse,
+  DraftReadyMeal,
   DraftResponse,
 } from '@/types/domain'
 
@@ -144,7 +146,7 @@ const say = (role: ChatMessage['role'], text: string, extra: Partial<ChatMessage
 interface SavedChat {
   /** 이 대화의 초안 (요리를 말하기 전이면 null) */
   draftId: number | null
-  /** 장바구니에 담아 끝난 대화 (초안은 더 조회할 수 없다) */
+  /** 예전 저장분에만 true 가 있다 (담으면 초안을 더 조회할 수 없던 때). 지금은 늘 false */
   committed: boolean
   messages: ChatMessage[]
 }
@@ -187,35 +189,30 @@ const actionError = ref('')
 const menuNames = computed(() => draft.value?.menus.map((m) => m.menuName).join(' · ') ?? '')
 const total = computed(() => (draft.value ? draftTotal(draft.value) : { count: 0, amount: 0 }))
 const reasons = computed(() => (draft.value ? reasonNotices(draft.value) : []))
-const drafting = computed(() => draft.value?.status === 'DRAFTING')
+/** 보고 고칠 수 있는 장바구니: 작성 중이거나 담은 뒤 (담은 뒤에도 고치고 다시 담을 수 있다, 2026-12-21) */
+const editable = (status: DraftResponse['status'] | undefined) => status === 'DRAFTING' || status === 'COMMITTED'
+const drafting = computed(() => editable(draft.value?.status))
 
-/** 담아서 끝난 대화의 초안 id (담은 뒤에도 대화는 [새 대화] 전까지 남는다) */
-const committedDraftId = ref<number | null>(null)
 const saveChat = () => {
   if (!messages.value.length) {
     localStorage.removeItem(AI_CART_CHAT_KEY)
     return
   }
-  const saved: SavedChat = {
-    draftId: draft.value?.draftId ?? committedDraftId.value,
-    committed: committedDraftId.value !== null,
-    messages: messages.value,
-  }
+  const saved: SavedChat = { draftId: draft.value?.draftId ?? null, committed: false, messages: messages.value }
   localStorage.setItem(AI_CART_CHAT_KEY, JSON.stringify(saved))
 }
-watch([messages, () => draft.value?.draftId, committedDraftId], saveChat, { deep: true })
+watch([messages, () => draft.value?.draftId], saveChat, { deep: true })
 
-/** 주소에 초안이 없이 들어오면 (하단 탭 등) 저장해 둔 대화를 연다 */
+/** 주소에 초안이 없이 들어오면 (하단 탭 등) 저장해 둔 대화를 연다. 담은 장바구니도 이어서 고칠 수 있다 */
 onMounted(() => {
   if (route.query.draftId) return
   const saved = readSavedChat()
   if (!saved) return
-  if (saved.draftId !== null && !saved.committed) {
+  if (saved.draftId !== null) {
     router.replace({ query: { draftId: saved.draftId } })
     return
   }
   restoreMessages(saved)
-  committedDraftId.value = saved.committed ? saved.draftId : null
 })
 
 /* ---------- 전체 화면 로딩 ---------- */
@@ -290,7 +287,7 @@ const loadAllergens = async () => {
 
 /* ---------- 장바구니 시트 (장바구니 · 후보 · 알레르기 화면을 한 시트에서 넘긴다) ---------- */
 
-type SheetView = 'cart' | 'candidates' | 'split' | 'confirm' | 'allergy'
+type SheetView = 'cart' | 'candidates' | 'split' | 'confirm' | 'allergy' | 'readyMeals'
 const sheetOpen = ref(false)
 const sheetView = ref<SheetView>('cart')
 /** 버튼으로 고친 뒤 장바구니 맨 위에 보이는 한 줄 (대화 기록에도 같은 문장을 남긴다) */
@@ -317,7 +314,7 @@ const isCode = (e: unknown, code: string) => toApiError(e).code === code
 
 /** 작성 중이 된 초안은 한 번만 요약해 말하고 시트를 연다 */
 const announce = (next: DraftResponse) => {
-  if (next.status !== 'DRAFTING' || announcedDraftId.value === next.draftId) return
+  if (!editable(next.status) || announcedDraftId.value === next.draftId) return
   announcedDraftId.value = next.draftId
   say('assistant', firstReply(next, won))
   openCart()
@@ -422,7 +419,7 @@ const openBySlot = async (slotId: number, ingredient: string) => {
     return
   }
   if (item.kind === 'READY_MEAL') {
-    say('assistant', '완제품은 재료별로 나눌 수 없어요. "직접 요리할래"라고 하시면 완제품을 빼고 재료로 다시 꾸려요.')
+    say('assistant', '완제품은 재료별로 나눌 수 없어요. 장바구니에서 ✕로 뺄 수 있어요.')
     return
   }
   if (item.kind !== 'PARTIAL') {
@@ -446,6 +443,8 @@ const chat = async (text: string) => {
     const lines = chatActionLines(result.actions, before, result.draft)
     const alternatives = result.actions.find((a) => a.type === 'ALTERNATIVES' && a.slotId !== null)
     const newMenu = result.actions.find((a) => a.type === 'NEW_MENU')
+    // "완제품으로 해줘": 바꾸지 않고 완제품 목록을 연다 (고르면 재료와 따로 더 담긴다)
+    const readyMealMenuOf = result.actions.some((a) => a.type === 'READY_MEAL') ? before.menus.find((m) => m.readyMeals.length) : undefined
     const byIngredient = result.actions.find((a) => a.type === 'BY_INGREDIENT' && a.slotId !== null)
     if (result.pendingChanges.length) {
       say('assistant', [...lines, chatQuestion(result.actions, result.pinnedCount)].join(' '), {
@@ -463,6 +462,10 @@ const chat = async (text: string) => {
     }
     if (alternatives?.slotId != null) openAlternatives(alternatives.slotId, alternatives.targets[0] ?? '')
     else if (byIngredient?.slotId != null) openBySlot(byIngredient.slotId, byIngredient.targets[0] ?? '')
+    else if (readyMealMenuOf) {
+      sheetOpen.value = true
+      openReadyMeals(readyMealMenuOf)
+    }
     if (result.payment) {
       say('assistant', chatPaymentText(result.payment, won), {
         actions: [
@@ -587,7 +590,6 @@ const askStartOver = () => {
 /** 새 대화: 지금 초안은 내역에 남기고 대화는 지운 뒤 처음 화면으로 */
 const startOver = () => {
   startOverOpen.value = false
-  committedDraftId.value = null
   draft.value = null
   committedCart.value = null
   messages.value = []
@@ -632,6 +634,43 @@ const apply = async (changes: DraftChange[], options: ApplyOptions = {}) => {
 }
 
 const addSlot = (slotId: number) => apply([{ type: 'SET_SLOT_STATE', slotId, state: 'AUTO' }])
+
+/* ---------- 완제품 보기: 자동으로 담지 않고, 고르면 재료와 따로 더 담는다 (2026-12-21) ---------- */
+const readyMealMenuId = ref<number | null>(null)
+const readyMealMenu = computed(() => draft.value?.menus.find((m) => m.draftMenuId === readyMealMenuId.value) ?? null)
+const openReadyMeals = (menu: DraftMenuResponse) => {
+  readyMealMenuId.value = menu.draftMenuId
+  actionError.value = ''
+  sheetView.value = 'readyMeals'
+}
+/** 목록의 완제품을 상품 줄(DraftItemRow)로 그릴 값 */
+const readyMealRow = (r: DraftReadyMeal): DraftItemResponse => ({
+  productId: r.productId,
+  name: r.name,
+  price: r.price,
+  salePrice: r.salePrice,
+  discountRate: r.discountRate,
+  imageUrl: r.imageUrl,
+  capacity: r.capacity,
+  kind: 'READY_MEAL',
+  pinned: false,
+  quantity: 1,
+  slotIds: [],
+  grade: null,
+  originalDish: null,
+  containedSlotIds: [],
+})
+/** [담기]: 재료는 그대로 두고 완제품만 더 담는다. 겹치는 재료는 서버 안내(CONTAINED)로 알린다 — 뺄지는 사용자가 정한다 */
+const addReadyMeal = (menu: DraftMenuResponse, r: DraftReadyMeal) =>
+  apply([{ type: 'ADD_READY_MEAL', draftMenuId: menu.draftMenuId, productId: r.productId }], {
+    reply: (after) => {
+      const overlap = after.notices.find((n) => n.type === 'CONTAINED' && n.productId === r.productId)
+      return [`완제품 ${josa(r.name, '을를')} 담았어요. 재료는 그대로 뒀어요.`, overlap?.text].filter(Boolean).join(' ')
+    },
+  })
+/** 담긴 상품의 ↻: 따로 더 담은 완제품 (맡은 재료가 없다) 은 완제품 목록으로, 나머지는 후보 화면으로 */
+const openChange = (menu: DraftMenuResponse, item: DraftItemResponse) =>
+  item.kind === 'READY_MEAL' && !item.slotIds.length ? openReadyMeals(menu) : openCandidates(menu, item)
 const removeItem = (item: DraftItemResponse) => apply([{ type: 'REMOVE_ITEM', productId: item.productId }])
 /** 처음 추천으로 되돌리기: 고정·뺀 재료를 모두 처음 상태로 (알레르기는 그대로) */
 const resetDraft = () => {
@@ -1020,10 +1059,24 @@ const committedRows = computed(
 /** [결제하기]: 담은 뒤 바로 주문서로 */
 const commitAndPay = () => commit(true)
 
+/** 담은 뒤 다시 고치면 "장바구니에 담았어요" 카드는 지난 내용이라 내린다 */
+watch(
+  () => draft.value?.status,
+  (status) => {
+    if (status === 'DRAFTING') committedCart.value = null
+  },
+)
+
 /**
- * 담기. 장바구니에 이미 있던 상품은 서버가 묻지 않고 채소니 묶음으로 옮긴다 (수량은 더하지 않는다).
- * 무엇이 옮겨졌는지는 담기 전 장바구니로 알린다
+ * 장바구니에 이 초안과 같은 요리로 채소니가 담아 둔 상품 (이 초안이 전에 담은 것 + 다른 대화가 같은 요리로 담은 것).
+ * 있으면 담기 전에 보여 주고 바꿀지·더 담을지 묻는다. 요리는 장바구니 응답의 aiCartMenus 이름으로 맞춘다
  */
+const sameDishRows = ref<CartItem[]>([])
+const recommitOpen = ref(false)
+const recommitPay = ref(false)
+const sameDishMenus = computed(() => draft.value?.menus.map((m) => m.menuName).join('·') ?? '')
+
+/** [장바구니에 담기]·[결제하기]: 같은 요리로 담아 둔 상품이 있으면 먼저 묻고, 없으면 바로 담는다 */
 const commit = async (pay = false) => {
   const current = draft.value
   if (!current) return
@@ -1031,17 +1084,48 @@ const commit = async (pay = false) => {
   actionError.value = ''
   try {
     await cart.load()
+  } catch (e) {
+    actionError.value = toApiError(e).message
+    busy.value = false
+    return
+  }
+  busy.value = false
+  const menus = new Set(current.menus.map((m) => m.menuName))
+  sameDishRows.value = cart.items.filter((i) => i.aiCartMenus.some((m) => menus.has(m.menuName)))
+  if (sameDishRows.value.length) {
+    recommitPay.value = pay
+    recommitOpen.value = true
+    return
+  }
+  await commitWith('ADD', pay)
+}
+
+/**
+ * 담기. ADD: 장바구니에 이미 있던 상품은 서버가 묻지 않고 채소니 묶음으로 옮긴다 (수량은 더하지 않는다).
+ * REPLACE: 같은 요리로 담아 둔 상품을 빼고 지금 장바구니로 바꾼다. 담은 뒤에도 장바구니 시트는 남아 계속 고칠 수 있다
+ */
+const commitWith = async (mode: 'ADD' | 'REPLACE', pay = false) => {
+  const current = draft.value
+  if (!current) return
+  recommitOpen.value = false
+  busy.value = true
+  actionError.value = ''
+  try {
     const inCart = new Set(cart.items.map((i) => i.product.id))
-    const moved = allItems(current).filter((i) => inCart.has(i.productId)).map((i) => i.name)
-    const result = await commitDraft(current.draftId, current.version)
+    const moved = mode === 'ADD' ? allItems(current).filter((i) => inCart.has(i.productId)).map((i) => i.name) : []
+    const replaced = mode === 'REPLACE' ? sameDishRows.value.length : 0
+    const result = await commitDraft(current.draftId, current.version, mode)
     committedProductIds.value = allItems(current).map((i) => i.productId)
     committedCart.value = result
-    committedDraftId.value = current.draftId
-    draft.value = null
+    show(await fetchDraft(current.draftId)) // 담음 상태·새 버전으로 (다시 고치고 담을 수 있게)
     const movedText = moved.length ? ` 장바구니에 이미 있던 ${moved.join('·')}도 채소니 묶음에 같이 넣었어요.` : ''
-    say('assistant', `장바구니에 ${allItems(current).length}개를 담았어요.${movedText} 다른 요리는 위의 [새 대화]로 시작해 주세요.`, { toCart: true })
+    const replacedText = replaced ? ` 전에 ${sameDishMenus.value}로 담아 둔 ${replaced}개는 빼고 바꿨어요.` : ''
+    say(
+      'assistant',
+      `장바구니에 ${allItems(current).length}개를 담았어요.${movedText}${replacedText} 더 고치고 싶으면 말씀해 주세요. 고친 뒤 다시 담을 수 있어요.`,
+      { toCart: true },
+    )
     sheetOpen.value = false
-    router.replace({ query: {} })
     cart.load()
     if (pay) await payNow()
   } catch (e) {
@@ -1159,8 +1243,9 @@ const payNow = async () => {
             :disabled="busy"
             @commit="commit()"
             @pay="commitAndPay"
-            @change="openCandidates(menu, $event)"
+            @change="openChange(menu, $event)"
             @remove="removeItem"
+            @ready-meals="openReadyMeals(menu)"
             @add="addSlot"
             @confirm="openConfirm(menu, $event)"
           >
@@ -1183,6 +1268,26 @@ const payNow = async () => {
             </ul>
           </SectionCard>
           <BaseButton variant="ghost" size="md" block :disabled="busy" @click="resetDraft">처음 추천으로 되돌리기</BaseButton>
+        </template>
+
+        <!-- 완제품 보기 -->
+        <template v-else-if="sheetView === 'readyMeals' && readyMealMenu">
+          <div class="sheet__nav">
+            <BaseButton variant="ghost" size="sm" @click="sheetView = 'cart'">‹ 장바구니</BaseButton>
+          </div>
+          <div class="sheet__head">
+            <h2 class="sheet__title">{{ readyMealMenu.menuName }} 완제품</h2>
+            <span class="sheet__sub">담으면 지금 재료는 그대로 두고 완제품만 더 담겨요. 겹치는 재료는 직접 빼 주세요.</span>
+          </div>
+          <SectionCard v-for="r in readyMealMenu.readyMeals" :key="r.productId">
+            <DraftItemRow :item="readyMealRow(r)" />
+            <span v-if="r.ingredients.length" class="sheet__sub">{{ josa(r.ingredients.join('·'), '이가') }} 들어 있어요</span>
+            <BaseButton variant="outline" size="sm" block :disabled="busy || r.inDraft" @click="addReadyMeal(readyMealMenu, r)">
+              {{ r.inDraft ? '담겨 있어요' : '담기' }}
+            </BaseButton>
+          </SectionCard>
+          <p v-if="!readyMealMenu.readyMeals.length" class="sheet__status">담을 수 있는 완제품이 없어요.</p>
+          <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
         </template>
 
         <!-- 후보 -->
@@ -1379,11 +1484,30 @@ const payNow = async () => {
       <BaseButton block :disabled="!checkAllergyPicked.length" @click="saveAndCheck">저장하고 검사하기</BaseButton>
     </BottomSheet>
 
+    <!-- 다시 담기: 같은 요리로 담아 둔 상품이 장바구니에 있을 때 -->
+    <BottomSheet v-model:open="recommitOpen" label="다시 담기">
+      <div class="sheet__head">
+        <h2 class="sheet__title">장바구니에 {{ sameDishMenus }} 재료가 이미 있어요</h2>
+        <span class="sheet__sub">채소니가 {{ sameDishMenus }}로 담아 둔 상품 {{ sameDishRows.length }}개예요. 바꿀지 더 담을지 골라 주세요.</span>
+      </div>
+      <SectionCard :title="`${sameDishMenus}로 담아 둔 상품`">
+        <ul class="ai-cart__reasons">
+          <li v-for="row in sameDishRows" :key="row.cartItemId">{{ row.product.name }} · {{ row.quantity }}개</li>
+        </ul>
+      </SectionCard>
+      <NoticeBanner>
+        바꾸기는 위 상품을 빼고 지금 장바구니로 담아요. 다른 요리도 같이 쓰는 상품은 남겨요. 더 담기는 위 상품을 그대로 두고 담아요.
+      </NoticeBanner>
+      <BaseButton block :disabled="busy" @click="commitWith('REPLACE', recommitPay)">지금 장바구니로 바꾸기</BaseButton>
+      <BaseButton variant="outline" size="md" block :disabled="busy" @click="commitWith('ADD', recommitPay)">그대로 두고 더 담기</BaseButton>
+      <BaseButton variant="ghost" size="md" block @click="recommitOpen = false">취소</BaseButton>
+    </BottomSheet>
+
     <BottomSheet v-model:open="startOverOpen" label="새 대화">
       <div class="sheet__head">
         <h2 class="sheet__title">새 대화를 시작할까요?</h2>
         <span class="sheet__sub">
-          {{ draft || committedDraftId ? '지금 꾸린 장바구니는 내역에 저장돼요. 대화 내용은 저장되지 않아요.' : '지금 대화 내용은 저장되지 않아요.' }}
+          {{ draft ? '지금 꾸린 장바구니는 내역에 저장돼요. 대화 내용은 저장되지 않아요.' : '지금 대화 내용은 저장되지 않아요.' }}
         </span>
       </div>
       <BaseButton block @click="startOver">새 대화 시작</BaseButton>

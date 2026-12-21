@@ -55,7 +55,32 @@ const loadSdk = () => {
 const customerKey = () => crypto.randomUUID().replace(/-/g, '') + '-guest'
 
 /**
+ * 결제창을 띄우지 못했거나 사용자가 닫았다 (토스 SDK 가 던진 오류). message 는 화면에 그대로 보여 줄 문장이다.
+ * 서버 오류(axios)와 구분하려고 따로 둔다 — 화면은 이 오류면 토스트만 띄우고 다시 누르게 한다
+ */
+export class TossWindowError extends Error {
+  /** 토스 SDK 의 오류 코드 (없으면 빈 문자열) */
+  readonly code: string
+  constructor(code: string, message: string) {
+    super(message)
+    this.name = 'TossWindowError'
+    this.code = code
+  }
+}
+
+/** 토스 SDK 오류 → 사용자에게 보일 문장. 키 종류가 안 맞는 경우(배포 설정 오류)는 따로 말한다 */
+const windowError = (e: unknown) => {
+  const code = typeof e === 'object' && e !== null && 'code' in e ? String((e as { code: unknown }).code) : ''
+  if (code === 'USER_CANCEL') return new TossWindowError(code, '결제창을 닫았어요. 결제는 되지 않았어요.')
+  if (code === 'NOT_SUPPORTED_WIDGET_KEY' || code.includes('KEY')) {
+    return new TossWindowError(code, '결제창을 띄우지 못했어요. 결제 설정(토스 키)에 문제가 있어요.')
+  }
+  return new TossWindowError(code, '결제창을 띄우지 못했어요. 잠시 후 다시 시도해 주세요.')
+}
+
+/**
  * 결제창을 띄운다. 끝나면 토스가 successUrl·failUrl 로 돌려보낸다.
+ * 못 띄웠거나 사용자가 닫으면 {@link TossWindowError} 를 던진다.
  * successUrl 에는 `paymentKey`·`orderId`·`amount` 가 붙는다.
  *
  * 우리 식별자를 실을 때는 **`orderId` 가 아닌 이름**을 쓴다 —
@@ -69,14 +94,18 @@ export const requestTossPayment = async (v: {
   failUrl: string
 }) => {
   if (!tossClientKey) throw new Error('VITE_TOSS_CLIENT_KEY 가 없어요')
-  const TossPayments = await loadSdk()
-  const payment = TossPayments(tossClientKey).payment({ customerKey: customerKey() })
-  await payment.requestPayment({
-    method: 'CARD',
-    amount: { value: v.amount, currency: 'KRW' },
-    orderId: v.orderId,
-    orderName: v.orderName,
-    successUrl: v.successUrl,
-    failUrl: v.failUrl,
-  })
+  try {
+    const TossPayments = await loadSdk()
+    const payment = TossPayments(tossClientKey).payment({ customerKey: customerKey() })
+    await payment.requestPayment({
+      method: 'CARD',
+      amount: { value: v.amount, currency: 'KRW' },
+      orderId: v.orderId,
+      orderName: v.orderName,
+      successUrl: v.successUrl,
+      failUrl: v.failUrl,
+    })
+  } catch (e) {
+    throw windowError(e)
+  }
 }

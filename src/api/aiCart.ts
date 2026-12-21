@@ -48,11 +48,19 @@ export const sendChatMessage = async (draftId: number, version: number, message:
   (await http.post<ChatReplyResponse>(API.aiCart.messages(draftId), { version, message }, { timeout: LLM_TIMEOUT })).data
 
 /**
- * 장바구니에 담기. 성공하면 장바구니 전체가 온다.
- * onExisting 을 비우면 겹치는 상품이 있을 때 409 AICART409-CART_CONFLICT (details: DraftCartConflict[])
+ * 장바구니에 담기. 성공하면 장바구니 전체가 온다. 담은 뒤에도 초안은 고치고 다시 담을 수 있다.
+ * mode: 장바구니에 같은 요리로 담아 둔 상품이 있을 때 — ADD 는 그대로 두고 더 담고, REPLACE 는 그 상품을 빼고 이 초안으로 바꾼다
  */
-export const commitDraft = async (draftId: number, version: number) =>
-  (await http.post<CartResponse>(API.aiCart.commit(draftId), { version })).data
+export const commitDraft = async (draftId: number, version: number, mode: 'ADD' | 'REPLACE' = 'ADD') =>
+  (await http.post<CartResponse>(API.aiCart.commit(draftId), { version, mode })).data
+
+/**
+ * 내역에서 지우기 (작성 중·담은 초안). 지운 초안은 내역·조회에 나오지 않는다. 이미 장바구니에 담은 상품은 그대로다.
+ * 404 AICART404-DRAFT: 없거나 준비 중·이미 지운 초안
+ */
+export const deleteDraft = async (draftId: number) => {
+  await http.delete(API.aiCart.draft(draftId))
+}
 
 /** (알레르기) 고를 수 있는 23종과 묶음 */
 export const fetchAllergens = async () => (await http.get<AllergensResponse>(API.allergens)).data

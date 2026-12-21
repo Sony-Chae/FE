@@ -623,7 +623,8 @@ export interface UserAllergensResponse {
 /* ---------------- AI 장보기 (초안) ---------------- */
 
 /** PREPARING=처음 보는 메뉴라 계산 중(끝나면 알림), DRAFTING=작성 중, FAILED=준비 실패 */
-export type DraftStatus = 'PREPARING' | 'DRAFTING' | 'FAILED'
+/** COMMITTED = 장바구니에 담음. 담은 뒤에도 고칠 수 있고 (고치면 DRAFTING) 다시 담을 수 있다 */
+export type DraftStatus = 'PREPARING' | 'DRAFTING' | 'FAILED' | 'COMMITTED'
 /** READY_MEAL=완제품, PARTIAL=여러 재료를 대신하는 양념·묶음, SINGLE=재료 하나 */
 export type DraftItemKind = 'READY_MEAL' | 'PARTIAL' | 'SINGLE'
 /** REPRESENTATIVE=대표, MATCH=맞음, AMBIGUOUS=애매(비슷한 요리·기준에서 조금 벗어남) */
@@ -631,7 +632,8 @@ export type DraftItemGrade = 'REPRESENTATIVE' | 'MATCH' | 'AMBIGUOUS'
 /** REQUIRED=필수, PREFERENCE=취향(처음엔 안 담음), BASIC_SEASONING=기본 조미료(처음엔 안 담음) */
 export type DraftIngredientType = 'REQUIRED' | 'PREFERENCE' | 'BASIC_SEASONING'
 /** AUTO=서버가 채움, DIY=재료 하나짜리만, PINNED=고른 상품, HOME=집에 있음, OFF=안 담음 */
-export type DraftSlotState = 'AUTO' | 'DIY' | 'PINNED' | 'HOME' | 'OFF'
+/** OFF = 따로 안 삼 (취향·조미료의 처음 상태, ✕·바꾸기로 빠짐), EXCLUDED = 빼 달라고 함 (이 재료가 든 완제품·묶음도 안 쓴다) */
+export type DraftSlotState = 'AUTO' | 'DIY' | 'PINNED' | 'HOME' | 'OFF' | 'EXCLUDED'
 export type DraftNoticeType =
   | 'MISSING_INGREDIENT'
   | 'READY_MEAL'
@@ -683,11 +685,31 @@ export interface DraftItemResponse {
   containedSlotIds: number[]
 }
 
+/**
+ * 이 요리의 완제품 하나. 자동으로 담기지 않고, 사용자가 [담기] 를 누르면 재료와 따로 더 담긴다 (ADD_READY_MEAL).
+ * ingredients 는 참고용 판정이다 — 이 값으로 재료를 빼지 않는다
+ */
+export interface DraftReadyMeal {
+  productId: number
+  name: string
+  price: number
+  salePrice: number
+  discountRate: number | null
+  imageUrl: string | null
+  capacity: string | null
+  /** 이 상품에 들어 있는 이 요리의 재료 이름 */
+  ingredients: string[]
+  /** 이미 이 장바구니에 담겼는지 */
+  inDraft: boolean
+}
+
 export interface DraftMenuResponse {
   draftMenuId: number
   menuName: string
-  /** 완제품을 쓸 수 있는지. false 면 양념·재료로 채운다 */
+  /** 예전 값 (완제품 자동 담기). 지금은 완제품을 자동으로 담지 않아 화면에서 쓰지 않는다 */
   readyMealAllowed: boolean
+  /** 이 요리의 담을 수 있는 완제품. 비어 있으면 [완제품 보기] 를 그리지 않는다 */
+  readyMeals: DraftReadyMeal[]
   /** 준비 중이면 빈 목록 */
   ingredients: DraftIngredientResponse[]
   items: DraftItemResponse[]
@@ -761,6 +783,8 @@ export type DraftChange =
   | { type: 'PIN'; slotId: number; productId: number; confirmUnlabeled?: boolean }
   | { type: 'UNPIN'; slotId: number }
   | { type: 'REMOVE_ITEM'; productId: number }
+  /** 완제품을 재료와 따로 더 담는다 (재료는 그대로) */
+  | { type: 'ADD_READY_MEAL'; draftMenuId: number; productId: number }
   | { type: 'RESET_MENU'; draftMenuId: number }
   | { type: 'SET_ALLERGIES'; allergenIds: number[] }
 

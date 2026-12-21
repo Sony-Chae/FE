@@ -26,9 +26,9 @@ export const slotNames = (menu: DraftMenuResponse, slotIds: number[]) => {
   return slotIds.map((id) => names.get(id)).filter((n): n is string => !!n)
 }
 
-/** 더 담을 수 있는 재료 = 안 담음·집에 있음 칸 (취향·기본 조미료는 처음부터 안 담음) */
+/** 더 담을 수 있는 재료 = 안 담음·빼 달라고 함·집에 있음 칸 (취향·기본 조미료는 처음부터 안 담음) */
 export const addableIngredients = (menu: DraftMenuResponse) =>
-  menu.ingredients.filter((i) => i.state === 'OFF' || i.state === 'HOME')
+  menu.ingredients.filter((i) => i.state === 'OFF' || i.state === 'EXCLUDED' || i.state === 'HOME')
 
 /* ---------- 빠진 재료 (못 찾음·알레르기·표시 없음·품절·직접 뺌을 한 곳에, 2026-12-21) ---------- */
 
@@ -70,7 +70,7 @@ export const missingGroups = (menu: DraftMenuResponse): MissingGroup[] => {
   const push = (key: MissingGroupKey, slotId: number, ingredient: string) => byKey.set(key, [...(byKey.get(key) ?? []), { slotId, ingredient }])
   for (const m of menu.missingSlots ?? []) push(groupOfStatus(m.status), m.slotId, slotNames(menu, [m.slotId]).join(''))
   for (const i of menu.ingredients) {
-    if (i.type === 'REQUIRED' && i.state === 'OFF') push('REMOVED', i.slotId, i.ingredient)
+    if (i.type === 'REQUIRED' && (i.state === 'OFF' || i.state === 'EXCLUDED')) push('REMOVED', i.slotId, i.ingredient)
     if (i.type === 'REQUIRED' && i.state === 'HOME') push('HOME', i.slotId, i.ingredient)
   }
   return MISSING_GROUPS.filter((g) => byKey.has(g.key)).map((g) => ({ ...g, items: byKey.get(g.key)! }))
@@ -173,6 +173,8 @@ export const firstReply = (draft: DraftResponse, won: (n: number) => string) => 
   // 요리와 함께 말한 조건 (집에 있음·빼기) 을 적용했으면 그 안내도
   draft.notices.filter((n) => n.type === 'AT_HOME' || n.type === 'EXCLUDED').forEach((n) => parts.push(n.text))
   parts.push(...missingSentences(draft.menus))
+  const readyMeals = draft.menus.reduce((n, m) => n + m.readyMeals.length, 0)
+  if (readyMeals) parts.push(`완제품도 ${readyMeals}개 있어요. 장바구니의 [완제품 보기]에서 더 담을 수 있어요.`)
   parts.push('장바구니를 보시고 바꾸고 싶은 게 있으면 말씀해 주세요.')
   return parts.join(' ')
 }
@@ -235,7 +237,9 @@ export const changeReply = (before: DraftResponse, after: DraftResponse, criteri
   // 이번에 빠진 필수 재료 (바꾸기·빼기로 아무 상품도 안 덮게 된 칸)
   const beforeState = new Map(before.menus.flatMap((m) => m.ingredients.map((i) => [i.slotId, i.state])))
   const newlyOff = after.menus.flatMap((m) =>
-    m.ingredients.filter((i) => i.type === 'REQUIRED' && i.state === 'OFF' && beforeState.get(i.slotId) !== 'OFF').map((i) => i.ingredient),
+    m.ingredients
+      .filter((i) => i.type === 'REQUIRED' && i.state === 'OFF' && !['OFF', 'EXCLUDED'].includes(beforeState.get(i.slotId) ?? ''))
+      .map((i) => i.ingredient),
   )
   if (newlyOff.length) lines.push(`${josa(newlyOff.join('·'), '은는')} 빠진 재료에 두었어요. 필요하면 장바구니에서 다시 담아 주세요.`)
   // 끝에: 이번에 새로 못 담게 된 재료 (+ 칩으로 넣었는데 상품이 없는 경우도) 와 서버가 뺀 상품의 이유
@@ -382,7 +386,7 @@ const readyMealOf = (draft: DraftResponse | null) => draft?.menus.flatMap((m) =>
  * 대화 동작 결과마다 한 문장 (적용함 · 이미 그런 것 · 못 찾은 것). 물어볼 것은 {@link chatQuestion}, 다른 상품 보기·다른 요리는
  * 화면이 따로 처리한다. after 는 적용 뒤 초안 (안 바꿨으면 null)
  */
-export const chatActionLines = (actions: ChatActionResult[], before: DraftResponse, after: DraftResponse | null) => {
+export const chatActionLines = (actions: ChatActionResult[], before: DraftResponse, _after: DraftResponse | null) => {
   const lines: string[] = []
   for (const a of actions) {
     const t = a.targets.join('·')
@@ -403,13 +407,15 @@ export const chatActionLines = (actions: ChatActionResult[], before: DraftRespon
         if (unchanged) lines.push(`${josa(t, '은는')} 이미 담겨 있어요.`)
         break
       case 'READY_MEAL': {
-        const readyMeal = readyMealOf(applied ? after : before)
-        if (applied) lines.push(readyMeal ? `완제품 ${josa(readyMeal.name, '으로')} 바꿨어요.` : '완제품 중에 담을 수 있는 상품이 없어요.')
-        if (unchanged) lines.push(`이미 완제품 ${readyMeal ? josa(readyMeal.name, '이가') : '하나가'} 담겨 있어요. 다른 완제품은 장바구니에서 ↻로 볼 수 있어요.`)
+        // 완제품은 자동으로 바꾸지 않는다 (2026-12-21). 있으면 화면이 완제품 목록을 연다 — 여기서는 안내만
+        const count = before.menus.reduce((n, m) => n + m.readyMeals.length, 0)
+        const readyMeal = readyMealOf(before)
+        if (readyMeal) lines.push(`완제품 ${josa(readyMeal.name, '이가')} 이미 담겨 있어요.`)
+        lines.push(count ? '완제품은 재료를 그대로 두고 따로 더 담아요. 목록에서 골라 [담기]를 눌러 주세요.' : '이 요리는 담을 수 있는 완제품이 없어요.')
         break
       }
       case 'COOK_MYSELF':
-        if (applied) lines.push('완제품을 빼고 재료로 담았어요.')
+        if (applied) lines.push('완제품을 뺐어요. 재료는 그대로예요.')
         if (unchanged) lines.push('지금 장바구니에는 완제품이 없어요. 이미 재료로 담겨 있어요.')
         break
       case 'RESET':
@@ -440,7 +446,10 @@ export const chatActionLines = (actions: ChatActionResult[], before: DraftRespon
   return lines
 }
 
-/** 확인 질문: "양파·대파·김치를 빼고 장바구니를 다시 꾸릴까요?" */
+/**
+ * 확인 질문. 재료만 넣고 빼면 담긴 상품은 그대로 두고 그 재료만 바뀌니 "…를 넣을까요?",
+ * 완제품으로·직접 요리로·처음 추천으로처럼 전체를 다시 꾸릴 때만 "… 장바구니를 다시 꾸릴까요?" (2026-12-21)
+ */
 export const chatQuestion = (actions: ChatActionResult[], pinnedCount: number) => {
   const proposed = actions.filter((a) => a.status === 'PROPOSED')
   if (proposed.some((a) => a.type === 'READY_MEAL') && pinnedCount > 0) {
@@ -456,7 +465,11 @@ export const chatQuestion = (actions: ChatActionResult[], pinnedCount: number) =
     if (a.type === 'RESET') return ['처음 추천으로 되돌리고']
     return []
   })
-  return `${parts.join(' ')} 장바구니를 다시 꾸릴까요?`
+  const rebuilds = proposed.some((a) => a.type === 'READY_MEAL' || a.type === 'COOK_MYSELF' || a.type === 'RESET')
+  if (rebuilds) return `${parts.join(' ')} 장바구니를 다시 꾸릴까요?`
+  // "참치캔·햄을 넣고" → "참치캔·햄을 넣을까요?" (여러 개면 앞은 그대로 잇고 마지막만 묻는 말로)
+  const ask = (part: string) => part.replace(/빼고$/, '뺄까요?').replace(/넣고$/, '넣을까요?').replace(/하고$/, '할까요?')
+  return [...parts.slice(0, -1), ask(parts[parts.length - 1] ?? '')].join(' ')
 }
 
 /**

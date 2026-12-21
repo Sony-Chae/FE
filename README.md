@@ -175,7 +175,7 @@ Storybook 사이드바: `Guide/사용 규칙`(컴포넌트 고르기 표) → `B
 | `VITE_API_BASE` | `https://api.chaesony.store` |
 | `VITE_KAKAO_CLIENT_ID` | 백엔드 `KAKAO_CLIENT_ID` 와 같은 값 |
 | `VITE_KAKAO_REDIRECT_URI` | `https://www.chaesony.store/oauth/kakao` (백엔드 `.env`, 카카오 콘솔과 같아야 함) |
-| `VITE_TOSS_CLIENT_KEY` | 백엔드 `TOSS_SECRET_KEY` 와 짝인 `test_gck_` 키 |
+| `VITE_TOSS_CLIENT_KEY` | 백엔드 `TOSS_SECRET_KEY`(`test_sk_`) 와 짝인 **API 개별 연동 키** `test_ck_`. 결제위젯 키(`test_gck_`)를 넣으면 결제창이 안 뜬다 (`NOT_SUPPORTED_WIDGET_KEY`) |
 
 - 빌드할 때 들어가는 값이라 **바꾸면 다시 배포해야** 적용된다.
 - `vercel.json` 은 파일이 없는 경로를 `index.html` 로 보낸다. 없으면 `/oauth/kakao` 로 바로 들어올 때 404 가 난다.

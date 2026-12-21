@@ -231,7 +231,7 @@ export const draftMock: DraftResponse = {
     {
       draftMenuId: 41,
       menuName: '부대찌개',
-      readyMealAllowed: true,
+      readyMealAllowed: true, readyMeals: [],
       ingredients: budaeIngredients,
       items: draftItemsMock,
       uncoveredSlotIds: [107],
@@ -284,7 +284,7 @@ export const draftSimilarDishMock: DraftResponse = {
     {
       draftMenuId: 42,
       menuName: '카레라이스',
-      readyMealAllowed: true,
+      readyMealAllowed: true, readyMeals: [],
       ingredients: [
         { slotId: 201, menuIngredientId: 31, ingredient: '카레', type: 'REQUIRED', criteria: '고형·분말 카레', state: 'AUTO' },
         { slotId: 202, menuIngredientId: 32, ingredient: '감자', type: 'REQUIRED', criteria: null, state: 'AUTO' },
@@ -307,7 +307,7 @@ export const draftPreparingMock: DraftResponse = {
   status: 'PREPARING',
   version: 0,
   allergenIds: [],
-  menus: [{ draftMenuId: 43, menuName: '마라샹궈', readyMealAllowed: true, ingredients: [], items: [], uncoveredSlotIds: [], missingSlots: [] }],
+  menus: [{ draftMenuId: 43, menuName: '마라샹궈', readyMealAllowed: true, readyMeals: [], ingredients: [], items: [], uncoveredSlotIds: [], missingSlots: [] }],
   notices: [],
   removedPinnedProductIds: [],
   removedItems: [],

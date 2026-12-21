@@ -36,7 +36,7 @@ import { useCountdown } from '@/composables/useCountdown'
 import { applyOrderCoupons, fetchOrder, fetchOrderCoupons } from '@/api/orders'
 import { startPayment } from '@/api/payments'
 import { fetchWallet } from '@/api/wallet'
-import { isTossConfigured, requestTossPayment } from '@/api/toss'
+import { isTossConfigured, requestTossPayment, TossWindowError } from '@/api/toss'
 import { forgetCartItems, isWalletOnly, takeCartItems } from '@/utils/orderCartItems'
 import { isPendingResult, toApiError } from '@/api/http'
 import type { OrderCouponResponse, OrderResponse, PayMethod } from '@/types/domain'
@@ -138,6 +138,11 @@ const paying = ref(false)
 
 /** 금액·재고·쿠폰이 바뀌어 거절되면 다시 조회해 보여 주고, 다시 누를지는 사용자가 정한다 */
 const onPayFailed = async (e: unknown) => {
+  // 결제창을 못 띄웠거나 닫았다: 서버 쪽은 바뀐 게 없으니 알리기만 하고, 다시 누를지는 사용자가 정한다
+  if (e instanceof TossWindowError) {
+    toast.value?.show(e.message)
+    return
+  }
   if (isPendingResult(e)) {
     router.replace({ path: '/payments/success', query: { order: orderId, pending: 1 } })
     return
