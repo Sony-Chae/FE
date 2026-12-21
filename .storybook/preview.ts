@@ -23,7 +23,7 @@ const preview: Preview = {
     layout: 'padded',
     backgrounds: {
       options: {
-        app: { name: 'app (기본)', value: 'var(--color-bg-app)' },
+        app: { name: 'app (기본)', value: 'var(--color-bg-page)' },
         surface: { name: 'surface', value: 'var(--color-bg-surface)' },
         inverse: { name: 'inverse', value: 'var(--color-bg-inverse)' },
       },

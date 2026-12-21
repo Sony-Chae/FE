@@ -41,7 +41,7 @@ watch(
   <div
     v-else
     class="product-thumb"
-    :class="[`product-thumb--${tone}`, { 'product-thumb--muted': muted, 'product-thumb--fluid': fluid }]"
+    :class="[`product-thumb--${tone}`, { 'product-thumb--muted': muted, 'product-thumb--fluid': fluid, 'product-thumb--photo': src && !failed }]"
     :style="fluid ? undefined : { width: `${size}px`, height: `${size}px` }"
   >
     <img v-if="src && !failed" :src="src" :alt="name" loading="lazy" class="product-thumb__img" @error="failed = true" />
@@ -62,6 +62,12 @@ watch(
 .product-thumb--fluid {
   width: 100%;
   aspect-ratio: 1;
+}
+
+/* 상품 사진은 대개 흰 배경이라 흰 바탕·흰 카드 위에서 경계가 사라진다. 사진 위에 옅은 테두리를 그린다 */
+.product-thumb--photo {
+  outline: 1px solid var(--color-border);
+  outline-offset: -1px;
 }
 
 .product-thumb__img {

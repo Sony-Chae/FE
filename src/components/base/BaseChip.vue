@@ -69,7 +69,7 @@ defineSlots<{ default(): unknown }>()
 
 .base-chip--soft {
   padding: 0 var(--space-3);
-  border-color: transparent;
+  border-color: var(--color-border-subtle);
   font-weight: var(--weight-semibold);
 }
 

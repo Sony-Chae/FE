@@ -7,6 +7,8 @@
  *
  * 변경·선택하기를 누르면 `open`을 보낸다 → 화면이 쿠폰 시트(BottomSheet + CouponOption)를 연다.
  * 쿠폰 받기는 주문서에서 하지 않는다 (쿠폰함·홈 배너에서). 할인 금액 계산은 서버가 한다.
+ * embedded: "쿠폰" 제목이 있는 섹션(SectionCard title="쿠폰") 안에 넣을 때. 라벨에서 "쿠폰"을 빼고,
+ * 적용 전에는 바깥 여백·바탕 없이 줄만 그린다 (적용됨의 연두 점선 상자는 그대로).
  */
 import { computed } from 'vue'
 import type { AppliedCoupon } from '@/types/domain'
@@ -16,6 +18,8 @@ const props = defineProps<{
   applied: AppliedCoupon | null
   /** 이 주문에 쓸 수 있는 쿠폰 수 */
   availableCount: number
+  /** "쿠폰" 제목이 있는 섹션 안에 넣음 (라벨의 "쿠폰"·바깥 여백을 뺀다) */
+  embedded?: boolean
 }>()
 
 defineEmits<{
@@ -28,9 +32,10 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 </script>
 
 <template>
-  <section class="coupon-field" :class="`coupon-field--${state}`" aria-label="쿠폰">
+  <section class="coupon-field" :class="[`coupon-field--${state}`, { 'coupon-field--embedded': embedded }]" aria-label="쿠폰">
     <div class="coupon-field__text">
-      <span class="coupon-field__label">쿠폰<template v-if="availableCount > 0"> · 사용 가능 {{ availableCount }}장</template></span>
+      <span v-if="embedded" v-show="availableCount > 0" class="coupon-field__label">사용 가능 {{ availableCount }}장</span>
+      <span v-else class="coupon-field__label">쿠폰<template v-if="availableCount > 0"> · 사용 가능 {{ availableCount }}장</template></span>
       <span v-if="state === 'applied'" class="coupon-field__value coupon-field__value--applied">
         {{ applied!.name }} {{ won(applied!.discountAmount) }} 적용됨
       </span>
@@ -53,6 +58,12 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--color-bg-surface);
+}
+
+.coupon-field--embedded:not(.coupon-field--applied) {
+  min-height: var(--size-touch);
+  padding: 0;
+  background: transparent;
 }
 
 .coupon-field--applied {

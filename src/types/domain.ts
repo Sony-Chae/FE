@@ -323,6 +323,8 @@ export interface OrderItem {
   productId: number
   name: string
   tone: Tone
+  /** 상품 사진 (주문 응답 items[].imageUrl). 없으면 tone 색 썸네일 */
+  imageUrl?: string | null
   quantity: number
   originalPrice: number
   salePrice: number

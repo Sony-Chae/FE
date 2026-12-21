@@ -9,6 +9,9 @@
  * - sale: 타임세일 구매 행동 (지금 구매, 다시 구매하기)
  * - outline: 보조 행동 (쇼핑 계속하기, 알림 받기)
  * - outline-danger: 되돌리기 어려운 행동 (주문 취소)
+ * - soft / soft-brand / soft-danger: 한 줄에 놓이는 작은 버튼(sm)의 보조 · 브랜드 · 위험 행동. 테두리 대신 옅은 색을 채운다
+ *   (그 자리에는 outline 계열을 쓰지 않는다. 테두리 두께·색 차이가 작은 크기에서 일관성 없어 보인다 — check:ui 가 막는다.
+ *   꽉 찬(block) 작은 버튼은 흰 바탕 + 테두리 outline 을 쓴다)
  * - ghost: 텍스트 링크형 (홈으로, 둘러보기)
  * - info: 일반(비 타임세일) 쿠폰처럼 파란 계열 행동
  * - kakao: 카카오 로그인 전용
@@ -19,7 +22,7 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 const props = withDefaults(
   defineProps<{
     /** 시각적 위계 */
-    variant?: 'primary' | 'sale' | 'info' | 'outline' | 'outline-brand' | 'outline-danger' | 'ghost' | 'kakao' | 'accent' | 'muted' | 'link' | 'category' | 'on-brand' | 'promo'
+    variant?: 'primary' | 'sale' | 'info' | 'outline' | 'outline-brand' | 'outline-danger' | 'soft' | 'soft-brand' | 'soft-danger' | 'ghost' | 'kakao' | 'accent' | 'muted' | 'link' | 'category' | 'on-brand' | 'promo'
     /** sm=40px(카드 안), md=48px, lg=52px(페이지 CTA) */
     size?: 'sm' | 'md' | 'lg'
     /** 부모 너비를 꽉 채움 */
@@ -157,6 +160,21 @@ const classes = computed(() => [
   background: var(--color-bg-surface);
   color: var(--color-text-danger);
   border: 2px solid var(--color-sale);
+}
+
+.base-button--soft {
+  background: var(--color-bg-neutral-soft);
+  color: var(--color-text-primary);
+}
+
+.base-button--soft-brand {
+  background: var(--color-bg-brand-soft);
+  color: var(--color-text-brand);
+}
+
+.base-button--soft-danger {
+  background: var(--color-bg-danger-soft);
+  color: var(--color-text-danger);
 }
 
 .base-button--ghost {

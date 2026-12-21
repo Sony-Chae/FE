@@ -40,9 +40,9 @@ defineEmits<{
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-3) var(--space-1-5);
-  padding: var(--space-3) var(--space-2);
+  padding: var(--space-3) var(--section-inset-x, var(--space-2));
   border-radius: var(--radius-lg);
-  background: var(--color-bg-surface);
+  background: var(--color-bg-section);
 }
 
 .category-grid__item {

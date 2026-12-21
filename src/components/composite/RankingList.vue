@@ -9,6 +9,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import type { RankingItem } from '@/types/domain'
+import SectionHeading from '@/components/base/SectionHeading.vue'
 import ProductThumb from './ProductThumb.vue'
 import PriceTag from './PriceTag.vue'
 
@@ -18,10 +19,12 @@ const props = withDefaults(
     items: RankingItem[]
     /** 제목 */
     title?: string
+    /** 제목 위 작은 초록 라벨 */
+    eyebrow?: string
     /** 처음에 보여 줄 개수. 나머지는 "더 보기"로 펼친다 */
     initialCount?: number
   }>(),
-  { title: '최근 3일 많이 팔린 TOP 10', initialCount: 5 },
+  { title: '많이 팔린 TOP 10', eyebrow: '최근 3일 BEST', initialCount: 5 },
 )
 
 const expanded = ref(false)
@@ -30,7 +33,7 @@ const visible = computed(() => (expanded.value ? props.items : props.items.slice
 
 <template>
   <section class="ranking" :aria-label="title">
-    <h2 class="ranking__title">{{ title }}</h2>
+    <SectionHeading :title="title" :eyebrow="eyebrow" class="ranking__title" />
     <ol class="ranking__list">
       <li v-for="r in visible" :key="r.product.id" class="ranking__item">
         <RouterLink :to="`/products/${r.product.id}`" class="ranking__link">
@@ -55,15 +58,13 @@ const visible = computed(() => (expanded.value ? props.items : props.items.slice
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3-5) var(--space-4);
+  padding: var(--space-3-5) var(--section-inset-x, var(--space-4));
   border-radius: var(--radius-lg);
-  background: var(--color-bg-surface);
+  background: var(--color-bg-section);
 }
 
 .ranking__title {
-  margin-bottom: var(--space-1);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-black);
+  margin-bottom: var(--space-2);
 }
 
 .ranking__list {

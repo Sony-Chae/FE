@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 주문 항목 한 행: [썸네일] 상품명 / 수량 ····· 가격(할인이면 정가 취소선 위).
- * item은 주문 생성 시점 스냅샷이라 상품 가격이 나중에 바뀌어도 이 값은 그대로다.
+ * item은 주문 생성 시점 스냅샷이라 상품 가격이 나중에 바뀌어도 이 값은 그대로다. 사진은 item.imageUrl (현재 상품 사진).
  *
  * `couponDiscount` 를 주면 그 줄에 쿠폰 할인을 표시한다 — **쿠폰은 상품마다 붙는다.**
  * 여러 장을 쓰면 합계만 보여서는 어느 상품이 얼마 깎였는지 알 수 없다.
@@ -21,7 +21,7 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 
 <template>
   <div class="order-item">
-    <ProductThumb :name="item.name" :tone="item.tone" :size="48" />
+    <ProductThumb :name="item.name" :tone="item.tone" :src="item.imageUrl ?? undefined" :size="48" />
     <div class="order-item__text">
       <span class="order-item__name">{{ item.name }}</span>
       <span class="order-item__qty">

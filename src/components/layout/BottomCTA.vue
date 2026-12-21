@@ -26,8 +26,8 @@ defineSlots<{ default(): unknown }>()
   display: flex;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4) calc(var(--space-5-5) + var(--safe-bottom));
-  background: var(--color-bg-surface);
-  border-top: 1px solid var(--color-border);
+  background: var(--bottom-cta-bg, var(--color-bg-surface));
+  border-top: var(--bottom-cta-border, 1px solid var(--color-border));
 }
 
 .bottom-cta--column {

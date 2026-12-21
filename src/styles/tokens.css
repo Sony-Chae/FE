@@ -50,6 +50,7 @@
   --green-600: #0B7A4B;
   --green-700: #0B5C38;
   --green-800: #075C38;
+  --lime-300: #C6E52B; /* 채소니 잎 라임 */
 
   --red-50: #FDE7E2;
   --red-100: #F1DDD8;
@@ -98,12 +99,19 @@
   /* ---------- Semantic: Background ---------- */
   --color-bg-app: var(--neutral-50);
   --color-bg-surface: var(--neutral-0);
+  --color-bg-page: var(--neutral-50); /* 페이지 바탕 (PageLayout 기본 app). 홈처럼 상품 색이 강한 화면은 surface(흰색) */
+  --color-bg-section: var(--neutral-0); /* 페이지 위 섹션 카드 (SectionCard·RankingList·CategoryGrid) */
+
+  /* 채소니(AI 장보기) 배경: 하늘 → 민트 → 연두. 홈 배너 카드와 AI 장보기 채팅방 전체가 같이 쓴다 */
+  --gradient-agent: linear-gradient(145deg, var(--tint-blue), var(--color-bg-brand-soft) 55%, var(--tint-green));
   --color-bg-inverse: var(--neutral-900);
   --color-bg-brand: var(--green-600);
   --color-bg-brand-soft: var(--green-50);
   --color-bg-sale-soft: var(--red-50);
   --color-bg-warning: var(--yellow-50);
   --color-bg-disabled: var(--neutral-100);
+  --color-bg-neutral-soft: var(--neutral-150); /* 작은 보조 버튼(soft) 채움. disabled 보다 한 단계 진하게 */
+  --color-bg-danger-soft: var(--red-50); /* 작은 위험 버튼(soft-danger) 채움 */
   --color-bg-skeleton: var(--neutral-150); /* 불러오는 중 회색 자리 */
   --color-bg-info-soft: var(--blue-50);
   --color-bg-overlay: rgb(20 26 22 / 55%);
@@ -119,6 +127,9 @@
   --color-text-on-inverse: var(--neutral-0);
   --color-text-on-inverse-muted: var(--neutral-400);
   --color-text-on-inverse-subtle: var(--neutral-350);
+  --color-text-on-inverse-accent: var(--lime-300); /* 검정 위 강조 글자 (AI 장보기 하단 금액) */
+  --color-indicator-ready: var(--lime-300); /* 검정 위 상태 점: 만들어짐 (빛남) */
+  --color-indicator-idle: var(--neutral-600); /* 검정 위 상태 점: 아직 / 고치는 중 */
   --color-text-on-brand: var(--neutral-0);
   --color-text-on-brand-muted: var(--green-50);
   --color-text-brand: var(--green-600);
@@ -165,9 +176,9 @@
   --text-xs: 12px; /* 보조 정보 */
   --text-sm: 13px; /* 보조 본문, 링크 */
   --text-md: 14px; /* 본문 기본 */
-  --text-lg: 15px; /* 카드 제목, CTA */
+  --text-lg: 15px; /* 섹션·카드 제목 (BaseText section), CTA */
   --text-xl: 17px; /* 헤더 제목, 상품 가격 */
-  --text-2xl: 18px; /* 섹션 제목 */
+  --text-2xl: 18px; /* 순위 숫자 등 큰 강조 */
   --text-3xl: 22px; /* 페이지 제목, 결제 합계 */
   --text-4xl: 26px; /* 상세 가격, 쿠폰 금액 */
   --text-display-sm: 30px;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * AI 장보기 내역 한 건: [상태] 요청 문장 / 메뉴 · 상품 수 · 금액 / 만든 시각.
+ * AI 장보기 내역 한 건 (흰 페이지 위, 행 사이 구분선): [상태] 요청 문장 / 메뉴 · 상품 수 · 금액 / 만든 시각. 버튼은 오른쪽으로 모은다.
  * 작성 중(DRAFTING)·담은 것(COMMITTED)에는 버튼 셋이 붙는다 (2026-12-21):
  * [이 장바구니로 대화하기] → /ai-cart?draftId=, [AI 장바구니 보기] → 같은 화면에서 장바구니 시트를 연 채로 (&sheet=cart),
  * [삭제] → delete (화면이 확인 후 DELETE /api/ai-cart/drafts/{id}). 준비 중(PREPARING)은 버튼 없이 안내만.
@@ -44,13 +44,13 @@ const STATUS = {
       {{ item.menuNames.join(' · ') }}<template v-if="item.itemCount"> · {{ item.itemCount }}개 · {{ won(item.amount) }}</template>
     </span>
     <div v-if="item.status === 'DRAFTING' || item.status === 'COMMITTED'" class="draft-history__actions">
-      <BaseButton variant="outline-brand" size="sm" :to="{ path: '/ai-cart', query: { draftId: item.draftId } }">
+      <BaseButton variant="soft-brand" size="sm" :to="{ path: '/ai-cart', query: { draftId: item.draftId } }">
         이 장바구니로 대화하기
       </BaseButton>
-      <BaseButton variant="outline" size="sm" :to="{ path: '/ai-cart', query: { draftId: item.draftId, sheet: 'cart' } }">
+      <BaseButton variant="soft" size="sm" :to="{ path: '/ai-cart', query: { draftId: item.draftId, sheet: 'cart' } }">
         AI 장바구니 보기
       </BaseButton>
-      <BaseButton variant="outline-danger" size="sm" :disabled="disabled" @click="$emit('delete')">삭제</BaseButton>
+      <BaseButton variant="soft-danger" size="sm" :disabled="disabled" @click="$emit('delete')">삭제</BaseButton>
     </div>
     <span v-else-if="item.status === 'PREPARING'" class="draft-history__note">준비되면 알림으로 알려드려요.</span>
   </article>
@@ -61,9 +61,11 @@ const STATUS = {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3-5) var(--space-4);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg-surface);
+  padding: var(--space-4) 0;
+}
+
+.draft-history + .draft-history {
+  border-top: 1px solid var(--color-border);
 }
 
 .draft-history__head {
@@ -75,6 +77,7 @@ const STATUS = {
 .draft-history__actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--space-2);
 }
 

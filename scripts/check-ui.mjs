@@ -36,6 +36,13 @@ for (const file of [...pages, ...components]) {
       report(node.loc.start.line + '행의 ' + node.tag + '을 공통 컴포넌트로 옮기세요.')
     }
     if (node.props.some(prop => prop.name === 'style')) report(node.loc.start.line + '행의 고정 인라인 스타일')
+    // 한 줄에 놓이는 작은 버튼은 테두리 대신 색을 채운다 (soft 계열). 꽉 찬(block) 버튼은 흰 바탕 + 테두리(outline) 그대로.
+    // docs/ui-refactor.md "Storybook 없이 고쳐서 깨진 일관성"
+    const attr = name => node.props.find(prop => prop.name === name)?.value?.content
+    const block = node.props.some(prop => prop.name === 'block')
+    if (node.tag === 'BaseButton' && attr('size') === 'sm' && !block && attr('variant')?.startsWith('outline')) {
+      report(node.loc.start.line + '행: 한 줄에 놓이는 작은 버튼(sm)에는 outline 대신 soft / soft-brand / soft-danger')
+    }
   }
   if (file.startsWith('src/components/base/') && /from\s+['"][^'"]*\/(?:layout|composite|pages|api|stores)\//.test(descriptor.scriptSetup?.content ?? '')) {
     report('base에서 상위 계층이나 API를 직접 참조할 수 없습니다.')

@@ -54,7 +54,7 @@ const tab = computed({
 
 .category-filter__sub {
   border-top: 1px solid var(--color-border);
-  background: var(--color-bg-app);
+  background: var(--color-bg-surface);
 }
 
 .category-filter__chips {

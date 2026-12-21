@@ -19,6 +19,7 @@ withDefaults(defineProps<{
     | 'section'
     | 'subtitle'
     | 'heading'
+    | 'eyebrow'
     | 'title'
     | 'count'
     | 'description'
@@ -86,11 +87,13 @@ defineSlots<{
   font-weight: var(--weight-heavy);
 }
 
+/* 카드 안 섹션 제목 (마이·주문서 기준, SectionCard 제목도 같다) */
 .base-text--section {
   font-size: var(--text-lg);
   font-weight: var(--weight-heavy);
 }
 
+/* 쇼핑 화면 섹션 머리(SectionHeading)의 제목 위 초록 라벨. 큰 제목은 title */
 .base-text--subtitle {
   font-size: var(--text-lg);
   font-weight: var(--weight-black);
@@ -99,6 +102,12 @@ defineSlots<{
 .base-text--heading {
   font-size: var(--text-2xl);
   font-weight: var(--weight-black);
+}
+
+.base-text--eyebrow {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-heavy);
+  color: var(--color-text-brand);
 }
 
 .base-text--title {
