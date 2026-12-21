@@ -2,7 +2,6 @@
 /**
  * 쿠폰함의 티켓형 쿠폰. 왼쪽 색 띠 + 금액/조건 + 점선 + 오른쪽 행동.
  * status가 AVAILABLE이면 "쓰러 가기" 버튼, USED/EXPIRED면 기울어진 도장을 보여 준다.
- * 상품 상세에서 "쿠폰 받기" 하는 띠는 CouponOffer를 쓴다.
  */
 import CouponTicket from '@/components/composite/CouponTicket.vue'
 import { computed } from 'vue'

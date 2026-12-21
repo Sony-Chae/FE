@@ -48,7 +48,7 @@
 | 캔버스 | 화면 | 라우트 | 페이지 | 주요 컴포넌트 | API |
 |---|---|---|---|---|---|
 | 08 | 주문 관리 | `/orders` (마이 → 쇼핑 → 주문내역) | OrdersPage | AppHeader(back), BaseTabs(compact), OrderCard, BottomTabBar | `GET /api/users/me/orders?cursor=&size=`. `PENDING` + `payable=false` 는 '주문서 만료' 로 표시. 주문 취소 탭은 불러온 목록에서 `CANCELED`만 보여 준다. 취소 요청은 상세에서 한다 |
-| 09 | 주문 상세 · 취소 | `/orders/:id` | OrderDetailPage | OrderStepper, **OrderItemRow**, SectionCard, SummaryRow, BottomSheet, BaseButton(outline-danger) | `GET /api/orders/{id}` · `POST /api/orders/{id}/cancel`. `paidMethod` 로 환불 안내가 갈린다 — 잔액은 바로, 토스는 카드사가 환급 시점을 정한다. 503 은 '취소 처리 중' |
+| 09 | 주문 상세 · 취소 | `/orders/:id` | OrderDetailPage | **OrderItemRow**, SectionCard, SummaryRow, BottomSheet, BaseButton(outline-danger) | `GET /api/orders/{id}` · `POST /api/orders/{id}/cancel`. `paidMethod` 로 환불 안내가 갈린다 — 잔액은 바로, 토스는 카드사가 환급 시점을 정한다. 503 은 '취소 처리 중' |
 | 10 | 쿠폰함 | `/coupons` (로그인 필요. 마이 → 쇼핑 → 쿠폰함 또는 쿠폰 받기 → 내 쿠폰함) | CouponsPage | AppHeader(back), BaseTabs, CouponCard | (쿠폰) `GET /api/users/me/coupons?status=&cursor=` |
 | — | 쿠폰 받기 | `/coupons/today` | CouponClaimPage | AppHeader(back), **CouponReceiveCard**, NoticeBanner | (쿠폰) `GET /api/coupons/today`, `GET /api/coupons`, `GET /api/coupons/{id}/stock`, `GET·POST /api/users/me/coupons` |
 | — | 쿠폰 오픈 알림 ("20시 쿠폰이 열렸어요") | 모든 화면 (`meta.quiet` 제외) | App.vue | **BaseToast**(top), `useCouponOpenAlert` | (쿠폰) `GET /api/coupons/today`의 `secondsUntilOpen`으로 시간을 맞춘다. 서버 알림은 쓰지 않는다 |
@@ -77,13 +77,13 @@
 
 구현 순서·장애 대응은 [마트앱 설계 문서](https://claude.ai/artifact/FHpvDsbBMcRmswYai1Ekfm)를 따른다.
 
-동시 조회수(ViewerBadge)는 팀 합의 전이라 화면에서 빠져 있다. 컴포넌트는 Storybook에 남아 있다.
+동시 조회수는 팀 합의 전이라 화면에 없다.
 
 ## 타임세일 (이 레포 범위 아님)
 
 타임세일 화면(와이어프레임 03·04·05·12)과 하단 "타임세일" 탭은 이 레포에 없다.
 디자인 시스템에는 그 화면용 컴포넌트가 Storybook **TimeSale/** 그룹으로 남아 있다:
-SaleBanner, StockBar, LiveFeed, CouponOffer, CouponResultCard, RankCard (+ 공용 CountdownTimer).
+CouponResultCard (+ 공용 CountdownTimer).
 
 ## 실제 흐름에서 합쳐지는 화면
 

@@ -421,16 +421,9 @@ export interface ChargeConfirmResult {
 }
 
 /* ---------------- 타임세일 (이 앱 화면에서는 쓰지 않음) ----------------
- * 디자인 시스템의 타임세일 컴포넌트(SaleBanner, StockBar, LiveFeed, CouponOffer, CouponResultCard)가 쓰는 타입.
+ * 디자인 시스템의 타임세일 컴포넌트(CouponResultCard)가 쓰는 타입.
  * 타임세일 화면은 이 레포에 없다.
  */
-
-export interface LiveFeedItem {
-  id: number
-  region: string
-  text: string
-  ago: string
-}
 
 export type CouponRequestStatus = 'PENDING' | 'ISSUED' | 'SOLD_OUT' | 'ALREADY_ISSUED'
 

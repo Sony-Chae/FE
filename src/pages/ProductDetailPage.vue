@@ -9,7 +9,7 @@
  * - (장바구니) POST /api/cart/items
  * - (알림) GET·POST·DELETE /api/products/{productId}/restock-subscriptions — 품절일 때만
  * 바로 구매는 아직 목업이다. 이 상품의 재입고 알림이 오면 화면을 새로 불러온다.
- * 동시 조회수(ViewerBadge)는 팀 합의 전이라 이 화면에서 뺐다.
+ * 동시 조회수는 팀 합의 전이라 이 화면에 넣지 않았다.
  */
 import BaseText from '@/components/base/BaseText.vue'
 import { computed, ref, useTemplateRef, watch } from 'vue'

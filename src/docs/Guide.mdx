@@ -34,7 +34,6 @@ import { Meta } from '@storybook/addon-docs/blocks'
 | 많이 팔린 TOP 10 (5위까지 + 더 보기) | `RankingList` (머리는 `SectionHeading`) |
 | 홈 피드 섹션 머리 (초록 라벨 + 큰 제목 + 전체보기) | `SectionHeading`, 카드째면 `SectionCard heading="feed"` |
 | 쿠폰 받기 (받기 / 받았어요 / 소진 / 오픈 예정 / 마감, 남은 수량) | `CouponReceiveCard` |
-| "현재 N명이 보고 있어요" | `ViewerBadge` (보류 · 팀 합의 전) |
 | 수량 − 1 + | `QuantityStepper` |
 | 장바구니 행 (체크·수량·삭제) | `CartItemRow` |
 | 주문 상품 행 (수량만, 할인 시 정가 취소선) | `OrderItemRow` |
@@ -46,7 +45,6 @@ import { Meta } from '@storybook/addon-docs/blocks'
 | 충전 금액 고르기 | `ChargeAmountPicker` |
 | 거래 내역 한 줄 | `LedgerRow` |
 | 처리 단계 (승인 → 충전 → 결제, AI 장보기 준비 중) | `ProcessSteps` (진행 중 단계는 번호 둘레가 돈다) |
-| 주문 진행 단계 (결제 완료 → 배송) | `OrderStepper` |
 | 주문 내역 행 (구분선 목록) | `OrderCard` |
 | 상품 행 / 상품 카드 | `ProductCard` layout (2열 목록은 `layout="grid"`, 품절은 `sold-out`) |
 | 검색창 (입력 / 누르면 검색 화면으로) | `SearchInput` / `SearchInput to` |
@@ -93,7 +91,7 @@ import { Meta } from '@storybook/addon-docs/blocks'
 
 ## TimeSale 그룹
 
-Storybook `TimeSale/` 아래 컴포넌트(SaleBanner, StockBar, LiveFeed, CouponOffer, CouponResultCard, RankCard)는 타임세일 화면용입니다. 이 앱의 일반 화면에서는 쓰지 않습니다.
+Storybook `TimeSale/` 아래 컴포넌트(CouponResultCard)는 타임세일 화면용입니다. 이 앱의 일반 화면에서는 쓰지 않습니다.
 
 ## 버튼 variant 기준
 
