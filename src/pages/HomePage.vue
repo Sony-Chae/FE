@@ -11,7 +11,7 @@
  * 헤더 장바구니 개수는 stores/cart.ts (GET /api/cart), 안 읽은 알림 수는 stores/notifications.ts. 타임세일 영역은 이 레포에 없다.
  */
 import SectionCard from '@/components/composite/SectionCard.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { fetchTodayCoupons, type ClaimableCoupon } from '@/api/coupons'
 import { toApiError } from '@/api/http'
@@ -19,6 +19,7 @@ import { fetchBestSellers, fetchCategories, fetchProducts, toCategory } from '@/
 import { wonShort } from '@/utils/format'
 import type { Category, ProductSummary, RankingItem } from '@/types/domain'
 import { useCartStore } from '@/stores/cart'
+import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
 import ShoppingAgent from '@/components/composite/ShoppingAgent.vue'
 import PageLayout from '@/components/layout/PageLayout.vue'
@@ -36,6 +37,15 @@ import RankingList from '@/components/composite/RankingList.vue'
 const router = useRouter()
 const cart = useCartStore()
 const notifications = useNotificationStore()
+const auth = useAuthStore()
+/** 채소니 머리말 "OO님의 건강을 지키는" 에 쓸 이름. 로그인돼 있으면 한 번 불러 둔다 (실패해도 이름 없이 보인다) */
+watch(
+  () => auth.isLoggedIn,
+  (loggedIn) => {
+    if (loggedIn) auth.loadUser().catch(() => {})
+  },
+  { immediate: true },
+)
 
 /* ---------- 쿠폰 배너 ---------- */
 const coupons = ref<ClaimableCoupon[]>([])
@@ -95,7 +105,7 @@ onMounted(() => {
       </AppHeader>
     </template>
 
-    <ShoppingAgent compact />
+    <ShoppingAgent compact :user-name="auth.user?.nickname" />
 
     <BaseCarousel v-if="promos.length" :count="promos.length" label="쿠폰 이벤트" :autoplay="5000">
       <CouponBanner v-for="p in promos" :key="p.id" :promo="p" to="/coupons/today" @timeout="loadCoupons" />

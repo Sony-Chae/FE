@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 하단 탭바 (홈 / AI 장보기 / 지갑 / 마이).
+ * 하단 탭바 (홈 / 채소니 AI / 지갑 / 마이). 채소니 AI 탭은 AI 장보기 화면(/ai-cart)으로 간다.
  * AI 장보기 화면은 입력창이 하단을 쓰므로 탭바 없이 뒤로가기로 돌아온다. 쿠폰함은 쿠폰 받기 화면의 [내 쿠폰함]으로 들어간다.
  * 타임세일 탭은 타임세일 화면을 붙일 때 추가한다.
  * 활성 탭은 현재 라우트의 meta.tab 으로 자동 결정된다. (router/index.ts 참고)
@@ -22,7 +22,7 @@ const current = computed(() => props.active ?? (route.meta.tab as TabKey | undef
 
 const tabs: { key: TabKey; label: string; icon: IconName; to: string }[] = [
   { key: 'home', label: '홈', icon: 'home', to: '/' },
-  { key: 'ai-cart', label: 'AI 장보기', icon: 'sparkle', to: '/ai-cart' },
+  { key: 'ai-cart', label: '채소니 AI', icon: 'sparkle', to: '/ai-cart' },
   { key: 'wallet', label: '지갑', icon: 'wallet', to: '/wallet' },
   { key: 'my', label: '마이', icon: 'user', to: '/my' },
 ]

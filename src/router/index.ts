@@ -42,7 +42,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/coupons/today', name: 'coupons-today', component: () => import('@/pages/CouponClaimPage.vue'), meta: { quiet: true } }, // 쿠폰 받기
 
   // AI 장보기 — A1 요청 · A1-1 준비 중/실패 · A2 초안 · A3 바꾸기 후 · 담기 후 (?draftId= 로 이어 하기)
-  // 하단 탭 'AI 장보기'의 목적지. 입력창이 하단을 써서 탭바는 그리지 않는다 (meta.tab 없음)
+  // 하단 탭 '채소니 AI'의 목적지. 입력창이 하단을 써서 탭바는 그리지 않는다 (meta.tab 없음)
   { path: '/ai-cart', name: 'ai-cart', component: () => import('@/pages/AiCartPage.vue'), meta: { requiresAuth: true } },
   { path: '/ai-cart/history', name: 'ai-cart-history', component: () => import('@/pages/AiCartHistoryPage.vue'), meta: { requiresAuth: true } },
 

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 /**
  * 홈에서 AI 장보기로 이동하거나 대화 시작 안내를 보여 준다. API 호출은 부모가 맡는다.
+ * 머리말: 홈(compact)은 "[사용자명]님의 건강을 지키는 채소니 AI" (이름이 없으면 "건강을 지키는 채소니 AI"), 채팅방은 "채소니 AI".
+ * 이름은 홈이 auth.user.nickname 으로 넘긴다.
  */
 import AgentAvatar from '@/components/composite/AgentAvatar.vue'
 import { RouterLink } from 'vue-router'
@@ -8,6 +10,8 @@ import { RouterLink } from 'vue-router'
 defineProps<{
   /** 홈에서 장보기 링크로 사용 */
   compact?: boolean
+  /** 사용자 이름 (닉네임). 홈(compact) 머리말 "OO님의 건강을 지키는" 에 쓴다. 없으면 이름 없이 */
+  userName?: string | null
 }>()
 </script>
 
@@ -15,10 +19,12 @@ defineProps<{
   <component :is="compact ? RouterLink : 'div'" :to="compact ? '/ai-cart' : undefined" class="agent" :class="{ 'agent--compact': compact }">
     <AgentAvatar class="agent__avatar" />
     <div>
-      <span class="agent__label">채소니 AI</span>
+      <span class="agent__label">
+        <template v-if="compact">{{ userName ? `${userName}님의 ` : '' }}건강을 지키는 </template>채소니 AI
+      </span>
       <h2>오늘 뭐 해 먹을까요?</h2>
       <span v-if="compact" class="agent__link">함께 장보기 ↗</span>
-      <p v-else>메뉴를 알려주면 재료를 골라드려요.<br />담아둔 상품도 건강 정보에 맞춰 살펴볼게요.</p>
+      <p v-else>메뉴를 알려주면 재료를 골라드려요.<br />담은 상품의 건강 정보에 맞춰 살펴볼게요.</p>
     </div>
   </component>
 </template>
@@ -28,9 +34,9 @@ defineProps<{
   text-decoration: none;
   text-align: center;
   padding: var(--space-6) var(--space-3);
-  border-radius: var(--radius-xl);
-  background: radial-gradient(ellipse at 50% 24%, var(--color-bg-surface), transparent 50%),
-    linear-gradient(145deg, var(--tint-blue), var(--color-bg-brand-soft) 55%, var(--tint-green));
+
+  /* 채팅방에서는 페이지(PageLayout agent)가 그라데이션을 깔고, 여기는 캐릭터 뒤 흰 빛만 둔다 */
+  background: radial-gradient(ellipse at 50% 24%, var(--color-bg-surface), transparent 50%);
   color: var(--color-text-primary);
 }
 
@@ -50,6 +56,7 @@ defineProps<{
 .agent h2 {
   margin: var(--space-1) 0 var(--space-2);
   font-size: var(--text-4xl);
+  font-weight: var(--weight-heavy);
   line-height: var(--leading-snug);
   word-break: keep-all;
 }
@@ -60,6 +67,8 @@ defineProps<{
 }
 
 .agent--compact {
+  border-radius: var(--radius-xl);
+  background: radial-gradient(ellipse at 50% 24%, var(--color-bg-surface), transparent 50%), var(--gradient-agent);
   display: flex;
   flex-direction: row-reverse;
   align-items: center;
