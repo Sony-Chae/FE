@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
- * 직접 충전 금액 고르기: 빠른 선택 칩(1만/3만/5만원) + 직접 입력.
- * v-model로 금액(원)을 주고받는다. 직접 입력은 1,000원 단위로 내림하고 min~max로 자른다.
+ * 직접 충전 금액 고르기: 위에 빠른 선택 칩 3개(1만/3만/5만원), 아래에 늘 보이는 금액 입력창.
+ * 칩을 누르면 입력창에 그 금액이 들어가고, 입력창 금액이 칩과 같으면 그 칩이 켜진다.
+ * v-model로 금액(원)을 주고받는다. 입력은 step 단위(기본 1원)로 내림하고 max로 자른다.
  *
- * 금액 검증의 최종 책임은 서버다 (충전 요청 때 최소·최대·단위를 다시 확인한다).
+ * 금액 검증의 최종 책임은 서버다 (충전 요청 때 최소 1,000원을 다시 확인한다. 단위는 서버가 강제하지 않는다).
  * 여기서는 잘못된 금액으로 토스 결제창까지 가는 것만 막는다.
  */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -16,19 +17,17 @@ const props = withDefaults(
     min?: number
     /** 최대 충전 금액 [미정] */
     max?: number
-    /** 입력 단위 */
+    /** 입력 단위. 기본 1원 (서버가 단위를 강제하지 않고, 주문서 부족분을 그대로 채우려고) */
     step?: number
   }>(),
-  { options: () => [10000, 30000, 50000], min: 1000, max: 2_000_000, step: 1000 },
+  { options: () => [10000, 30000, 50000], min: 1000, max: 2_000_000, step: 1 },
 )
 
 /** 충전할 금액(원) */
 const model = defineModel<number>({ required: true })
-const custom = ref(false)
 
 const label = (n: number) => (n % 10000 === 0 ? `${n / 10000}만원` : `${n.toLocaleString('ko-KR')}원`)
 const pick = (n: number) => {
-  custom.value = false
   model.value = n
 }
 const onInput = (e: Event) => {
@@ -41,43 +40,33 @@ const invalid = computed(() => model.value < props.min)
 
 <template>
   <div class="charge-picker">
-    <div class="charge-picker__chips" role="radiogroup" aria-label="충전할 금액">
+    <div class="charge-picker__chips" role="radiogroup" aria-label="자주 쓰는 충전 금액">
       <button
         v-for="n in options"
         :key="n"
         type="button"
         role="radio"
         class="charge-picker__chip"
-        :class="{ 'charge-picker__chip--on': !custom && model === n }"
-        :aria-checked="!custom && model === n"
+        :class="{ 'charge-picker__chip--on': model === n }"
+        :aria-checked="model === n"
         @click="pick(n)"
       >
         {{ label(n) }}
       </button>
-      <button
-        type="button"
-        role="radio"
-        class="charge-picker__chip"
-        :class="{ 'charge-picker__chip--on': custom }"
-        :aria-checked="custom"
-        @click="custom = true"
-      >
-        직접 입력
-      </button>
     </div>
-    <label v-if="custom" class="charge-picker__input-wrap">
+    <label class="charge-picker__input-wrap">
       <span class="sr-only">충전 금액 직접 입력</span>
       <input
         class="charge-picker__input tabular"
         inputmode="numeric"
         :value="model ? model.toLocaleString('ko-KR') : ''"
-        placeholder="금액 입력"
+        placeholder="직접 입력"
         @input="onInput"
       />
       <span class="charge-picker__unit">원</span>
     </label>
     <p class="charge-picker__hint" :class="{ 'charge-picker__hint--error': invalid }">
-      {{ step.toLocaleString('ko-KR') }}원 단위 · 최소 {{ min.toLocaleString('ko-KR') }}원
+      <template v-if="step > 1">{{ step.toLocaleString('ko-KR') }}원 단위 · </template>최소 {{ min.toLocaleString('ko-KR') }}원
     </p>
   </div>
 </template>
@@ -91,7 +80,7 @@ const invalid = computed(() => model.value < props.min)
 
 .charge-picker__chips {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
@@ -116,9 +105,13 @@ const invalid = computed(() => model.value < props.min)
   gap: var(--space-2);
   height: var(--size-btn-lg);
   padding: 0 var(--space-4);
-  border: 2px solid var(--color-brand);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-bg-surface);
+}
+
+.charge-picker__input-wrap:focus-within {
+  border-color: var(--color-brand);
 }
 
 .charge-picker__input {

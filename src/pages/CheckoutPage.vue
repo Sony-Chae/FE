@@ -7,7 +7,7 @@
  * ② 쿠폰(CouponField): 항상. 적용됨 / 사용 가능 N장 / 사용 가능한 쿠폰 없음
  * ③ 할인 행: 상품 할인이 있으면 상품 할인, 쿠폰이 적용되면 쿠폰 할인
  * ④ 잔액(WalletPanel): 항상. 부족하면 부족분 + 안내 띠
- * ⑤ 하단 버튼: 잔액 ≥ 결제 금액이면 "N원 결제하기", 아니면 "N원 충전하고 결제하기"
+ * ⑤ 하단 버튼: 잔액 ≥ 결제 금액이면 "N원 결제하기", 아니면 "N원 충전하고 결제하기" (충전 화면 없이 바로 토스 결제창 → 충전 확정 뒤 이 주문 결제)
  *
  * **금액은 전부 서버 계산값이다.** 쿠폰을 바꾸면 서버가 다시 계산한 주문서로 그린다.
  * 배송지는 서버에 없다 — 고정 문구이고 선택 과정이 없다.
@@ -38,7 +38,7 @@ import BaseToast from '@/components/base/BaseToast.vue'
 import { useCountdown } from '@/composables/useCountdown'
 import { applyOrderCoupons, fetchOrder, fetchOrderCoupons } from '@/api/orders'
 import { startPayment } from '@/api/payments'
-import { fetchWallet } from '@/api/wallet'
+import { chargeWithToss, fetchWallet, MIN_CHARGE } from '@/api/wallet'
 import { isTossConfigured, requestTossPayment, TossWindowError } from '@/api/toss'
 import { forgetCartItems, isWalletOnly, takeCartItems } from '@/utils/orderCartItems'
 import { isPendingResult, toApiError } from '@/api/http'
@@ -77,6 +77,7 @@ const items = computed(() =>
     row: {
       productId: i.productId,
       name: i.productName,
+      imageUrl: i.imageUrl,
       tone: 'neutral' as const,
       quantity: i.quantity,
       originalPrice: i.originalPrice,
@@ -194,8 +195,12 @@ const pay = async () => {
       return
     }
     if (shortfall.value > 0) {
-      // 서버는 이 충전이 무엇 때문인지 모른다 — 돌아올 주문을 쿼리로 들고 간다
-      router.push({ path: '/wallet/charge', query: { next: 'order', order: orderId, amount: shortfall.value } })
+      // 충전 화면을 거치지 않고 바로 토스 결제창. 충전이 확정되면 충전 완료 화면이 이 주문을 결제한다 (next-order)
+      if (!isTossConfigured) {
+        toast.value?.show('.env.local 에 VITE_TOSS_CLIENT_KEY 를 넣어야 결제창을 띄울 수 있어요')
+        return
+      }
+      await chargeWithToss(shortfall.value, orderId)
       return
     }
     const paid = await startPayment(orderId, 'WALLET', takeCartItems(orderId))
@@ -210,30 +215,31 @@ const pay = async () => {
 </script>
 
 <template>
-  <PageLayout>
+  <PageLayout background="surface">
     <template #header><AppHeader title="주문서" back-fallback="/cart" /></template>
 
     <NoticeBanner v-if="loadError" dot>{{ loadError }}</NoticeBanner>
 
     <template v-else-if="order">
+    <!-- 다섯 섹션(배송지·주문 상품·쿠폰·결제 수단·결제 금액)은 모두 같은 모양: SectionCard title (+ 위 구분선) -->
     <!-- 배송지는 아직 서버에 없다. 고정으로 보여 주고 고르는 과정을 두지 않는다 -->
-    <SectionCard direction="row">
-      <BaseText as="span" variant="label">배송지</BaseText>
+    <SectionCard title="배송지">
       <BaseText as="span" variant="strong">서울 마포구 서교동</BaseText>
       <BaseText as="span" variant="positive">내일 아침 7시 전 도착</BaseText>
     </SectionCard>
 
     <!-- ① 상품 — 쿠폰이 붙은 줄에는 그 상품의 할인을 같이 보여 준다 -->
-    <SectionCard>
+    <SectionCard divided :title="`주문 상품 ${items.length}개`">
       <OrderItemRow v-for="i in items" :key="i.row.productId" :item="i.row" :coupon-discount="i.couponDiscount" />
     </SectionCard>
 
     <!-- ② 쿠폰 -->
-    <CouponField :applied="appliedCoupon" :available-count="applicable.length" @open="couponOpen = true" />
+    <SectionCard divided title="쿠폰">
+      <CouponField :applied="appliedCoupon" :available-count="applicable.length" embedded @open="couponOpen = true" />
+    </SectionCard>
 
     <!-- ④ 결제 수단 -->
-    <SectionCard>
-      <BaseText as="h2" variant="section">결제 수단</BaseText>
+    <SectionCard divided title="결제 수단">
       <BaseFieldset>
         <legend class="sr-only">결제 수단</legend>
         <PaymentMethodOption
@@ -249,13 +255,13 @@ const pay = async () => {
       </BaseFieldset>
     </SectionCard>
 
-      <!-- ③ 금액 -->
-    <SectionCard>
+    <!-- ③ 금액 -->
+    <SectionCard divided title="결제 금액">
       <SummaryRow label="상품 금액" :value="won(order.listAmount)" />
       <SummaryRow v-if="order.productDiscountAmount" label="상품 할인" :value="`−${won(order.productDiscountAmount)}`" emphasis="discount" />
       <SummaryRow v-if="order.discountAmount" label="쿠폰 할인" :value="`−${won(order.discountAmount)}`" emphasis="discount" />
       <SummaryRow label="배송비" :value="won(order.shippingAmount)" />
-      <SummaryRow label="결제 금액" :value="won(order?.totalAmount ?? 0)" emphasis="total" />
+      <SummaryRow label="최종 결제 금액" :value="won(order?.totalAmount ?? 0)" emphasis="total" />
     </SectionCard>
     </template>
 
@@ -263,9 +269,10 @@ const pay = async () => {
     <template #footer>
       <BottomCTA :direction="shortfall > 0 ? 'column' : 'row'">
         <BaseButton block :disabled="paying || !order" @click="pay">
-          {{ payMethod === 'TOSS' ? `${won(order?.totalAmount ?? 0)} 토스로 결제하기` : shortfall > 0 ? `${won(shortfall)} 충전하고 결제하기` : `${won(order?.totalAmount ?? 0)} 결제하기` }}
+          {{ payMethod === 'TOSS' ? `${won(order?.totalAmount ?? 0)} 토스로 결제하기` : shortfall > 0 ? `${won(Math.max(shortfall, MIN_CHARGE))} 충전하고 결제하기` : `${won(order?.totalAmount ?? 0)} 결제하기` }}
         </BaseButton>
-        <BaseButton v-if="shortfall > 0" variant="ghost" size="md" block to="/wallet/charge">잔액 먼저 충전하기</BaseButton>
+        <!-- 쌓인 버튼 묶음은 같은 크기 (Guide 버튼 크기 규칙). 보조 행동이라 흰 바탕 + 테두리 -->
+        <BaseButton v-if="shortfall > 0" variant="outline" block to="/wallet/charge">잔액 먼저 충전하기</BaseButton>
       </BottomCTA>
     </template>
 
