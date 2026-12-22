@@ -425,6 +425,7 @@ export const chatActionLines = (actions: ChatActionResult[], before: DraftRespon
       case 'INCLUDE':
         if (applied) lines.push(`${josa(t, '을를')} 담았어요.`)
         if (unchanged) lines.push(`${josa(t, '은는')} 이미 담겨 있어요.`)
+        if (a.status === 'NO_PRODUCT') lines.push(`${josa(t, '은는')} 맞는 상품을 못 찾았어요. 빠진 재료에 뒀어요.`)
         break
       case 'READY_MEAL': {
         // 완제품은 자동으로 바꾸지 않는다 (2026-12-21). 있으면 화면이 완제품 목록을 연다 — 여기서는 안내만
@@ -463,7 +464,7 @@ export const chatActionLines = (actions: ChatActionResult[], before: DraftRespon
       case 'PAY':
         break
       case 'UNSUPPORTED':
-        lines.push('인분·예산 맞추기는 아직 못 해요.')
+        lines.push('그 요청은 아직 못 해요. 재료 넣기·빼기, 다른 상품 보기는 말로 할 수 있어요.')
         break
       case 'NEW_MENU':
         break

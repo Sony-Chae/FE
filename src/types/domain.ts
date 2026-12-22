@@ -795,6 +795,8 @@ export type DraftChange =
   /** 열량 낮게 (다이어트 중) 켜기·끄기 */
   | { type: 'SET_LOW_CALORIE'; lowCalorie: boolean }
   | { type: 'SET_ALLERGIES'; allergenIds: number[] }
+  /** 요리의 재료 목록에 없는 재료 칸을 더한다 (대화가 돌려준 확인 후 적용할 변경에 올 수 있다) */
+  | { type: 'ADD_INGREDIENT'; draftMenuId: number; ingredient: string }
 
 /** 재료 후보·대신하는 상품 API 가 공통으로 주는 상품 값 */
 interface AiCartProductBase {
@@ -829,7 +831,8 @@ export type ChatActionType =
   | 'NEW_MENU'
   | 'UNSUPPORTED'
 /** APPLIED 적용함 · PROPOSED 확인 후 적용 · UNCHANGED 이미 그렇게 돼 있음 · NOT_FOUND 대상 없음 · INFO 장바구니를 안 바꾸는 동작 */
-export type ChatActionStatus = 'APPLIED' | 'PROPOSED' | 'UNCHANGED' | 'NOT_FOUND' | 'INFO'
+/** NO_PRODUCT: 넣어 달라고 한 재료의 칸은 더했지만 담을 상품이 없다 (빠진 재료에 보인다) */
+export type ChatActionStatus = 'APPLIED' | 'PROPOSED' | 'UNCHANGED' | 'NOT_FOUND' | 'NO_PRODUCT' | 'INFO'
 
 /** 대화 동작 하나의 처리 결과 */
 export interface ChatActionResult {
