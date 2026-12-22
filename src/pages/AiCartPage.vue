@@ -80,7 +80,7 @@ import { useCartStore } from '@/stores/cart'
 import CartCheckPicker from '@/components/composite/CartCheckPicker.vue'
 import ListeningOverlay from '@/components/composite/ListeningOverlay.vue'
 import { useNotificationStore } from '@/stores/notifications'
-import { rememberCartItems, rememberWalletOnly } from '@/utils/orderCartItems'
+import { rememberAiCartDraft, rememberCartItems, rememberWalletOnly } from '@/utils/orderCartItems'
 import {
   allItems,
   CANDIDATE_SORT_FIRST_DESC,
@@ -1287,6 +1287,10 @@ const applyDiet = async () => {
 /* ---------- 담기 ---------- */
 
 const committedCart = ref<CartResponse | null>(null)
+/** 담은 직후 아래에서 올라오는 시트: [바로 결제하기] · [장바구니로] · [계속 대화하기] */
+const committedOpen = ref(false)
+/** 그 시트의 덧붙임 (이미 있던 상품을 묶음으로 옮겼다 · 전에 담은 것을 바꿨다). 대화에는 "담았어요" 만 남긴다 */
+const committedNote = ref('')
 const committedProductIds = ref<number[]>([])
 const committedRows = computed(
   () => committedCart.value?.items.filter((i) => committedProductIds.value.includes(i.productId)) ?? [],
@@ -1331,6 +1335,7 @@ const ensureOrder = async () => {
   if (payOrder.value) return payOrder.value
   const created = await createOrder(payRows.value.map((i) => ({ productId: i.productId, quantity: i.quantity })), draft.value?.draftId)
   rememberWalletOnly(created.orderId)
+  if (draft.value) rememberAiCartDraft(created.orderId, draft.value.draftId)
   payOrder.value = { orderId: created.orderId, total: created.totalAmount }
   return payOrder.value
 }
@@ -1386,7 +1391,9 @@ const goCharge = async () => {
 watch(
   () => draft.value?.status,
   (status) => {
-    if (status === 'DRAFTING') committedCart.value = null
+    if (status !== 'DRAFTING') return
+    committedCart.value = null
+    committedOpen.value = false
   },
 )
 
@@ -1441,11 +1448,11 @@ const commitWith = async (mode: 'ADD' | 'REPLACE') => {
     show(await fetchDraft(current.draftId)) // 담음 상태·새 버전으로 (다시 고치고 담을 수 있게)
     const movedText = moved.length ? ` 장바구니에 이미 있던 ${moved.join('·')}도 채소니 묶음에 같이 넣었어요.` : ''
     const replacedText = replaced ? ` 전에 ${sameDishMenus.value}로 담아 둔 ${replaced}개는 빼고 바꿨어요.` : ''
-    say(
-      'assistant',
-      `장바구니에 ${allItems(current).length}개를 담았어요.${movedText}${replacedText} 더 고치고 싶으면 말씀해 주세요. 고친 뒤 다시 담을 수 있어요.`,
-    )
+    say('assistant', '장바구니에 담았어요.')
+    committedNote.value = `${movedText}${replacedText}`.trim()
+    orderError.value = ''
     sheetOpen.value = false
+    committedOpen.value = true
     cart.load()
   } catch (e) {
     const error = toApiError(e)
@@ -1467,6 +1474,7 @@ const payNow = async () => {
     const created = await createOrder(committedRows.value.map((i) => ({ productId: i.productId, quantity: i.quantity })), draft.value?.draftId)
     rememberCartItems(created.orderId, committedRows.value.map((i) => i.cartItemId))
     rememberWalletOnly(created.orderId)
+    if (draft.value) rememberAiCartDraft(created.orderId, draft.value.draftId)
     router.push(`/orders/${created.orderId}/checkout`)
   } catch (e) {
     orderError.value = toApiError(e).message
@@ -1483,8 +1491,6 @@ const payNow = async () => {
         <template #actions>
           <BaseButton v-if="messages.length || draft" variant="ghost" size="sm" :disabled="busy || creating" @click="askStartOver">새 대화</BaseButton>
           <BaseButton variant="ghost" size="sm" to="/ai-cart/history">내역</BaseButton>
-          <!-- 실제 장바구니(/cart)로 가는 곳은 여기 [내 장바구니] 하나. 아래 [AI 장바구니 보기] 는 이 대화의 장바구니 시트를 연다 -->
-          <BaseButton variant="ghost" size="sm" to="/cart?from=ai-cart">내 장바구니</BaseButton>
         </template>
       </AppHeader>
     </template>
@@ -1526,17 +1532,6 @@ const payNow = async () => {
         <BaseButton size="sm" @click="retry">다시 요청하기</BaseButton>
       </div>
 
-      <!-- 담기 후 -->
-      <template v-if="committedCart">
-        <SectionCard tone="brand-soft" title="장바구니에 담았어요">
-          <span>{{ committedRows.length }}개 상품을 장바구니에 담았어요.</span>
-          <div class="ai-cart__actions">
-            <BaseButton variant="outline" size="md" block to="/cart?from=ai-cart">장바구니로</BaseButton>
-            <BaseButton :loading="ordering" size="md" block :disabled="ordering || !committedRows.length" @click="payNow">바로 결제하기</BaseButton>
-          </div>
-        </SectionCard>
-        <NoticeBanner v-if="orderError" dot>{{ orderError }}</NoticeBanner>
-      </template>
     </div>
 
     <template #footer>
@@ -1901,6 +1896,15 @@ const payNow = async () => {
         <SheetHeader>마이크가 차단되어 있어요<template #description>주소창 왼쪽의 자물쇠(사이트 설정)에서 마이크를 "허용"으로 바꾼 뒤 마이크 버튼을 다시 눌러 주세요.</template></SheetHeader>
         <BaseButton block @click="micAskOpen = false">확인</BaseButton>
       </template>
+    </BottomSheet>
+
+    <!-- 담은 직후: 어디로 갈지 고른다. 닫으면 대화에 남는다 (상단 [내 장바구니] 는 없앴다. 실제 장바구니 /cart 는 여기 [장바구니로]) -->
+    <BottomSheet v-model:open="committedOpen" label="장바구니에 담았어요">
+      <SheetHeader>장바구니에 담았어요<template #description>{{ committedRows.length }}개 상품을 담았어요. {{ committedNote }}</template></SheetHeader>
+      <NoticeBanner v-if="orderError" dot>{{ orderError }}</NoticeBanner>
+      <BaseButton :loading="ordering" block :disabled="ordering || !committedRows.length" @click="payNow">바로 결제하기</BaseButton>
+      <BaseButton variant="outline" block :disabled="ordering" to="/cart?from=ai-cart">장바구니로</BaseButton>
+      <BaseButton variant="ghost" block :disabled="ordering" @click="committedOpen = false">계속 대화하기</BaseButton>
     </BottomSheet>
 
     <!-- 결제한 장바구니를 바꾸려 할 때: 같은 상품으로 새 장바구니를 꾸릴지 묻는다 -->
