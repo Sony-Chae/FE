@@ -174,6 +174,13 @@ const showBasis = ref(false)
   gap: var(--space-2);
 }
 
+/* 메뉴가 여러 개면 메뉴 사이를 선으로 나눈다 */
+.draft-menu + .draft-menu {
+  margin-top: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border-strong);
+}
+
 .draft-menu__head {
   display: flex;
   align-items: center;
@@ -195,7 +202,7 @@ const showBasis = ref(false)
 }
 
 .draft-menu__title {
-  font-size: var(--text-lg);
+  font-size: var(--text-3xl);
   font-weight: var(--weight-black);
 }
 
