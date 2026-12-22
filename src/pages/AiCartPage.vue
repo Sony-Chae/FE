@@ -58,6 +58,7 @@ import DraftTotalButton from '@/components/composite/DraftTotalButton.vue'
 import AllergenPicker from '@/components/composite/AllergenPicker.vue'
 import {
   commitDraft,
+  copyDraft,
   createDraft,
   fetchAllergens,
   fetchDraft,
@@ -423,7 +424,43 @@ const create = async (text: string) => {
 }
 
 /** 입력창 보내기. 장바구니가 있으면 대화로 고치기, 없으면 새 장바구니 */
+/* ---------- 결제한 장바구니: 바꿀 수 없다. 바꾸려 하면 같은 상품으로 새 장바구니를 꾸릴지 묻는다 ---------- */
+
+const paidOrderId = computed(() => draft.value?.paidOrderId ?? null)
+const paidAskOpen = ref(false)
+const paidAskError = ref('')
+const copying = ref(false)
+/** 결제한 장바구니면 안내 시트를 띄우고 true (부른 쪽은 하려던 일을 멈춘다) */
+const guardPaid = () => {
+  if (!paidOrderId.value) return false
+  paidAskError.value = ''
+  paidAskOpen.value = true
+  return true
+}
+/** [예]: 서버가 같은 내용으로 새 초안을 만든다 (LLM 없음). 그 초안으로 갈아탄다 */
+const copyPaidDraft = async () => {
+  const current = draft.value
+  if (!current) return
+  copying.value = true
+  paidAskError.value = ''
+  try {
+    const copy = await copyDraft(current.draftId)
+    paidAskOpen.value = false
+    committedCart.value = null
+    draft.value = copy
+    router.replace({ query: { draftId: copy.draftId, ...(sheetOpen.value ? { sheet: 'cart' } : {}) } })
+    show(copy)
+    cartNotice.value = '결제한 장바구니와 같은 상품으로 새 장바구니를 꾸렸어요. 여기서 바꿀 수 있어요.'
+    say('assistant', cartNotice.value)
+  } catch (e) {
+    paidAskError.value = toApiError(e).message
+  } finally {
+    copying.value = false
+  }
+}
+
 const send = (text: string) => {
+  if (drafting.value && guardPaid()) return
   say('user', text)
   if (drafting.value) chat(text)
   else if (!draft.value) create(text)
@@ -1292,7 +1329,7 @@ const commitAndPay = () => {
 /** 이 시트에서 만든 주문 (없으면 만든다). 서버가 계산한 결제 금액을 같이 둔다 */
 const ensureOrder = async () => {
   if (payOrder.value) return payOrder.value
-  const created = await createOrder(payRows.value.map((i) => ({ productId: i.productId, quantity: i.quantity })))
+  const created = await createOrder(payRows.value.map((i) => ({ productId: i.productId, quantity: i.quantity })), draft.value?.draftId)
   rememberWalletOnly(created.orderId)
   payOrder.value = { orderId: created.orderId, total: created.totalAmount }
   return payOrder.value
@@ -1427,7 +1464,7 @@ const payNow = async () => {
   ordering.value = true
   orderError.value = ''
   try {
-    const created = await createOrder(committedRows.value.map((i) => ({ productId: i.productId, quantity: i.quantity })))
+    const created = await createOrder(committedRows.value.map((i) => ({ productId: i.productId, quantity: i.quantity })), draft.value?.draftId)
     rememberCartItems(created.orderId, committedRows.value.map((i) => i.cartItemId))
     rememberWalletOnly(created.orderId)
     router.push(`/orders/${created.orderId}/checkout`)
@@ -1535,19 +1572,21 @@ const payNow = async () => {
             :count="total.count"
             :amount="total.amount"
             :disabled="busy"
-            @commit="commit()"
-            @pay="commitAndPay"
-            @change="openChange(menu, $event)"
-            @remove="removeItem"
-            @ready-meals="openReadyMeals(menu)"
-            @add="addSlot"
-            @confirm="openConfirm(menu, $event)"
+            :paid-order-id="paidOrderId"
+            @commit="guardPaid() || commit()"
+            @pay="guardPaid() || commitAndPay()"
+            @copy="guardPaid()"
+            @change="guardPaid() || openChange(menu, $event)"
+            @remove="guardPaid() || removeItem($event)"
+            @ready-meals="guardPaid() || openReadyMeals(menu)"
+            @add="guardPaid() || addSlot($event)"
+            @confirm="guardPaid() || openConfirm(menu, $event)"
           >
             <template #conditions>
               <!-- 마이의 건강 정보와 같은 줄 모양. 바꾸면 어디에 저장할지 시트에서 묻는다 -->
               <SettingRow label="알레르기" :description="allergenNames.join(' · ') || '없음'">
                 <template #action>
-                  <BaseButton variant="ghost" size="sm" :disabled="busy" @click="openAllergy">{{ allergenNames.length ? '수정하기' : '등록하기' }}</BaseButton>
+                  <BaseButton variant="ghost" size="sm" :disabled="busy" @click="guardPaid() || openAllergy()">{{ allergenNames.length ? '수정하기' : '등록하기' }}</BaseButton>
                 </template>
               </SettingRow>
               <BaseSwitch
@@ -1555,7 +1594,7 @@ const payNow = async () => {
                 label="다이어트 중"
                 :description="draft.lowCalorie ? '같은 재료 중 100g당 열량이 낮은 상품으로 골랐어요' : '켜면 열량이 낮은 상품을 먼저 골라요'"
                 :disabled="busy"
-                @update:model-value="openDiet"
+                @update:model-value="guardPaid() || openDiet($event)"
               />
               <NoticeBanner v-if="unsupportedAllergies.length">
                 <strong>{{ unsupportedAllergies.join('·') }}</strong>는 거를 수 없어요. 상품 정보를 직접 확인해 주세요.
@@ -1571,7 +1610,7 @@ const payNow = async () => {
               </li>
             </BaseList>
           </SectionCard>
-          <BaseButton variant="ghost" size="md" block :disabled="busy" @click="resetDraft">처음 추천으로 되돌리기</BaseButton>
+          <BaseButton v-if="!paidOrderId" variant="ghost" size="md" block :disabled="busy" @click="resetDraft">처음 추천으로 되돌리기</BaseButton>
         </template>
 
         <!-- 완제품 보기 -->
@@ -1862,6 +1901,14 @@ const payNow = async () => {
         <SheetHeader>마이크가 차단되어 있어요<template #description>주소창 왼쪽의 자물쇠(사이트 설정)에서 마이크를 "허용"으로 바꾼 뒤 마이크 버튼을 다시 눌러 주세요.</template></SheetHeader>
         <BaseButton block @click="micAskOpen = false">확인</BaseButton>
       </template>
+    </BottomSheet>
+
+    <!-- 결제한 장바구니를 바꾸려 할 때: 같은 상품으로 새 장바구니를 꾸릴지 묻는다 -->
+    <BottomSheet v-model:open="paidAskOpen" label="결제한 장바구니">
+      <SheetHeader>이미 결제가 진행된 건이에요<template #description>결제한 장바구니는 바꿀 수 없어요. 같은 상품으로 새 장바구니를 꾸릴까요?</template></SheetHeader>
+      <NoticeBanner v-if="paidAskError" dot>{{ paidAskError }}</NoticeBanner>
+      <BaseButton :loading="copying" block @click="copyPaidDraft">예, 새 장바구니를 꾸릴게요</BaseButton>
+      <BaseButton variant="outline" block :disabled="copying" @click="paidAskOpen = false">아니요</BaseButton>
     </BottomSheet>
 
     <BottomSheet v-model:open="startOverOpen" label="새 대화">

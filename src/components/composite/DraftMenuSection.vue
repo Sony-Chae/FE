@@ -4,6 +4,8 @@
  * 데이터: 초안 응답(POST·GET·PATCH /api/ai-cart/drafts)의 menus[] 한 건 + 화면이 더한 개수·금액.
  *
  * 위에서 아래로:
+ * 0. 결제한 장바구니(paidOrderId)면 머리에 "결제 완료" 뱃지가 붙고, 버튼이 [주문 보기](주문 상세로) · [새 장바구니로] → copy 로 바뀐다.
+ *    결제한 장바구니는 바꿀 수 없다 — 나머지 버튼을 눌렀을 때 막고 안내하는 것은 화면이 한다
  * 1. 머리: 요리 이름 · N개 · 금액 + [장바구니에 담기] → commit, [결제하기] → pay (화면이 "이 상품들로 주문할까요?" 를 띄우고 장바구니를 거치지 않고 주문서로)
  * 2. 적용된 건강 정보 — 내용은 conditions 슬롯 (알레르기·다이어트 줄)
  * 3. 담긴 상품 ⓘ — ⓘ 를 누르면 기본으로 고른 기준을 보여 준다. 줄마다 ↻ → change, ✕ → remove (DraftItemRow)
@@ -20,6 +22,7 @@
 import { computed, ref } from 'vue'
 import type { DraftIngredientResponse, DraftItemResponse, DraftMenuResponse } from '@/types/domain'
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseBadge from '@/components/base/BaseBadge.vue'
 import SectionCard from './SectionCard.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
@@ -37,8 +40,10 @@ const props = withDefaults(
     amount: number
     /** 바꾸는 중이라 버튼·칩을 막을 때 */
     disabled?: boolean
+    /** 이 장바구니로 결제한 주문 id. 있으면 결제 완료 표시와 [주문 보기]·[새 장바구니로] */
+    paidOrderId?: number | null
   }>(),
-  { disabled: false },
+  { disabled: false, paidOrderId: null },
 )
 
 defineEmits<{
@@ -46,6 +51,8 @@ defineEmits<{
   commit: []
   /** [결제하기] — 장바구니에 담지 않고 이 상품들로 주문 (화면이 확인 시트를 띄운다) */
   pay: []
+  /** [새 장바구니로] — 결제한 장바구니를 같은 상품으로 복제 */
+  copy: []
   /** ↻ 눌림 → 다른 상품 (후보 화면) */
   change: [item: DraftItemResponse]
   /** ✕ 눌림 → 이 상품 빼기 */
@@ -76,10 +83,14 @@ const showBasis = ref(false)
   <section class="draft-menu">
     <div class="draft-menu__head">
       <div class="draft-menu__title-box">
-        <h3 class="draft-menu__title">{{ menu.menuName }}</h3>
+        <h3 class="draft-menu__title">{{ menu.menuName }}<BaseBadge v-if="paidOrderId" tone="brand" class="draft-menu__paid">결제 완료</BaseBadge></h3>
         <span class="draft-menu__sum tabular">{{ count }}개 · {{ won(amount) }}</span>
       </div>
-      <div class="draft-menu__actions">
+      <div v-if="paidOrderId" class="draft-menu__actions">
+        <BaseButton variant="soft" size="sm" :to="`/orders/${paidOrderId}`">주문 보기</BaseButton>
+        <BaseButton size="sm" :disabled="disabled" @click="$emit('copy')">새 장바구니로</BaseButton>
+      </div>
+      <div v-else class="draft-menu__actions">
         <BaseButton variant="soft" size="sm" :disabled="disabled || !count" @click="$emit('commit')">장바구니에 담기</BaseButton>
         <BaseButton size="sm" :disabled="disabled || !count" @click="$emit('pay')">결제하기</BaseButton>
       </div>
@@ -185,6 +196,11 @@ const showBasis = ref(false)
 .draft-menu__title {
   font-size: var(--text-lg);
   font-weight: var(--weight-black);
+}
+
+.draft-menu__paid {
+  margin-left: var(--space-2);
+  vertical-align: middle;
 }
 
 .draft-menu__sum {

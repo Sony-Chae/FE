@@ -20,3 +20,5 @@ type Story = StoryObj<typeof meta>
 export const Drafting: Story = {}
 export const Preparing: Story = { args: { item: draftHistoryMock[1]! } }
 export const Committed: Story = { args: { item: draftHistoryMock[2]! } }
+/** 결제한 장바구니 */
+export const Paid: Story = { args: { item: { ...draftHistoryMock[2]!, paidOrderId: 1664 } } }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * AI 장보기 내역 한 건 (흰 페이지 위, 행 사이 구분선): [상태] 요청 문장 / 메뉴 · 상품 수 · 금액 / 만든 시각. 버튼은 오른쪽으로 모은다.
- * 작성 중(DRAFTING)·담은 것(COMMITTED)에는 보기·삭제 버튼을 표시한다.
+ * 작성 중(DRAFTING)·담은 것(COMMITTED)에는 보기·삭제 버튼을 표시한다. 결제한 것(paidOrderId)은 상태 대신 "결제 완료"로 보인다.
  * [AI 장바구니 보기] → /ai-cart?draftId=&sheet=cart로 이동해 시트를 연다. 같은 대화에서 이어서 고칠 수 있다.
  * [삭제] → delete (화면이 확인 후 DELETE /api/ai-cart/drafts/{id}). 준비 중(PREPARING)은 버튼 없이 안내만.
  * 데이터: GET /api/ai-cart/drafts?cursor= (내역). 준비 실패(FAILED)는 목록에 없다. 요청 문장이 없는 옛 초안은 메뉴 이름이 제목이 된다.
@@ -36,7 +36,8 @@ const STATUS = {
 <template>
   <article class="draft-history">
     <div class="draft-history__head">
-      <BaseBadge :tone="STATUS[item.status].tone">{{ STATUS[item.status].label }}</BaseBadge>
+      <BaseBadge v-if="item.paidOrderId" tone="brand">결제 완료</BaseBadge>
+      <BaseBadge v-else :tone="STATUS[item.status].tone">{{ STATUS[item.status].label }}</BaseBadge>
       <span class="draft-history__date tabular">{{ kstDateTime(item.createdAt) }}</span>
     </div>
     <strong class="draft-history__message">{{ item.message ?? `${item.menuNames.join(' · ')} 장보기` }}</strong>

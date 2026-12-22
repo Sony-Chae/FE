@@ -68,6 +68,7 @@ export const API = {
     drafts: '/api/ai-cart/drafts',
     draft: (draftId: number) => `/api/ai-cart/drafts/${draftId}`,
     commit: (draftId: number) => `/api/ai-cart/drafts/${draftId}/commit`,
+    copy: (draftId: number) => `/api/ai-cart/drafts/${draftId}/copy`,
     messages: (draftId: number) => `/api/ai-cart/drafts/${draftId}/messages`,
     /** 재료 하나의 후보 (판정 순서, 커서) */
     candidates: (menuIngredientId: number) => `/api/ai-cart/menu-ingredients/${menuIngredientId}/candidates`,

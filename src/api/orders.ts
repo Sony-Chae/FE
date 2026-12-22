@@ -8,9 +8,12 @@ import type {
   OrderSummaryResponse,
 } from '@/types/domain'
 
-/** 주문서를 만든다. 담은 상품이 아니라 보낼 상품을 직접 지정한다 (장바구니와 분리돼 있다) */
-export const createOrder = async (items: { productId: number; quantity: number }[]) =>
-  (await http.post<OrderResponse>(API.orders.create, { items })).data
+/**
+ * 주문서를 만든다. 담은 상품이 아니라 보낼 상품을 직접 지정한다 (장바구니와 분리돼 있다).
+ * AI 장보기에서 만들 때는 aiCartDraftId 를 같이 보낸다 — 결제되면 그 AI 장바구니가 "결제 완료"로 보인다
+ */
+export const createOrder = async (items: { productId: number; quantity: number }[], aiCartDraftId?: number) =>
+  (await http.post<OrderResponse>(API.orders.create, { items, aiCartDraftId })).data
 
 export const fetchOrder = async (orderId: number) =>
   (await http.get<OrderResponse>(API.orders.detail(orderId))).data

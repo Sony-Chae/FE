@@ -749,6 +749,8 @@ export interface DraftResponse {
   allergenIds: number[]
   /** 열량 낮게 (다이어트 중). 켜면 같은 재료의 상품 중 100g당 열량 표시가 낮은 쪽을 고른다 (SET_LOW_CALORIE) */
   lowCalorie: boolean
+  /** 이 초안으로 결제한 주문 id (GET 응답에만). 있으면 결제된 초안 — 바꾸기·대화·담기는 409 AICART409-DRAFT_PAID, 바꾸려면 복제한다 */
+  paidOrderId?: number | null
   menus: DraftMenuResponse[]
   notices: DraftNoticeResponse[]
   /** 이번 변경에서 알레르기·품절로 뺀 고정 상품 (변경 응답에서만) */
@@ -961,4 +963,6 @@ export interface DraftHistoryItem {
   amount: number
   /** 만든 시각 (KST) */
   createdAt: string
+  /** 이 초안으로 결제한 주문 id. 없으면 결제 전 */
+  paidOrderId?: number | null
 }

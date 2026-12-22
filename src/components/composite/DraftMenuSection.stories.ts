@@ -30,6 +30,8 @@ type Story = StoryObj<typeof meta>
 
 /** 묶음 상품 + 재료, 두부는 빠진 재료(상품이 없어요), 추가해도 좋을 재료 칩 */
 export const Products: Story = {}
+/** 결제한 장바구니: 결제 완료 뱃지 + [주문 보기]·[새 장바구니로] */
+export const Paid: Story = { args: { paidOrderId: 1664 } }
 /** 완제품 하나로 담음 */
 export const ReadyMeal: Story = { args: { menu: draftReadyMealMock.menus[0]!, count: 1, amount: 12900 } }
 /** 필수 재료를 직접 뺐다 → "빠진 재료" 줄에 [추가하기] */

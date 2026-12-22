@@ -55,6 +55,12 @@ export const commitDraft = async (draftId: number, version: number, mode: 'ADD' 
   (await http.post<CartResponse>(API.aiCart.commit(draftId), { version, mode })).data
 
 /**
+ * 복제 (201). 같은 메뉴·재료 상태·담긴 상품·알레르기로 새 초안(작성 중)을 만든다. LLM 을 부르지 않는다.
+ * 결제한 초안은 바꿀 수 없어 복제본에서 고친다. 404 AICART404-DRAFT, 409 AICART409-DRAFT_NOT_READY
+ */
+export const copyDraft = async (draftId: number) => (await http.post<DraftResponse>(API.aiCart.copy(draftId))).data
+
+/**
  * 내역에서 지우기 (작성 중·담은 초안). 지운 초안은 내역·조회에 나오지 않는다. 이미 장바구니에 담은 상품은 그대로다.
  * 404 AICART404-DRAFT: 없거나 준비 중·이미 지운 초안
  */
