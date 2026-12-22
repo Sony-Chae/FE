@@ -8,7 +8,7 @@ import { draftMock, draftReadyMealMock, draftSimilarDishMock } from '@/mocks/dat
  *
  * 위에서 아래로:
  * 1. 머리: 요리 이름 · N개 · 금액 + [장바구니에 담기] → commit
- * 2. conditions 슬롯 (적용 조건: 알레르기 [바꾸기])
+ * 0-1. 맨 위 conditions 슬롯 (적용된 건강 정보: 알레르기 [바꾸기]). 메뉴가 여러 개면 첫 메뉴에만
  * 3. 담긴 상품 ⓘ — ⓘ 를 누르면 기본으로 고른 기준을 보여 준다. 줄마다 ↻ → change, ✕ → remove (DraftItemRow)
  * 4. 빠진 재료 — 이유별로 묶어 한 줄에 재료를 모은다 (missingGroups): 상품이 없어요 · 알레르기가 든 상품뿐 · 품절은 이름만,
  *    알레르기 표시가 없음은 [재료 직접 고르기 ›] → confirm, 직접 뺐어요 · 집에 있어요는 [+ 재료] → add (2026-12-21)

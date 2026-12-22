@@ -7,8 +7,8 @@
  * 0. 결제한 장바구니(paidOrderId)면 머리에 "결제 완료" 뱃지가 붙고, 버튼이 [주문 보기](주문 상세로) · [새 장바구니로] → copy 로 바뀐다.
  *    뱃지는 연한 알약 모양(점 포함). [주문 보기]·[새 장바구니로] 는 [장바구니에 담기]·[결제하기] 와 같은 모양(soft · primary)이다.
  *    결제한 장바구니는 바꿀 수 없다 — 나머지 버튼을 눌렀을 때 막고 안내하는 것은 화면이 한다
- * 1. 머리: 요리 이름 · N개 · 금액 + [장바구니에 담기] → commit, [결제하기] → pay (화면이 "이 상품들로 주문할까요?" 를 띄우고 장바구니를 거치지 않고 주문서로)
- * 2. 적용된 건강 정보 — 내용은 conditions 슬롯 (알레르기·다이어트 줄)
+ * 1-1. 적용된 건강 정보 (큰 제목) — 내용은 conditions 슬롯 (알레르기·다이어트 줄). 조건은 대화 하나에 하나라, 메뉴가 여러 개면 화면이 첫 메뉴에만 넣는다
+ * 1. 맨 위 (summary): 전체 N개 · 금액 + [장바구니에 담기] → commit, [결제하기] → pay (화면이 "이 상품들로 주문할까요?" 를 띄우고 장바구니를 거치지 않고 주문서로)
  * 3. 담긴 상품 ⓘ — ⓘ 를 누르면 기본으로 고른 기준을 보여 준다. 줄마다 ↻ → change, ✕ → remove (DraftItemRow)
  *    이 요리의 완제품이 있으면 (menu.readyMeals) 아래에 [완제품 살펴보기 ›] → readyMeals. 완제품은 자동으로 담지 않는다 (2026-12-21)
  * 4. 빠진 재료 — 이유별로 묶고 (이유 앞에 아이콘) 재료는 모두 칩으로 (missingGroups): 상품이 없어요 · 알레르기가 든 상품뿐 · 품절은 누를 수 없는 칩 (+ 없음),
@@ -43,8 +43,10 @@ const props = withDefaults(
     disabled?: boolean
     /** 이 장바구니로 결제한 주문 id. 있으면 결제 완료 표시와 [주문 보기]·[새 장바구니로] */
     paidOrderId?: number | null
+    /** 맨 위에 전체 개수·금액과 [장바구니에 담기]·[결제하기] 를 보일지. 합계와 버튼은 장바구니 전체 것이라, 메뉴가 여러 개면 화면이 첫 메뉴에만 켠다 */
+    summary?: boolean
   }>(),
-  { disabled: false, paidOrderId: null },
+  { disabled: false, paidOrderId: null, summary: true },
 )
 
 defineEmits<{
@@ -67,7 +69,7 @@ defineEmits<{
 }>()
 
 defineSlots<{
-  /** "적용된 건강 정보" 섹션 내용 (알레르기·다이어트 줄) */
+  /** 맨 위 "적용된 건강 정보" 내용 (알레르기·다이어트 줄). 메뉴가 여러 개면 첫 메뉴에만 넣는다 */
   conditions?(): unknown
 }>()
 
@@ -82,11 +84,8 @@ const showBasis = ref(false)
 
 <template>
   <section class="draft-menu">
-    <div class="draft-menu__head">
-      <div class="draft-menu__title-box">
-        <h3 class="draft-menu__title">{{ menu.menuName }}<BaseBadge v-if="paidOrderId" tone="brand-soft" shape="pill" dot class="draft-menu__paid">결제 완료</BaseBadge></h3>
-        <span class="draft-menu__sum tabular">{{ count }}개 · {{ won(amount) }}</span>
-      </div>
+    <div v-if="summary" class="draft-menu__head">
+      <span class="draft-menu__sum tabular">전체 {{ count }}개 · {{ won(amount) }}</span>
       <div v-if="paidOrderId" class="draft-menu__actions">
         <BaseButton variant="soft" size="sm" :to="`/orders/${paidOrderId}`">주문 보기</BaseButton>
         <BaseButton size="sm" :disabled="disabled" @click="$emit('copy')">새 장바구니로</BaseButton>
@@ -97,9 +96,14 @@ const showBasis = ref(false)
       </div>
     </div>
 
-    <SectionCard v-if="$slots.conditions" divided title="적용된 건강 정보">
-      <slot name="conditions" />
-    </SectionCard>
+    <div v-if="$slots.conditions" class="draft-menu__conditions">
+      <h3 class="draft-menu__title">적용된 건강 정보</h3>
+      <SectionCard divided>
+        <slot name="conditions" />
+      </SectionCard>
+    </div>
+
+    <h3 class="draft-menu__title">{{ menu.menuName }}<BaseBadge v-if="paidOrderId" tone="brand-soft" shape="pill" dot class="draft-menu__paid">결제 완료</BaseBadge></h3>
 
     <SectionCard divided title="담긴 상품">
       <template #action>
@@ -181,6 +185,13 @@ const showBasis = ref(false)
   border-top: 1px solid var(--color-border-strong);
 }
 
+.draft-menu__conditions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
 .draft-menu__head {
   display: flex;
   align-items: center;
@@ -194,13 +205,6 @@ const showBasis = ref(false)
   gap: var(--space-2);
 }
 
-.draft-menu__title-box {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-half);
-  min-width: 0;
-}
-
 .draft-menu__title {
   font-size: var(--text-3xl);
   font-weight: var(--weight-black);
@@ -212,8 +216,8 @@ const showBasis = ref(false)
 }
 
 .draft-menu__sum {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
 }
 
 .draft-menu__info {

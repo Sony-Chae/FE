@@ -1561,13 +1561,14 @@ const payNow = async () => {
         <template v-if="sheetView === 'cart'">
           <NoticeBanner v-if="cartNotice">{{ cartNotice }}</NoticeBanner>
           <DraftMenuSection
-            v-for="menu in draft.menus"
+            v-for="(menu, menuIndex) in draft.menus"
             :key="menu.draftMenuId"
             :menu="menu"
             :count="total.count"
             :amount="total.amount"
             :disabled="busy"
             :paid-order-id="paidOrderId"
+            :summary="menuIndex === 0"
             @commit="guardPaid() || commit()"
             @pay="guardPaid() || commitAndPay()"
             @copy="guardPaid()"
@@ -1577,7 +1578,8 @@ const payNow = async () => {
             @add="guardPaid() || addSlot($event)"
             @confirm="guardPaid() || openConfirm(menu, $event)"
           >
-            <template #conditions>
+            <!-- 건강 정보는 대화 하나에 하나라 첫 메뉴 위에만 둔다 -->
+            <template v-if="menuIndex === 0" #conditions>
               <!-- 마이의 건강 정보와 같은 줄 모양. 바꾸면 어디에 저장할지 시트에서 묻는다 -->
               <SettingRow label="알레르기" :description="allergenNames.join(' · ') || '없음'">
                 <template #action>
