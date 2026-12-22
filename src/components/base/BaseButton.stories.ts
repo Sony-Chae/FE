@@ -116,12 +116,13 @@ export const OnBrand: Story = {
   render: (args) => ({ components: { BaseButton }, setup: () => ({ args }), template: `<BaseButton v-bind="args">로그인 없이 둘러보기</BaseButton>` }),
 }
 
+/** 쿠폰 티켓 안 (받기·쓰러 가기). sm 이면 32px 로 작게 */
 export const Promo: Story = {
-  args: { variant: 'promo', size: 'md' },
+  args: { variant: 'promo', size: 'sm' },
   render: (args) => ({
     components: { BaseButton, BaseIcon },
     setup: () => ({ args }),
-    template: '<BaseButton v-bind="args"><BaseIcon name="plus" :size="16" />받기</BaseButton>',
+    template: '<BaseButton v-bind="args"><BaseIcon name="plus" :size="14" />받기</BaseButton>',
   }),
 }
 

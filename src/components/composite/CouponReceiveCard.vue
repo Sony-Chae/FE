@@ -70,11 +70,11 @@ const doneLabel: Partial<Record<CouponClaimStatus, string>> = {
         <BaseButton
           v-if="!done"
           variant="promo"
-          size="md"
+          size="sm"
           :disabled="status === 'claiming'"
           @click="emit('claim', promo.id)"
         >
-          <BaseIcon name="plus" :size="16" :stroke-width="2.6" />받기
+          <BaseIcon name="plus" :size="14" :stroke-width="2.6" />받기
         </BaseButton>
         <span v-else class="coupon-receive__done" role="status">
           <BaseIcon v-if="status === 'claimed'" name="check" :size="16" :stroke-width="2.6" />{{ doneLabel[status] }}

@@ -151,7 +151,7 @@ export interface Coupon {
   condition: string
   expiresLabel: string
   status: CouponStatus
-  /** 색 띠: brand(초록) / info(파랑) */
+  /** 쿠폰 종류 색 (쿠폰함 카드는 노랑 티켓 하나로 보여 줘서 쓰지 않는다) */
   tone: 'brand' | 'info'
   note?: string
 }

@@ -23,7 +23,7 @@ const props = withDefaults(
   defineProps<{
     /** 시각적 위계 */
     variant?: 'primary' | 'sale' | 'info' | 'outline' | 'outline-brand' | 'outline-danger' | 'soft' | 'soft-brand' | 'soft-danger' | 'ghost' | 'kakao' | 'accent' | 'muted' | 'link' | 'category' | 'on-brand' | 'promo'
-    /** sm=40px(카드 안), md=48px, lg=52px(페이지 CTA) */
+    /** sm=40px(카드 안, promo 는 쿠폰 티켓용 32px), md=48px, lg=52px(페이지 CTA) */
     size?: 'sm' | 'md' | 'lg'
     /** 부모 너비를 꽉 채움 */
     block?: boolean
@@ -263,6 +263,14 @@ const classes = computed(() => [
   background: var(--color-promo-ink);
   color: var(--color-promo);
   font-weight: var(--weight-black);
+}
+
+/* 쿠폰 티켓 안 (sm): 작게. 누르는 영역은 sm 의 ::after 가 44px 로 채운다 */
+.base-button--promo.base-button--sm {
+  height: var(--size-btn-compact);
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-heavy);
 }
 
 .base-button--promo:disabled {

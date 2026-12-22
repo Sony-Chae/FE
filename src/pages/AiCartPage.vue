@@ -350,12 +350,11 @@ watch(sheetOpen, (open) => {
 
 const isCode = (e: unknown, code: string) => toApiError(e).code === code
 
-/** 작성 중이 된 초안은 한 번만 요약해 말하고 시트를 연다 */
+/** 작성 중이 된 초안은 한 번만 요약해 말한다. 시트는 열지 않는다 — 하단 [AI 장바구니 보기]로 연다 */
 const announce = (next: DraftResponse) => {
   if (!editable(next.status) || announcedDraftId.value === next.draftId) return
   announcedDraftId.value = next.draftId
   say('assistant', firstReply(next, won))
-  openCart()
 }
 
 const show = (next: DraftResponse) => {

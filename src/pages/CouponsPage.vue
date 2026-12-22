@@ -43,7 +43,7 @@ watch(tab, reset, { immediate: true })
       </AppHeader>
     </template>
 
-    <BaseButton variant="outline-brand" size="md" block to="/coupons/today">오늘의 쿠폰 받으러 가기</BaseButton>
+    <BaseButton class="coupons__today" variant="soft-brand" size="sm" to="/coupons/today">오늘의 쿠폰 받으러 가기 ›</BaseButton>
 
     <CouponCard
       v-for="c in items"
@@ -62,3 +62,9 @@ watch(tab, reset, { immediate: true })
 
   </PageLayout>
 </template>
+
+<style scoped>
+.coupons__today {
+  align-self: flex-end;
+}
+</style>
