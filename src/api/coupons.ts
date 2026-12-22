@@ -45,6 +45,7 @@ const fromToday = (c: TodayCouponResponse): ClaimableCoupon => ({
     condition: `${c.categoryName} ${wonShort(c.minOrderAmount)} 이상`,
     endsAt: secondsFromNow(c.status === 'SCHEDULED' ? c.secondsUntilOpen : c.secondsUntilClose),
     remaining: c.remainingQuantity,
+    total: c.totalQuantity,
   },
 })
 
@@ -62,6 +63,7 @@ const fromSpecial = (c: CouponResponse): ClaimableCoupon => ({
     endsAt:
       c.status === 'SCHEDULED' ? secondsFromNow(c.secondsUntilOpen) : c.closesAt ? `${c.closesAt}+09:00` : undefined,
     remaining: c.remainingQuantity,
+    total: c.totalQuantity,
   },
 })
 
