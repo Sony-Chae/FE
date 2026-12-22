@@ -6,8 +6,8 @@
  * ① 상품 가격: 할인 상품이면 원가 취소선 + 할인가
  * ② 쿠폰(CouponField): 항상. 적용됨 / 사용 가능 N장 / 사용 가능한 쿠폰 없음
  * ③ 할인 행: 상품 할인이 있으면 상품 할인, 쿠폰이 적용되면 쿠폰 할인
- * ④ 잔액(WalletPanel): 항상. 부족하면 부족분 + 안내 띠
- * ⑤ 하단 버튼: 잔액 ≥ 결제 금액이면 "N원 결제하기", 아니면 "N원 충전하고 결제하기" (충전 화면 없이 바로 토스 결제창 → 충전 확정 뒤 이 주문 결제)
+ * ④ 잔액(WalletPanel): 항상. 부족하면 부족분 + 안내 띠 (만원 단위로 충전, 남는 돈은 잔액에)
+ * ⑤ 하단 버튼: 잔액 ≥ 결제 금액이면 "N원 결제하기", 아니면 "N원 충전하고 결제하기" (N = 부족분을 만원 단위로 올린 금액. 충전 화면 없이 바로 토스 결제창 → 충전 확정 뒤 이 주문 결제)
  *
  * **금액은 전부 서버 계산값이다.** 쿠폰을 바꾸면 서버가 다시 계산한 주문서로 그린다.
  * 배송지는 서버에 없다 — 고정 문구이고 선택 과정이 없다.
@@ -38,7 +38,8 @@ import BaseToast from '@/components/base/BaseToast.vue'
 import { useCountdown } from '@/composables/useCountdown'
 import { applyOrderCoupons, fetchOrder, fetchOrderCoupons } from '@/api/orders'
 import { startPayment } from '@/api/payments'
-import { chargeWithToss, fetchWallet, MIN_CHARGE } from '@/api/wallet'
+import { chargeWithToss, fetchWallet } from '@/api/wallet'
+import { chargeFor } from '@/utils/charge'
 import { isTossConfigured, requestTossPayment, TossWindowError } from '@/api/toss'
 import { forgetCartItems, isWalletOnly, takeCartItems } from '@/utils/orderCartItems'
 import { isPendingResult, toApiError } from '@/api/http'
@@ -125,6 +126,12 @@ const payMethod = ref<PayMethod>('WALLET')
 const walletOnly = isWalletOnly(orderId)
 const total = computed(() => order.value?.totalAmount ?? 0)
 const shortfall = computed(() => (payMethod.value === 'WALLET' ? Math.max(0, total.value - balance.value) : 0))
+/** 부족분을 만원 단위로 올린 충전 금액. 남는 돈은 잔액에 쌓인다 */
+const chargeAmount = computed(() => chargeFor(shortfall.value))
+/** 잔액 결제 설명: 모자라면 만원 단위로 충전한다는 것을 알린다 */
+const walletDetail = computed(() =>
+  balance.value >= total.value ? `잔액 ${won(balance.value)} · 충전해 둔 잔액으로 결제` : `잔액 ${won(balance.value)} · 만원 단위로 충전하고 남은 돈은 잔액에`,
+)
 
 /* ---------- 13 주문서 만료 ---------- */
 /** 기기 시계를 믿지 않는다 — 서버가 준 "남은 초"로 끝 시각을 잡는다 */
@@ -200,7 +207,7 @@ const pay = async () => {
         toast.value?.show('.env.local 에 VITE_TOSS_CLIENT_KEY 를 넣어야 결제창을 띄울 수 있어요')
         return
       }
-      await chargeWithToss(shortfall.value, orderId)
+      await chargeWithToss(chargeAmount.value, orderId)
       return
     }
     const paid = await startPayment(orderId, 'WALLET', takeCartItems(orderId))
@@ -247,7 +254,7 @@ const pay = async () => {
           method="WALLET"
           name="payMethod"
           label="잔액 결제"
-          :detail="`잔액 ${won(balance)} · 부족한 만큼만 토스로 충전`"
+          :detail="walletDetail"
         >
           <WalletPanel :balance="balance" :amount="order.totalAmount" embedded />
         </PaymentMethodOption>
@@ -268,8 +275,8 @@ const pay = async () => {
     <!-- ⑤ 하단 버튼 -->
     <template #footer>
       <BottomCTA :direction="shortfall > 0 ? 'column' : 'row'">
-        <BaseButton block :disabled="paying || !order" @click="pay">
-          {{ payMethod === 'TOSS' ? `${won(order?.totalAmount ?? 0)} 토스로 결제하기` : shortfall > 0 ? `${won(Math.max(shortfall, MIN_CHARGE))} 충전하고 결제하기` : `${won(order?.totalAmount ?? 0)} 결제하기` }}
+        <BaseButton :loading="paying" block :disabled="paying || !order" @click="pay">
+          {{ payMethod === 'TOSS' ? `${won(order?.totalAmount ?? 0)} 토스로 결제하기` : shortfall > 0 ? `${won(chargeAmount)} 충전하고 결제하기` : `${won(order?.totalAmount ?? 0)} 결제하기` }}
         </BaseButton>
         <!-- 쌓인 버튼 묶음은 같은 크기 (Guide 버튼 크기 규칙). 보조 행동이라 흰 바탕 + 테두리 -->
         <BaseButton v-if="shortfall > 0" variant="outline" block to="/wallet/charge">잔액 먼저 충전하기</BaseButton>

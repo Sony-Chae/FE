@@ -19,8 +19,8 @@ export const startCharge = async (amount: number) =>
 export const confirmCharge = async (pgOrderId: string, paymentKey: string, amount: number) =>
   (await http.post<ChargeConfirmResponse>(API.wallet.chargeConfirm(pgOrderId), { paymentKey, amount })).data
 
-/** 서버 최소 충전 금액 (ChargeStartRequest @Min). 부족분이 이보다 적으면 이만큼 충전한다 */
-export const MIN_CHARGE = 1000
+/** 서버 최소 충전 금액 (ChargeStartRequest @Min). 단위도 같다 — 화면은 utils/charge.ts 의 chargeFor 로 만원 단위에 맞춰 보낸다 */
+export const MIN_CHARGE = 10000
 
 /**
  * 충전을 시작하고 바로 토스 결제창을 띄운다 (잔액 충전 화면 · 주문서 [충전하고 결제하기] · AI 장바구니 [충전하기] 가 같이 쓴다).

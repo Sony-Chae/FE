@@ -2,10 +2,10 @@
 /**
  * 주문서의 "잔액 결제" 영역. 잔액과 결제 금액을 비교해 두 가지 모양 중 하나를 그린다.
  * - 충분(balance ≥ amount): 현재 잔액 / 결제 금액 −N / 결제 후 잔액(초록)
- * - 부족(balance < amount): 현재 잔액 / 결제 금액 / 부족한 금액(빨강) + "N원만 토스로 충전하고 바로 결제돼요" 띠
+ * - 부족(balance < amount): 현재 잔액 / 결제 금액 / 부족한 금액(빨강) + "N원을 토스로 충전하고 바로 결제돼요. 남는 M원은 잔액에 남아요" 띠
  *
- * 화면에서의 부족분은 표시용이다. 실제 부족분은 서버가 결제 시도 때
- * 409 INSUFFICIENT_BALANCE의 data.shortfall로 정확히 알려 주고, 그 값으로 충전한다.
+ * 충전은 만원 단위로 올린다 (utils/charge.ts 의 chargeFor) — 부족분 9,000원이면 10,000원을 충전하고 1,000원이 잔액에 남는다.
+ * 화면에서의 부족분은 표시용이다. 금액 검증은 서버가 결제 시도 때 다시 한다.
  * PaymentMethodOption 안에 넣을 때는 embedded로 제목·카드 배경을 뺀다 (제목은 결제 수단 라벨이 대신함).
  * 하단 버튼 문구도 같은 기준(shortfall 유무)으로 고른다 → 화면은 shortfall 계산 결과를 v-bind로 받아 쓴다.
  */
@@ -14,6 +14,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import { RouterLink } from 'vue-router'
 import SummaryRow from './SummaryRow.vue'
 import NoticeBanner from './NoticeBanner.vue'
+import { chargeFor } from '@/utils/charge'
 
 const props = withDefaults(
   defineProps<{
@@ -30,6 +31,9 @@ const props = withDefaults(
 )
 
 const shortfall = computed(() => Math.max(0, props.amount - props.balance))
+/** 만원 단위로 올린 충전 금액과, 결제하고 잔액에 남는 돈 */
+const charge = computed(() => chargeFor(shortfall.value))
+const left = computed(() => props.balance + charge.value - props.amount)
 const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 </script>
 
@@ -51,7 +55,8 @@ const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
       </template>
     </div>
     <NoticeBanner v-if="shortfall > 0" dot>
-      부족한 <strong>{{ won(shortfall) }}만 토스로 충전</strong>하고 바로 결제돼요
+      <strong>{{ won(charge) }}을 토스로 충전</strong>하고 바로 결제돼요.
+      <template v-if="left > 0"> 남는 {{ won(left) }}은 잔액에 남아요.</template>
     </NoticeBanner>
   </section>
 </template>

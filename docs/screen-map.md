@@ -14,7 +14,7 @@
 
 | 캔버스 | 화면 | 라우트 | 페이지 | 주요 컴포넌트 | API |
 |---|---|---|---|---|---|
-| 01 | 로그인 | `/login?redirect=` | LoginPage | LoginIntro, BaseButton(kakao, on-brand) | 카카오 인가 페이지로 이동 |
+| 01 | 로그인 | `/login?redirect=` | LoginPage | LoginIntro(3D 로고·AgentAvatar animated), PageLayout(cream), BaseButton(kakao, outline) | 카카오 인가 페이지로 이동 |
 | — | 카카오 로그인 콜백 | `/oauth/kakao` | KakaoCallbackPage | StatusHero, BottomCTA | (회원) `POST /api/auth/kakao` |
 | — | 마이 · 주문내역 · 쿠폰함 가기 · 건강 정보 · 로그아웃 | `/my` (탭, 로그인 필요) | MyPage | AppHeader(title), SectionCard, SummaryRow(+BaseButton 주문내역 `/orders`, 쿠폰함 [보기] `/coupons`), **SettingRow**(알레르기: 없으면 [등록하기], 있으면 [수정하기] — 등록된 것이 골라진 채로 시트가 열린다), **BaseSwitch**, BottomSheet + **AllergenPicker** | (회원) `GET /api/users/me`, `POST /api/auth/logout` · (알레르기) `GET /api/allergens`, `GET·PUT /api/users/me/allergens` · (알림) `GET·PUT /api/users/me/notification-settings` |
 | 02 | 홈 · 쿠폰 배너 + 카테고리 + TOP 10 + 할인 상품 | `/` | HomePage | AppHeader(home), ShoppingAgent(compact, 머리말 "[닉네임]님의 건강을 지키는 채소니 AI"), SearchInput, **BaseCarousel + CouponBanner**, CategoryGrid, **RankingList**, SectionCard(heading=feed) + ProductCard(vertical), BottomTabBar | (쿠폰) `GET /api/coupons/today` · (상품) `GET /api/categories`, `GET /api/products/best-sellers`, `GET /api/products?discountOnly=true` · (알림) `GET /api/users/me/notifications/unread-count` |
@@ -27,7 +27,7 @@
 | 캔버스 | 화면 | 라우트 | 페이지 | 주요 컴포넌트 | API |
 |---|---|---|---|---|---|
 | C1 · C2 | 장바구니 / 비어 있음 | `/cart` (로그인 필요) | CartPage | AppHeader, BaseCheckbox, **CartItemRow**(QuantityStepper), SectionCard, SummaryRow, StatusHero, BottomCTA | `GET /api/cart`, `PATCH·DELETE /api/cart/items/{id}` (stores/cart.ts). `aiCartMenus` 가 있는 상품은 "채소니가 담은 장바구니" SectionCard(brand-soft, 영역만 전체 선택) 안에 요리마다 **CartSubgroup**(이름·개수), 요리가 둘 이상이면 "부대찌개·된장찌개 공통" CartSubgroup 으로 위에, 나머지는 "직접 담은 상품" 으로 아래에 (채소니 영역이 없으면 제목 없이 하나) |
-| O1 · P1 · P5 | 주문서 · 결제 수단 2개 | `/orders/:id/checkout` (`?state=enough\|none\|expired`) | CheckoutPage (흰 바탕, 다섯 섹션 배송지·주문 상품 N개·쿠폰·결제 수단·결제 금액 모두 SectionCard title + 구분선) | SectionCard, OrderItemRow(사진 = items[].imageUrl), PriceTag(stacked), **CouponField**(embedded), **PaymentMethodOption** + WalletPanel(embedded), SummaryRow, BottomCTA([충전하고 결제하기] + [잔액 먼저 충전하기] outline, 같은 크기) | `GET /api/orders/{id}` · `GET /api/wallet` · `POST /api/orders/{id}/payments` (WALLET). 만료 카운트다운은 `secondsUntilExpire`(서버가 센 남은 초). 잔액 부족이면 [충전하고 결제하기] 가 충전 화면 없이 바로 `POST /api/wallet/charges` + 토스 결제창을 띄운다 (`chargeWithToss`, successUrl 에 `next-order`). 충전 확정 뒤 충전 완료 화면이 이 주문을 잔액으로 결제한다. 배송지는 서버에 없어 고정 표시 |
+| O1 · P1 · P5 | 주문서 · 결제 수단 2개 | `/orders/:id/checkout` (`?state=enough\|none\|expired`) | CheckoutPage (흰 바탕, 다섯 섹션 배송지·주문 상품 N개·쿠폰·결제 수단·결제 금액 모두 SectionCard title + 구분선) | SectionCard, OrderItemRow(사진 = items[].imageUrl), PriceTag(stacked), **CouponField**(embedded), **PaymentMethodOption** + WalletPanel(embedded), SummaryRow, BottomCTA([충전하고 결제하기] + [잔액 먼저 충전하기] outline, 같은 크기) | `GET /api/orders/{id}` · `GET /api/wallet` · `POST /api/orders/{id}/payments` (WALLET). 만료 카운트다운은 `secondsUntilExpire`(서버가 센 남은 초). 잔액 부족이면 [충전하고 결제하기] 가 부족분을 만원 단위로 올린 금액으로 (`chargeFor`, 남는 돈은 잔액에) 충전 화면 없이 바로 `POST /api/wallet/charges` + 토스 결제창을 띄운다 (`chargeWithToss`, successUrl 에 `next-order`). 충전 확정 뒤 충전 완료 화면이 이 주문을 잔액으로 결제한다. 배송지는 서버에 없어 고정 표시 |
 | O2 | 쿠폰 선택 시트 | (CheckoutPage 안) | — | BottomSheet, SheetHeader, **CouponOption**(multiple) | `GET·PUT /api/orders/{id}/coupons`. **상품당 1장씩 여러 장** 가능 — PUT 은 보낸 목록으로 통째로 바뀐다(빈 배열=전부 해제). `applicable`·`expectedDiscountAmount` 를 서버가 판정한다 |
 | 13 | 주문서 만료 (10분) | (CheckoutPage 안) | — | BottomSheet, StatusHero(neutral), NoticeBanner | `payable=false` 또는 `secondsUntilExpire` 가 0이 되면 뜬다. 쿠폰 조회는 만료 주문서에 409 를 주므로 실패를 삼키고 주문만 그린다 |
 
@@ -41,7 +41,7 @@
 | P4 · P4-T | 결제 완료 (잔액 / 토스 바로) | `/payments/success?orderId=&method=wallet\|toss&charged=` | PaySuccessPage | StatusHero(celebrate), SectionCard, **OrderItemRow**, SummaryRow, NoticeBanner, BaseButton(`href` 영수증), BottomTabBar | `pay` 200 / 충전 `confirm` / 토스 `confirm` 200 |
 | P11 | 결제 실패 · 결제 직전 품절 | `/payments/fail?orderId=&method=` | PayFailPage | StatusHero(neutral, box), SectionCard, SummaryRow, NoticeBanner, BottomCTA | `pay` 또는 토스 `confirm` → 409 OUT_OF_STOCK (토스 승인 요청 안 함) |
 | P6 | 지갑 · 거래 내역 | `/wallet` (탭) | WalletPage | AppHeader(title), BaseChip, WalletBalanceCard, **LedgerRow** | `GET /api/wallet` · `GET /api/wallet/ledger?cursor=&size=`. 원장 제목은 `refType`·`refId` 로 만든다(서버가 제목을 주지 않는다) |
-| P7 | 직접 충전 · 금액 선택 | `/wallet/charge` | ChargePage (흰 바탕, 섹션 사이 구분선) | **ChargeAmountPicker**(칩 1만·3만·5만 + 늘 보이는 입력창), SectionCard(divided), SummaryRow, NoticeBanner, BottomCTA | `POST /api/wallet/charges` → 토스 결제창(widgets). 금액·주문번호는 서버가 만든 값을 그대로 넘긴다 |
+| P7 | 직접 충전 · 금액 선택 | `/wallet/charge` | ChargePage (흰 바탕, 섹션 사이 구분선) | **ChargeAmountPicker**(칩 1만·3만·5만 + 늘 보이는 입력창, 만원 단위 · 최소 1만원), SectionCard(divided), SummaryRow, NoticeBanner, BottomCTA | `POST /api/wallet/charges` → 토스 결제창(widgets). 금액·주문번호는 서버가 만든 값을 그대로 넘긴다 |
 
 ## 주문 내역 · 쿠폰함
 
@@ -70,7 +70,7 @@
 | A2-2 | 후보 화면 (시트 안, ↻) | (AiCartPage 안) | — | BaseButton(‹ 장바구니), BaseChip(tone="outline": 가장 저렴·할인 중·용량 큼·함량 높음), **DraftAlternativeOption** ×5 (오른쪽 › = 상품 상세) + [후보 더 보기] + [이걸로 바꾸기] | 재료 상품: `GET /api/ai-cart/menu-ingredients/{menuIngredientId}/candidates?allergies=&excludeProductIds=&size=20&cursor=`. 완제품: substitutes 의 readyMeals, 묶음: partials 중 이 상품과 같은 재료를 대신하는 것. 묶음은 [재료별로 보기] → 재료마다 추천 상품 1개 (재료 후보 API) · ↻ 로 다른 후보 · ✕ 로 빼기(빠진 재료) · 못 찾은 재료 · 총액 변화 → [재료별로 바꾸기] (고른 상품마다 `PIN`, 뺀 재료 `SET_SLOT_STATE(OFF)`, 못 찾은 재료 `SET_SLOT_STATE(AUTO)`, 한 요청). allergies 는 초안의 알레르기 이름 (비면 `allergies=`). 기준 칩 정렬은 화면 코드 (`sortAlternatives`). [이걸로 바꾸기] 때 빠지거나 겹치는 재료가 있으면 SectionCard(danger) 로 빠지는 재료·필수 여부·더 들어 있는 재료·겹친 상품 [빼기]/[둘 다 두기] (BaseChip)·총액 변화를 보이고 [유지]/[바꾸기] (`swapPreview`, 겹친 상품 빼기는 같은 PATCH 에 `REMOVE_ITEM`). 고르기 `PIN(slotId, productId)` (지금 상품이 덮는 칸 중 하나) 후 시트를 닫고 답을 보인다, 되돌리기 `UNPIN(slotId)` |
 | A2-2b | 완제품 살펴보기 (시트 안, [완제품 살펴보기 ›]) | (AiCartPage 안) | — | BaseButton(‹ 장바구니), **DraftAlternativeOption** (A2-2 와 같은 카드, 오른쪽 › = 상품 상세, 이미 담긴 완제품은 고를 수 없음) + [담기] | 데이터는 초안 응답의 `menus[].readyMeals` (따로 부르지 않음). 하나 고르고 [담기] → `PATCH` `ADD_READY_MEAL`. 재료는 그대로 두고 완제품만 더 담는다 |
 | — | 장바구니에 담기 · 담은 뒤 | (AiCartPage 안) | — | SectionCard(brand-soft), BaseButton | `POST /api/ai-cart/drafts/{id}/commit` (`{version}`). 이미 장바구니에 있던 상품은 묻지 않고 채소니 묶음으로 옮겨진다 (수량은 더하지 않음) — 담기 전 장바구니와 비교해 답에 알린다. 성공하면 [장바구니로] / [바로 결제하기] = 담은 장바구니 행으로 `POST /api/orders` |
-| — | 결제하기 (장바구니 시트 머리 · 대화의 [결제하기]) | (AiCartPage 안) | — | BottomSheet "이 상품들로 주문할까요?" + SectionCard(주문할 상품 N개, OrderItemRow) + SummaryRow(상품 금액) + NoticeBanner("결제는 채소니 wallet(잔액)으로 안전하게") + [결제 바로 진행하기] / [주문서 바로가기] · 잔액 부족 시 BottomSheet "잔액이 부족해요. 충전하고 진행할까요?" + WalletPanel + [N원 충전하기] / [취소] | 장바구니를 거치지 않는다 (담기·같은 요리 재료 확인 없음). 두 버튼 모두 초안 상품 그대로 `POST /api/orders` (시트 안에서 한 번만 만든다, 잔액 전용 주문). [주문서 바로가기] → `/orders/:id/checkout`. [결제 바로 진행하기] → `GET /api/wallet` 로 잔액 확인 → 충분하면 `POST /api/orders/{id}/payments` (WALLET) → `/payments/success`, 503 이면 확인 중 화면. 모자라면 [충전하기] → 충전 화면 없이 바로 `POST /api/wallet/charges` + 토스 결제창 (결제창 안은 사용자가, 확정 뒤 충전 완료 화면이 이 주문을 결제). 초안 상태는 그대로(작성 중) |
+| — | 결제하기 (장바구니 시트 머리 · 대화의 [결제하기]) | (AiCartPage 안) | — | BottomSheet "이 상품들로 주문할까요?" + SectionCard(주문할 상품 N개, OrderItemRow) + SummaryRow(상품 금액) + NoticeBanner("결제는 채소니 wallet(잔액)으로 안전하게") + [결제 바로 진행하기] / [주문서 바로가기] · 잔액 부족 시 BottomSheet "잔액이 부족해요. 충전하고 진행할까요?" + WalletPanel + [N원 충전하기] (N = 부족분을 만원 단위로 올린 금액) / [취소] | 장바구니를 거치지 않는다 (담기·같은 요리 재료 확인 없음). 두 버튼 모두 초안 상품 그대로 `POST /api/orders` (시트 안에서 한 번만 만든다, 잔액 전용 주문). [주문서 바로가기] → `/orders/:id/checkout`. [결제 바로 진행하기] → `GET /api/wallet` 로 잔액 확인 → 충분하면 `POST /api/orders/{id}/payments` (WALLET) → `/payments/success`, 503 이면 확인 중 화면. 모자라면 [충전하기] → 충전 화면 없이 바로 `POST /api/wallet/charges` + 토스 결제창 (결제창 안은 사용자가, 확정 뒤 충전 완료 화면이 이 주문을 결제). 초안 상태는 그대로(작성 중) |
 | — | AI 장보기 내역 | `/ai-cart/history` (로그인 필요) | AiCartHistoryPage (흰 바탕, 행 사이 구분선) | AppHeader(back), **DraftHistoryRow** | `GET /api/ai-cart/drafts?cursor=&size=`. 작성 중만 [이 장바구니로 대화하기]. `message` 가 null 인 옛 초안은 "{메뉴} 장보기" 가 제목 |
 
 **굵게** = 디자인 v2에서 새로 만든 컴포넌트.
@@ -91,3 +91,43 @@ CouponResultCard (+ 공용 CountdownTimer).
 - P1 / P5 / O1은 같은 CheckoutPage다. 쿠폰·잔액 데이터에 따라 영역 모양만 바뀐다.
 - P3 → P4 / P8 / P9는 같은 successUrl 페이지가 confirm 응답에 따라 바뀐다 (P4로는 replace 이동).
 - C2 빈 장바구니는 CartPage에서 items가 비면 나온다.
+
+## 채소니 브랜드 적용 (2026-12-22)
+
+- 공통 토큰: 포레스트 `#153820`, 모스 그린 `#5F754B`, 새싹 라임 `#C6E52B`, 밀크 크림 `#FBF4E7`, 소프트 민트 `#E5F7EF`, 화이트. 위험·결제 상태색과 카카오 버튼색은 각 의미를 유지한다.
+- `/login`: 크림 배경, ㅅ 자리에 뒤집은 새싹을 넣은 3D 로고, 거꾸로 매달린 3D 채소니의 눈 깜빡임 (캐릭터의 새싹과 로고의 ㅅ이 하나로 연결). 로그인·둘러보기 동작은 동일하다.
+- `/ai-cart`: `ShoppingAgent`는 메시지·초안·처리 중 상태와 무관하게 본문 맨 위에 남는다. 대화는 소개 아래에 쌓이고, 소개와 같은 첫 안내 말풍선은 만들지 않는다. 소개는 스크롤을 따라 본문에 남으며 화면에 고정하지 않는다.
+- 동작 줄이기 설정에서는 캐릭터 애니메이션을 끈다. 말풍선은 정적인 원형 얼굴 프로필을 사용하고, 소개 캐릭터는 눈을 깜빡이며 잔잔하게 부유한다.
+
+로그인 로고는 `AgentAvatar animated hanging`으로 위 끝에 붙입니다. 캐릭터와 로고를 분리하지 않습니다. 깜빡임은 몸통 이미지에서 원본 눈 영역을 마스킹하고 별도 눈 레이어와 눈꺼풀을 같은 프레임에서 교대해 표현합니다. `EyesClosed`, `HangingEyesClosed` 스토리로 원본 눈 잔상이 없는지 확인합니다.
+
+로그인 문구 아래에는 투명 배경 3D 채소 더미를 배치합니다. 채팅 소개는 `AgentAvatar animated motion="gentle"`, 홈 배너는 `motion="lively"`로 몸의 부유와 새싹 흔들림을 함께 사용합니다. 말풍선은 `profile`로 얼굴을 크게 담은 정적인 원형 프로필을 사용합니다. 동작 줄이기 설정에서는 모든 캐릭터 모션을 끕니다.
+
+로그인 채소 배경은 본문 아래 65%를 채워 버튼 뒤와 페이지 바닥까지 이어집니다. 원본 눈 좌표는 480×480 이미지 기준 왼쪽 (34%, 45.75%), 오른쪽 (56.35%, 47.92%)로 맞추며, 뜬 눈과 눈꺼풀을 별도 opacity 애니메이션으로 교대합니다.
+
+AI 장보기 내역은 중복된 대화하기 버튼 없이 보기·삭제만 표시합니다. 보기는 `/ai-cart?draftId=&sheet=cart`로 장바구니 시트를 열며 같은 대화에서 계속할 수 있습니다. 하단 메뉴의 채소니 AI는 `AgentAvatar profile` 원형 얼굴을 쓰며 활성 탭에서는 모스 그린 테두리로 강조합니다.
+
+## 채소니 오류 안내
+
+`StatusHero panel`은 캐릭터 없이 상태 아이콘·제목·설명을 크림색 카드로 보여 줍니다. 목록 재조회 실패는 `compact`, 화면 안 복구 행동은 `actions` 슬롯을 사용합니다. 성공 화면의 `celebrate`는 유지합니다. 로그인 취소·충전 거절·결제 실패·확인 중은 기존 상태 판정을 유지하고 설명과 다음 행동을 구분합니다. 충전 실패에 고정된 현재 잔액을 표시하지 않습니다.
+
+존재하지 않는 주소는 `NotFoundPage`(404)에서 홈·상품 목록으로 복귀합니다. 상품 상세 오류는 동일 상품 재조회 또는 상품 목록 이동을 제공합니다. 목록 오류 재시도는 조회만 다시 수행하며 결제를 자동 재요청하지 않습니다.
+
+## 로딩 표시
+
+| 화면 요소 | 컴포넌트 |
+|---|---|
+| 첫 조회·추가 조회 | `BaseLoading` (`cards`, `rows`, `detail`, `inline`) |
+| 요청을 보내는 버튼 | `BaseButton loading` (중복 클릭 방지·`aria-busy`) |
+
+첫 실행은 크림 배경의 3D 로고와 진행 표시를 사용합니다. 목록 첫 조회에는 스켈레톤, 추가 조회에는 기존 내용을 유지한 작은 진행 표시를 씁니다. 성공·빈 상태·오류와 로딩을 구분하며 인위적인 지연을 넣지 않습니다. 짧은 조회에 전체 화면 오버레이를 추가하지 않고, AI 장보기의 긴 작업은 기존 단계 안내를 유지합니다. 동작 줄이기 설정에서는 로딩 모션을 끕니다.
+
+## 쿠폰·지갑 C안
+
+홈 `CouponBanner`는 `CouponTicket minimal`의 살구 크림 사각 배너에 할인 금액·카테고리·조건·수량을 표시합니다. 장식은 입체 쿠폰 티켓 이미지이며 남은 시간과 이동 경로는 기존 API·useCountdown을 유지합니다. 쿠폰함·받기 화면의 기본 티켓은 그대로입니다.
+
+`/wallet`은 흰 배경, `WalletBalanceCard`의 큰 잔액과 민트 충전 버튼, `BaseTabs segmented` 필터, 구분선 거래 내역을 사용합니다. 잔액 조회 중에는 로딩을, 실패하면 확인 필요 안내를 표시합니다. 필터·원장 금액·잔액·충전 경로는 기존 API 데이터와 동작을 유지합니다.
+
+홈 쿠폰 배너는 AI 배너의 민트색과 겹치지 않도록 살구 크림 바탕을 사용합니다. 배너 전체가 아닌 채움형 [쿠폰 받기] 버튼으로 이동하며 중첩 링크를 만들지 않습니다.
+
+쿠폰 이벤트 배너는 살구 크림 색감에 큰 할인 금액·대상, 입체 티켓 그래픽, 오픈 시각 태그를 한 덩어리로 구성합니다. 하단은 구분선 아래 남은 시간·수량과 채움형 쿠폰 받기 버튼을 배치합니다. 수량·할인 조건은 API 값 그대로 표시합니다.

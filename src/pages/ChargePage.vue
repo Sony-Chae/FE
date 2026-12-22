@@ -17,11 +17,13 @@ import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomCTA from '@/components/layout/BottomCTA.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseText from '@/components/base/BaseText.vue'
 import SectionCard from '@/components/composite/SectionCard.vue'
 import SummaryRow from '@/components/composite/SummaryRow.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import ChargeAmountPicker from '@/components/composite/ChargeAmountPicker.vue'
-import { chargeWithToss, fetchWallet, MIN_CHARGE } from '@/api/wallet'
+import { chargeWithToss, fetchWallet } from '@/api/wallet'
+import { CHARGE_UNIT, chargeFor } from '@/utils/charge'
 import { toApiError } from '@/api/http'
 import { won } from '@/utils/format'
 
@@ -33,10 +35,10 @@ const route = useRoute()
 const nextOrderId = route.query.next === 'order' ? Number(route.query.order) : null
 const suggested = Number(route.query.amount ?? 0)
 
-/** 부족분은 그대로 채운다 (단위 없음). 서버 최소 충전 금액 1,000원보다 적으면 1,000원 */
-const amount = ref(suggested > 0 ? Math.max(suggested, MIN_CHARGE) : 30000)
+/** 충전은 만원 단위다. 주문서에서 온 부족분도 만원 단위로 올려 채운다 (남는 돈은 잔액에) */
+const amount = ref(suggested > 0 ? chargeFor(suggested) : 30000)
 const balance = ref(0)
-const valid = computed(() => amount.value >= MIN_CHARGE)
+const valid = computed(() => amount.value >= CHARGE_UNIT && amount.value % CHARGE_UNIT === 0)
 const error = ref('')
 const busy = ref(false)
 
@@ -78,11 +80,16 @@ const charge = async () => {
       <SummaryRow label="충전 후 잔액" :value="won(balance + amount)" emphasis="total" />
     </SectionCard>
 
-    <NoticeBanner>쓰지 않은 충전금은 <strong>잔액 내역에서 환불</strong>할 수 있어요</NoticeBanner>
+    <!-- 늘 같은 유의사항은 색 띠로 강조하지 않는다 (띠는 이 충전에만 해당하는 안내·오류에 쓴다) -->
+    <SectionCard divided title="충전 전에 확인해 주세요">
+      <BaseText as="p" variant="description">
+        충전은 10,000원 단위로 할 수 있고, 토스 결제창에서 결제하면 바로 잔액에 더해져요. 쓰지 않은 충전금은 잔액 내역에서 환불할 수 있어요.
+      </BaseText>
+    </SectionCard>
 
     <template #footer>
       <BottomCTA>
-        <BaseButton block :disabled="!valid || busy" @click="charge">{{ won(amount) }} 충전하기</BaseButton>
+        <BaseButton :loading="busy" block :disabled="!valid || busy" @click="charge">{{ won(amount) }} 충전하기</BaseButton>
       </BottomCTA>
     </template>
   </PageLayout>
