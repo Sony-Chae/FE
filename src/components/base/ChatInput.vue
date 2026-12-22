@@ -3,6 +3,8 @@
  * 대화 입력창 + 보내기 버튼 (AI 장보기 하단). Enter 또는 버튼으로 submit 을 보내고 입력을 비운다.
  * voice 를 주면 마이크 버튼이 생긴다: 누르고 말하면 알아들은 문장이 입력창에 들어가고, 보내기는 직접 누른다.
  * 듣기 시작·끝은 listening 으로 알리고, 밖에서 멈추려면 stopVoice() 를 부른다.
+ * voiceGuide 를 켜면 마이크가 아직 허용되지 않았을 때 바로 듣지 않고 voiceAsk 로 상태(prompt·denied)를 알린다 —
+ * 화면이 안내 시트를 보여 주고, 사용자가 허용 버튼을 누르면 startVoice() 를 부른다 (그때 브라우저 허용 창이 뜬다).
  * 음성 인식을 지원하지 않는 브라우저에서는 마이크 버튼을 그리지 않는다 (useSpeechInput).
  * 빈 값·공백만 있으면 보내지 않는다. 한글 조합 중 Enter 는 무시한다 (조합이 끝날 때 한 번 더 들어온다).
  */
@@ -22,8 +24,10 @@ const props = withDefaults(
     disabled?: boolean
     /** 말로 입력하기 (마이크 버튼) */
     voice?: boolean
+    /** 마이크가 허용되지 않았으면 듣기 전에 voiceAsk 로 알린다 (화면이 안내 시트를 보여 줄 때) */
+    voiceGuide?: boolean
   }>(),
-  { label: '요청 입력', placeholder: '', maxlength: 300, disabled: false, voice: false },
+  { label: '요청 입력', placeholder: '', maxlength: 300, disabled: false, voice: false, voiceGuide: false },
 )
 
 const emit = defineEmits<{
@@ -33,6 +37,8 @@ const emit = defineEmits<{
   voiceError: [message: string]
   /** 듣기 시작·끝 (화면이 "듣고 있어요" 를 덮어 보여 줄 때 쓴다) */
   listening: [on: boolean]
+  /** voiceGuide: 마이크 허용이 필요하다. prompt=아직 묻지 않음(안내 뒤 startVoice), denied=차단됨(브라우저 설정 안내) */
+  voiceAsk: [state: 'prompt' | 'denied']
 }>()
 
 /** 입력값 */
@@ -51,9 +57,20 @@ const speech = useSpeechInput(
 
 watch(speech.listening, (on) => emit('listening', on))
 
+/** 마이크 버튼: 듣는 중이면 멈춘다. voiceGuide 면 허용 상태를 먼저 보고, 허용 전이면 화면에 맡긴다 */
+const onMic = async () => {
+  if (speech.listening.value) return speech.stop()
+  if (!props.voiceGuide) return speech.start()
+  const state = await speech.permission()
+  if (state === 'granted') speech.start()
+  else emit('voiceAsk', state)
+}
+
 defineExpose({
   /** 듣기를 멈춘다 (알아들은 문장은 입력창에 남는다) */
   stopVoice: speech.stop,
+  /** 듣기를 시작한다 (안내 시트의 허용 버튼에서 부른다. 처음이면 브라우저 허용 창이 뜬다) */
+  startVoice: speech.start,
 })
 
 const send = (e?: KeyboardEvent) => {
@@ -88,7 +105,7 @@ const send = (e?: KeyboardEvent) => {
       :disabled="disabled"
       :aria-pressed="speech.listening.value"
       :aria-label="speech.listening.value ? '듣기 멈추기' : '말로 입력하기'"
-      @click="speech.toggle"
+      @click="onMic"
     >
       <BaseIcon name="mic" :stroke-width="2.2" />
     </button>

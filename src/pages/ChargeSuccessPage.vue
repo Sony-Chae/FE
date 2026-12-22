@@ -107,7 +107,7 @@ onMounted(run)
   <PageLayout>
     <!-- P3 충전 승인 처리 중 -->
     <template v-if="phase === 'confirming'">
-      <StatusHero :title="nextOrderId ? '충전하고 결제하는 중이에요' : '충전하는 중이에요'" icon="clock" tone="brand">
+      <StatusHero panel :title="nextOrderId ? '충전하고 결제하는 중이에요' : '충전하는 중이에요'" icon="clock" tone="brand">
         {{ won(amount) }}을 충전하고 있어요.<template v-if="nextOrderId"> 끝나면 바로 결제해요.</template><br />이 화면을 닫지 말고 잠시만 기다려 주세요.
       </StatusHero>
       <ProcessSteps :steps="steps" />
@@ -115,8 +115,8 @@ onMounted(run)
 
     <!-- P8 충전 확인 중 (응답 지연) -->
     <template v-else-if="phase === 'pending'">
-      <StatusHero title="결제 결과를 확인하고 있어요" icon="clock" tone="neutral">
-        결제사 응답이 늦어지고 있어요.<br />같은 금액이 두 번 빠지지 않으니 다시 결제하지 마세요.
+      <StatusHero panel title="결제 결과를 확인하고 있어요" icon="clock" tone="neutral">
+        결제사 응답이 늦어지고 있어요.<br />결과가 확정될 때까지 다시 결제하지 마세요.
       </StatusHero>
       <SectionCard>
         <SummaryRow label="충전 요청" :value="won(amount)" />
@@ -128,7 +128,7 @@ onMounted(run)
 
     <!-- P9 충전됨 · 결제 실패 -->
     <template v-else>
-      <StatusHero title="충전은 됐지만 결제는 못 했어요" icon="alert" tone="sale">{{ failText }}</StatusHero>
+      <StatusHero panel title="충전은 됐지만 결제는 못 했어요" icon="alert" tone="sale">{{ failText }}</StatusHero>
       <SectionCard>
         <SummaryRow label="충전" :value="`+${won(amount)} 완료`" emphasis="positive" />
         <SummaryRow :label="`주문 ${nextOrderId} 결제`" value="실패" emphasis="discount" />

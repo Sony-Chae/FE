@@ -5,6 +5,8 @@
 defineProps<{
   /** 홈 배너는 상하 원형 홈과 넓은 간격 사용 */
   banner?: boolean
+  /** C안 홈 배너: 절취선과 바코드 없는 살구 크림 바탕 */
+  minimal?: boolean
   /** 쿠폰함에서는 흰 종이를 사용 */
   owned?: boolean
 }>()
@@ -13,15 +15,15 @@ defineSlots<{
   /** 쿠폰 내용 */
   default(): unknown
   /** 금액, 동작 또는 상태 */
-  stub(): unknown
+  stub?(): unknown
 }>()
 </script>
 
 <template>
-  <div class="ticket" :class="{ 'ticket--banner': banner, 'ticket--owned': owned }">
+  <div class="ticket" :class="{ 'ticket--banner': banner, 'ticket--owned': owned, 'ticket--minimal': minimal }">
     <slot />
-    <div class="ticket__cut" aria-hidden="true" />
-    <div class="ticket__side"><slot name="stub" /></div>
+    <div v-if="!minimal" class="ticket__cut" aria-hidden="true" />
+    <div v-if="$slots.stub" class="ticket__side"><slot name="stub" /></div>
   </div>
 </template>
 
@@ -39,6 +41,13 @@ defineSlots<{
   mask-image: radial-gradient(circle at calc(100% - var(--stub) + var(--cut-offset, 0px)) 0, transparent var(--hole), var(--color-bg-surface) calc(var(--hole) + 1px)),
     radial-gradient(circle at calc(100% - var(--stub) + var(--cut-offset, 0px)) 100%, transparent var(--hole), var(--color-bg-surface) calc(var(--hole) + 1px));
   mask-composite: intersect;
+}
+
+.ticket--minimal {
+  background: var(--color-bg-coupon-banner);
+  color: var(--color-text-brand-strong);
+  border-radius: var(--radius-xl);
+  mask-image: none;
 }
 
 .ticket--owned {

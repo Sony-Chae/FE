@@ -2,7 +2,7 @@
 /**
  * 01 로그인 — 비로그인으로 앱을 열면 처음 나오는 화면 (router/index.ts). "둘러보기"를 누르면 홈으로 간다.
  * 카카오 버튼 → 카카오 인가 페이지 → /oauth/kakao(KakaoCallbackPage)에서 로그인 → ?redirect= 화면으로.
- * 로고는 src/assets/login-logo.(png|webp|jpg|svg)를 넣으면 나온다. 없으면 글자로 대신한다.
+ * LoginIntro가 3D 로고와 눈을 깜빡이는 채소니 캐릭터를 보여 준다.
  * API(회원): 없음 (인가 코드 교환은 콜백 화면이 한다)
  */
 import { computed } from 'vue'
@@ -34,7 +34,7 @@ const notice = computed(() => {
 </script>
 
 <template>
-  <PageLayout background="brand" :padded="false">
+  <PageLayout background="cream" :padded="false">
     <LoginIntro />
 
     <div class="login__actions">
@@ -43,7 +43,7 @@ const notice = computed(() => {
         <template #icon><BaseIcon name="kakao" :size="20" /></template>
         카카오로 3초 만에 시작하기
       </BaseButton>
-      <BaseButton variant="on-brand" size="md" block to="/">로그인 없이 둘러보기</BaseButton>
+      <BaseButton variant="outline" size="md" block to="/">로그인 없이 둘러보기</BaseButton>
     </div>
   </PageLayout>
 </template>
@@ -51,6 +51,7 @@ const notice = computed(() => {
 <style scoped>
 .login__actions {
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

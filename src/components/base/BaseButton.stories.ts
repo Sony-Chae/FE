@@ -124,3 +124,6 @@ export const Promo: Story = {
     template: '<BaseButton v-bind="args"><BaseIcon name="plus" :size="16" />받기</BaseButton>',
   }),
 }
+
+/**  요청 중에는 버튼 문구를 유지하고 중복 클릭을 막는다. */
+export const Loading: Story = { args: { loading: true, block: true } }

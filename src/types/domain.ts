@@ -170,6 +170,8 @@ export interface CouponPromo {
   endsAt?: string
   /** 남은 수량 (선착순) */
   remaining?: number
+  /** 총 발급 수량 (선착순 정원). 배너의 "선착순 N명" */
+  total?: number
 }
 
 /** 선착순 쿠폰 발급 상태. SCHEDULED 오픈 전 / OPEN 발급 중 / SOLD_OUT 소진 / CLOSED 마감 */
@@ -429,7 +431,7 @@ export type CouponRequestStatus = 'PENDING' | 'ISSUED' | 'SOLD_OUT' | 'ALREADY_I
 
 /* ---------------- 결제 수단 · 쿠폰 받기 ---------------- */
 
-/** 주문서 결제 수단. WALLET = 충전해 둔 잔액(부족분만 토스 충전), TOSS = 토스 바로 결제(카드·토스페이) */
+/** 주문서 결제 수단. WALLET = 충전해 둔 잔액(모자라면 만원 단위로 토스 충전), TOSS = 토스 바로 결제(카드·토스페이) */
 export type PayMethod = 'WALLET' | 'TOSS'
 
 /** 쿠폰 받기 버튼 상태 (쿠폰 API 응답 기준). upcoming = 오픈 전, closed = 발급 마감 */

@@ -73,7 +73,8 @@ import {
 import { createOrder } from '@/api/orders'
 import { isPendingResult, toApiError } from '@/api/http'
 import { startPayment } from '@/api/payments'
-import { chargeWithToss, fetchWallet, MIN_CHARGE } from '@/api/wallet'
+import { chargeWithToss, fetchWallet } from '@/api/wallet'
+import { chargeFor } from '@/utils/charge'
 import { useCartStore } from '@/stores/cart'
 import CartCheckPicker from '@/components/composite/CartCheckPicker.vue'
 import ListeningOverlay from '@/components/composite/ListeningOverlay.vue'
@@ -126,7 +127,6 @@ const router = useRouter()
 const cart = useCartStore()
 const notifications = useNotificationStore()
 
-const GREETING = '메뉴를 알려주면 재료를 골라드려요. 담은 상품의 건강 정보에 맞춰 살펴볼게요.'
 /** 대화가 맡지 않는 말 (OTHER) 의 답: 대화로 되는 것 + 버튼으로 하는 곳 */
 const CHAT_GUIDE =
   '대화로는 재료 빼기·다시 넣기, 집에 있는 재료 알려 주기, 알레르기 추가, 다른 상품 보기, 묶음 상품 재료별로 보기, 완제품으로·직접 요리로·처음 추천으로 바꾸기, ' +
@@ -156,7 +156,19 @@ type ChatAction =
 
 /** 말로 입력하는 중 (마이크가 켜져 있다) */
 const listening = ref(false)
-const chatInput = ref<{ stopVoice: () => void } | null>(null)
+const chatInput = ref<{ stopVoice: () => void; startVoice: () => void } | null>(null)
+/** 마이크 허용 안내 시트. prompt=처음(안내 뒤 브라우저 허용 창), denied=차단됨(브라우저 설정에서 바꿔야 한다) */
+const micAsk = ref<'prompt' | 'denied'>('prompt')
+const micAskOpen = ref(false)
+const askMic = (state: 'prompt' | 'denied') => {
+  micAsk.value = state
+  micAskOpen.value = true
+}
+/** 허용 버튼을 누른 그 자리에서 듣기를 시작해야 브라우저가 허용 창을 띄운다 */
+const allowMic = () => {
+  micAskOpen.value = false
+  chatInput.value?.startVoice()
+}
 
 const messages = ref<ChatMessage[]>([])
 let messageSeq = 0
@@ -881,11 +893,7 @@ const candTitle = computed(() => {
 })
 /** 함량은 재료 후보에만 있다 (묶음·완제품은 없음) */
 const candSorts = computed<CandidateSortKey[]>(() =>
-  [
-    ...(candGroups.value.some((g) => g.slotId !== null) ? (['PRICE', 'DISCOUNT', 'CAPACITY', 'RATIO'] as const) : (['PRICE', 'DISCOUNT', 'CAPACITY'] as const)),
-    // 열량: 견줄 상품이 둘 이상일 때만 (100g당 열량 표시가 있는 후보)
-    ...(candGroups.value.flatMap((g) => g.list).filter((a) => a.kcalPer100 != null).length >= 2 ? (['KCAL'] as const) : []),
-  ],
+  candGroups.value.some((g) => g.slotId !== null) ? ['PRICE', 'DISCOUNT', 'CAPACITY', 'RATIO'] : ['PRICE', 'DISCOUNT', 'CAPACITY'],
 )
 /** 칩 글자: 고른 칩은 방향까지 ("가격 낮은 순"), 아니면 이름만 */
 const sortChipLabel = (key: CandidateSortKey) =>
@@ -1100,8 +1108,6 @@ const openCandidates = async (menu: DraftMenuResponse, item: DraftItemResponse, 
   if (draft.value?.allergenIds.length) await loadAllergens()
   try {
     await loadCandidates(menu, item)
-    // 다이어트 중인 장바구니는 열량 낮은 순으로 열어 준다 (견줄 상품이 있을 때)
-    if (draft.value?.lowCalorie && candSorts.value.includes('KCAL')) candSort.value = { key: 'KCAL', desc: false }
   } catch (e) {
     actionError.value = toApiError(e).message
   } finally {
@@ -1322,7 +1328,7 @@ const orderDraft = async (mode: 'checkout' | 'pay') => {
     ordering.value = false
   }
 }
-/** [충전하기]: 부족분으로 바로 토스 결제창. 충전·결제 확정은 충전 완료 화면이 한다 (next-order) */
+/** [충전하기]: 부족분을 만원 단위로 올린 금액으로 바로 토스 결제창. 충전·결제 확정은 충전 완료 화면이 한다 (next-order) */
 const charging = ref(false)
 const chargeError = ref('')
 const goCharge = async () => {
@@ -1331,7 +1337,7 @@ const goCharge = async () => {
   charging.value = true
   chargeError.value = ''
   try {
-    await chargeWithToss(ask.total - ask.balance, ask.orderId)
+    await chargeWithToss(chargeFor(ask.total - ask.balance), ask.orderId)
   } catch (e) {
     chargeError.value = e instanceof Error && !('response' in e) ? e.message : toApiError(e).message
   } finally {
@@ -1447,11 +1453,8 @@ const payNow = async () => {
     </template>
 
     <div class="ai-cart">
-      <ShoppingAgent v-if="!messages.length && !draft && !creating && !checking && !chatting" />
-      <ChatBubble v-else>
-        <template #avatar><AgentAvatar alt="채소니" /></template>
-        {{ GREETING }}
-      </ChatBubble>
+      <!-- 대화가 시작돼도 소개를 유지하고, 메시지는 이 아래에 쌓는다. -->
+      <ShoppingAgent />
       <div v-if="!messages.length && !draft && !creating" class="ai-cart__chips">
         <BaseChip @click="send('부대찌개')">부대찌개 장바구니 꾸리기</BaseChip>
         <BaseChip :disabled="checking" @click="checkCart()">내 장바구니 검사하기</BaseChip>
@@ -1459,7 +1462,7 @@ const payNow = async () => {
 
       <template v-for="m in messages" :key="m.id">
         <ChatBubble :role="m.role">
-          <template #avatar><AgentAvatar alt="채소니" /></template>
+          <template #avatar><AgentAvatar profile /></template>
           {{ m.text }}
         </ChatBubble>
         <CartCheckPicker v-if="m.pick && cart.items.length" :items="cart.items" :disabled="checking" @check="checkPicked(m, $event)" />
@@ -1478,7 +1481,7 @@ const payNow = async () => {
       </template>
 
       <ChatBubble v-if="chatting || checking" thinking>
-        <template #avatar><AgentAvatar alt="채소니" /></template>
+        <template #avatar><AgentAvatar profile /></template>
         생각하고 있어요…
       </ChatBubble>
 
@@ -1492,7 +1495,7 @@ const payNow = async () => {
           <span>{{ committedRows.length }}개 상품을 장바구니에 담았어요.</span>
           <div class="ai-cart__actions">
             <BaseButton variant="outline" size="md" block to="/cart?from=ai-cart">장바구니로</BaseButton>
-            <BaseButton size="md" block :disabled="ordering || !committedRows.length" @click="payNow">바로 결제하기</BaseButton>
+            <BaseButton :loading="ordering" size="md" block :disabled="ordering || !committedRows.length" @click="payNow">바로 결제하기</BaseButton>
           </div>
         </SectionCard>
         <NoticeBanner v-if="orderError" dot>{{ orderError }}</NoticeBanner>
@@ -1508,6 +1511,8 @@ const payNow = async () => {
           :placeholder="drafting ? '예) 양파는 빼고 김치는 집에 있어' : '예) 부대찌개, 김치는 집에 있어'"
           :disabled="creating || busy"
           voice
+          voice-guide
+          @voice-ask="askMic"
           @submit="send"
           @voice-error="say('assistant', $event)"
           @listening="listening = $event"
@@ -1621,7 +1626,7 @@ const payNow = async () => {
             <strong>{{ confirmText.question }}</strong>
             <div class="ai-cart__actions">
               <BaseButton variant="outline" size="md" :disabled="busy" @click="candConfirm = null">유지</BaseButton>
-              <BaseButton size="md" :disabled="busy" @click="swap">바꾸기</BaseButton>
+              <BaseButton :loading="busy" size="md" :disabled="busy" @click="swap">바꾸기</BaseButton>
             </div>
           </SectionCard>
 
@@ -1659,7 +1664,7 @@ const payNow = async () => {
             </BaseText>
             <BaseText v-if="candUnconfirmed" as="span" variant="caption">알레르기 표시가 없는 상품 {{ candUnconfirmed }}개는 뺐어요.</BaseText>
             <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
-            <BaseButton v-if="!candEmpty" block :disabled="busy || candPicked === null" @click="pickCandidate">이걸로 바꾸기</BaseButton>
+            <BaseButton :loading="busy" v-if="!candEmpty" block :disabled="busy || candPicked === null" @click="pickCandidate">이걸로 바꾸기</BaseButton>
             <BaseButton v-if="candItem?.kind === 'PARTIAL'" variant="outline" block :disabled="busy" @click="openSplit">
               재료별로 보기
             </BaseButton>
@@ -1711,7 +1716,7 @@ const payNow = async () => {
           <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
           <div class="ai-cart__actions">
             <BaseButton variant="outline" size="md" :disabled="busy" @click="sheetView = 'cart'">유지</BaseButton>
-            <BaseButton size="md" :disabled="busy || splitLoading" @click="applySplit">재료별로 바꾸기</BaseButton>
+            <BaseButton :loading="busy" size="md" :disabled="busy || splitLoading" @click="applySplit">재료별로 바꾸기</BaseButton>
           </div>
         </template>
 
@@ -1741,7 +1746,7 @@ const payNow = async () => {
             />
           </BaseFieldset>
           <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
-          <BaseButton block :disabled="busy || confirmPicked === null" @click="applyConfirm">확인했어요, 담기</BaseButton>
+          <BaseButton :loading="busy" block :disabled="busy || confirmPicked === null" @click="applyConfirm">확인했어요, 담기</BaseButton>
         </template>
 
         <!-- 알레르기 -->
@@ -1760,7 +1765,7 @@ const payNow = async () => {
             <OptionCard v-model="allergySaveTo" name="allergy-save" value="draft" title="이번 장보기에만" description="내 정보는 그대로 둬요." />
           </BaseFieldset>
           <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
-          <BaseButton block :disabled="busy" @click="applyAllergy">적용하기</BaseButton>
+          <BaseButton :loading="busy" block :disabled="busy" @click="applyAllergy">적용하기</BaseButton>
         </template>
 
         <!-- 다이어트 중: 어디에 저장할지 -->
@@ -1778,7 +1783,7 @@ const payNow = async () => {
             <OptionCard v-model="dietSaveTo" name="diet-save" value="draft" title="이번 장보기에만" description="내 정보는 그대로 둬요." />
           </BaseFieldset>
           <NoticeBanner v-if="actionError" dot>{{ actionError }}</NoticeBanner>
-          <BaseButton block :disabled="busy" @click="applyDiet">적용하기</BaseButton>
+          <BaseButton :loading="busy" block :disabled="busy" @click="applyDiet">적용하기</BaseButton>
         </template>
       </template>
     </BottomSheet>
@@ -1815,17 +1820,17 @@ const payNow = async () => {
       <SummaryRow label="상품 금액" :value="won(total.amount)" emphasis="strong" />
       <NoticeBanner tone="brand" dot>결제는 <strong>채소니 wallet(잔액)</strong>으로 안전하게 진행돼요.</NoticeBanner>
       <NoticeBanner v-if="orderError" dot>{{ orderError }}</NoticeBanner>
-      <BaseButton block :disabled="ordering" @click="orderDraft('pay')">결제 바로 진행하기</BaseButton>
-      <BaseButton variant="outline" block :disabled="ordering" @click="orderDraft('checkout')">주문서 바로가기</BaseButton>
+      <BaseButton :loading="ordering" block :disabled="ordering" @click="orderDraft('pay')">결제 바로 진행하기</BaseButton>
+      <BaseButton :loading="ordering" variant="outline" block :disabled="ordering" @click="orderDraft('checkout')">주문서 바로가기</BaseButton>
     </BottomSheet>
 
     <!-- 결제 바로 진행하기인데 잔액이 모자랄 때: 충전은 사용자가 충전 화면에서 한다 -->
     <BottomSheet v-model:open="chargeAskOpen" label="잔액 충전">
       <template v-if="chargeAsk">
-        <SheetHeader>잔액이 부족해요. 충전하고 진행할까요?<template #description>토스 결제창에서 충전해 주세요. 충전이 끝나면 이 주문을 바로 결제해요.</template></SheetHeader>
+        <SheetHeader>잔액이 부족해요. 충전하고 진행할까요?<template #description>토스 결제창에서 만원 단위로 충전해요. 충전이 끝나면 이 주문을 바로 결제해요.</template></SheetHeader>
         <WalletPanel :balance="chargeAsk.balance" :amount="chargeAsk.total" />
         <NoticeBanner v-if="chargeError" dot>{{ chargeError }}</NoticeBanner>
-        <BaseButton block :disabled="charging" @click="goCharge">{{ won(Math.max(chargeAsk.total - chargeAsk.balance, MIN_CHARGE)) }} 충전하기</BaseButton>
+        <BaseButton block :disabled="charging" @click="goCharge">{{ won(chargeFor(chargeAsk.total - chargeAsk.balance)) }} 충전하기</BaseButton>
         <BaseButton variant="ghost" size="md" block @click="chargeAsk = null">취소</BaseButton>
       </template>
     </BottomSheet>
@@ -1841,9 +1846,22 @@ const payNow = async () => {
       <NoticeBanner>
         바꾸기는 위 상품을 빼고 지금 장바구니로 담아요. 다른 요리도 같이 쓰는 상품은 남겨요. 더 담기는 위 상품을 그대로 두고 담아요.
       </NoticeBanner>
-      <BaseButton block :disabled="busy" @click="commitWith('REPLACE')">지금 장바구니로 바꾸기</BaseButton>
-      <BaseButton variant="outline" block :disabled="busy" @click="commitWith('ADD')">그대로 두고 더 담기</BaseButton>
+      <BaseButton :loading="busy" block :disabled="busy" @click="commitWith('REPLACE')">지금 장바구니로 바꾸기</BaseButton>
+      <BaseButton :loading="busy" variant="outline" block :disabled="busy" @click="commitWith('ADD')">그대로 두고 더 담기</BaseButton>
       <BaseButton variant="ghost" size="md" block @click="recommitOpen = false">취소</BaseButton>
+    </BottomSheet>
+
+    <!-- 마이크 허용 안내: 브라우저 허용 창이 뜨기 전에 이유를 먼저 알린다. 차단돼 있으면 푸는 방법을 알린다 -->
+    <BottomSheet v-model:open="micAskOpen" label="마이크 허용">
+      <template v-if="micAsk === 'prompt'">
+        <SheetHeader>말로 알려 주려면 마이크가 필요해요<template #description>아래 버튼을 누르면 브라우저가 마이크를 써도 되는지 물어봐요. "허용"을 눌러 주세요. 말한 내용은 입력창에 글자로 들어가고, 보내기는 직접 눌러요.</template></SheetHeader>
+        <BaseButton block @click="allowMic">마이크 허용하기</BaseButton>
+        <BaseButton variant="outline" block @click="micAskOpen = false">나중에</BaseButton>
+      </template>
+      <template v-else>
+        <SheetHeader>마이크가 차단되어 있어요<template #description>주소창 왼쪽의 자물쇠(사이트 설정)에서 마이크를 "허용"으로 바꾼 뒤 마이크 버튼을 다시 눌러 주세요.</template></SheetHeader>
+        <BaseButton block @click="micAskOpen = false">확인</BaseButton>
+      </template>
     </BottomSheet>
 
     <BottomSheet v-model:open="startOverOpen" label="새 대화">

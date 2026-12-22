@@ -82,10 +82,19 @@ input {
   justify-content: center;
   gap: var(--space-5);
   min-height: 100dvh;
+  background: var(--color-bg-cream);
+  padding: var(--space-6);
 }
 
 .splash__logo {
-  height: 48px;
+  width: min(240px, 68vw);
+  height: auto;
+}
+
+.splash__message {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  text-align: center;
 }
 
 .splash__spinner {
@@ -104,7 +113,13 @@ input {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash__spinner {
-    animation-duration: 3s;
+  .splash__message {
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.splash__spinner {
+    animation: none;
   }
 }

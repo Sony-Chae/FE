@@ -16,6 +16,7 @@ import { createOrder } from '@/api/orders'
 import { rememberCartItems } from '@/utils/orderCartItems'
 import { toApiError } from '@/api/http'
 import PageLayout from '@/components/layout/PageLayout.vue'
+import BaseLoading from '@/components/base/BaseLoading.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomCTA from '@/components/layout/BottomCTA.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -134,7 +135,7 @@ const order = async () => {
       <NoticeBanner dot>{{ cart.error }}</NoticeBanner>
       <BaseButton v-if="!cart.loaded" variant="outline" size="md" block @click="cart.load">다시 시도</BaseButton>
     </template>
-    <BaseText v-else-if="!cart.loaded" as="p" variant="status" role="status">불러오는 중…</BaseText>
+    <BaseLoading v-else-if="!cart.loaded" mode="rows" label="장바구니를 불러오고 있어요" />
 
     <template v-if="cart.items.length">
       <SectionCard v-if="aiGroups.length" v-model:open="aiOpen" title="채소니가 담은 장바구니" tone="brand-soft" collapsible class="cart__list">
@@ -190,7 +191,7 @@ const order = async () => {
     <template v-if="cart.items.length" #footer>
       <BottomCTA>
         <NoticeBanner v-if="orderError" dot>{{ orderError }}</NoticeBanner>
-      <BaseButton block :disabled="!picked.length || ordering" @click="order">
+      <BaseButton :loading="ordering" block :disabled="!picked.length || ordering" @click="order">
           {{ won(total) }} · {{ picked.length }}개 주문하기
         </BaseButton>
       </BottomCTA>

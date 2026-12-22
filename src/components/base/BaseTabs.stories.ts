@@ -43,3 +43,5 @@ export const Scrollable: Story = {
 export const Compact: Story = {
   args: { compact: true, label: '주문 상태', modelValue: 'all', tabs: [{ key: 'all', label: '주문내역' }, { key: 'canceled', label: '주문 취소' }] },
 }
+
+export const Segmented: Story = { args: { segmented: true, label: '거래 내역 종류', modelValue: 'all', tabs: [{ key: 'all', label: '전체' }, { key: 'charge', label: '충전' }, { key: 'pay', label: '결제·환불' }] } }

@@ -187,7 +187,7 @@ onMounted(() =>
       />
     </SectionCard>
 
-    <BaseButton variant="outline" block :disabled="leaving" @click="logout">로그아웃</BaseButton>
+    <BaseButton :loading="leaving" variant="outline" block :disabled="leaving" @click="logout">로그아웃</BaseButton>
 
     <template #footer><BottomTabBar /></template>
 
@@ -195,7 +195,7 @@ onMounted(() =>
       <SheetHeader>알레르기<template #description>AI 장보기가 고른 알레르기가 든 상품을 빼고 담아요.</template></SheetHeader>
       <AllergenPicker v-model="allergyPicked" :allergens="allergens" />
       <NoticeBanner v-if="allergyError" dot>{{ allergyError }}</NoticeBanner>
-      <BaseButton block :disabled="allergySaving || !allergens.length" @click="saveAllergy">저장하기</BaseButton>
+      <BaseButton :loading="allergySaving" block :disabled="allergySaving || !allergens.length" @click="saveAllergy">저장하기</BaseButton>
     </BottomSheet>
   </PageLayout>
 </template>

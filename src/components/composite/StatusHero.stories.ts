@@ -30,3 +30,11 @@ export const Payment: Story = {
   args: { celebrate: true, title: '결제 완료!', icon: 'check' },
   render: (args) => ({ components: { StatusHero }, setup: () => ({ args }), template: '<StatusHero v-bind="args">내일 아침 도착 예정</StatusHero>' }),
 }
+
+/** 캐릭터 없이 상태 아이콘과 복구 행동을 표시하는 실패 화면. */
+export const ErrorPanel: Story = { args: { panel: true } }
+export const ListError: Story = { args: { panel: true, compact: true, title: '상품 목록을 불러오지 못했어요', icon: 'refresh', tone: 'neutral' } }
+export const NotFound: Story = {
+  args: { panel: true, eyebrow: '404', title: '찾으시는 페이지가 없어요', icon: 'search', tone: 'neutral' },
+  render: (args) => ({ components: { StatusHero }, setup: () => ({ args }), template: '<StatusHero v-bind="args">주소가 바뀌었거나 더 이상 열 수 없는 페이지예요.</StatusHero>' }),
+}

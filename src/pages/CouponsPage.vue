@@ -9,11 +9,12 @@ import BaseText from '@/components/base/BaseText.vue'
 import { ref, useTemplateRef, watch } from 'vue'
 import { fetchMyCoupons } from '@/api/coupons'
 import PageLayout from '@/components/layout/PageLayout.vue'
+import BaseLoading from '@/components/base/BaseLoading.vue'
+import StatusHero from '@/components/composite/StatusHero.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseTabs, { type TabItem } from '@/components/base/BaseTabs.vue'
 import CouponCard from '@/components/composite/CouponCard.vue'
-import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import { useInfiniteList } from '@/composables/useInfiniteList'
 import type { CouponStatus } from '@/types/domain'
 import { useNotificationStore } from '@/stores/notifications'
@@ -52,10 +53,10 @@ watch(tab, reset, { immediate: true })
     />
 
     <template v-if="error">
-      <NoticeBanner dot>{{ error }}</NoticeBanner>
-      <BaseButton variant="outline" size="md" block @click="loadMore">다시 시도</BaseButton>
+      <StatusHero panel compact title="쿠폰함을 불러오지 못했어요" icon="refresh" tone="neutral">{{ error }}</StatusHero>
+      <BaseButton size="md" block @click="loadMore">다시 불러오기</BaseButton>
     </template>
-    <BaseText v-else-if="loading" as="p" variant="status" role="status">불러오는 중…</BaseText>
+    <BaseLoading v-else-if="loading" :mode="items.length ? 'inline' : 'rows'" :count="4" label="쿠폰함을 불러오고 있어요" />
     <BaseText v-else-if="loaded && !items.length" as="p" variant="status">쿠폰이 없어요</BaseText>
     <div ref="bottom" aria-hidden="true" />
 

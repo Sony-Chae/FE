@@ -23,6 +23,8 @@ import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
 import ShoppingAgent from '@/components/composite/ShoppingAgent.vue'
 import PageLayout from '@/components/layout/PageLayout.vue'
+import BaseLoading from '@/components/base/BaseLoading.vue'
+import StatusHero from '@/components/composite/StatusHero.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -31,7 +33,6 @@ import BaseCarousel from '@/components/base/BaseCarousel.vue'
 import CouponBanner from '@/components/composite/CouponBanner.vue'
 import CategoryGrid from '@/components/composite/CategoryGrid.vue'
 import ProductCard from '@/components/composite/ProductCard.vue'
-import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import RankingList from '@/components/composite/RankingList.vue'
 
 const router = useRouter()
@@ -66,7 +67,9 @@ const loadCoupons = async () => {
 const categories = ref<Category[]>([])
 const deals = ref<ProductSummary[]>([])
 const error = ref('')
+const productsLoading = ref(true)
 const loadProducts = async () => {
+  productsLoading.value = true
   error.value = ''
   try {
     const [tree, page] = await Promise.all([fetchCategories(), fetchProducts({ discountOnly: true, size: 10 })])
@@ -74,6 +77,8 @@ const loadProducts = async () => {
     deals.value = page.content
   } catch (e) {
     error.value = toApiError(e).message
+  } finally {
+    productsLoading.value = false
   }
 }
 
@@ -112,9 +117,11 @@ onMounted(() => {
     </BaseCarousel>
 
     <template v-if="error">
-      <NoticeBanner dot>{{ error }}</NoticeBanner>
-      <BaseButton variant="outline" size="md" block @click="loadProducts">다시 시도</BaseButton>
+      <StatusHero panel compact title="상품을 잠시 불러오지 못했어요" icon="refresh" tone="neutral">{{ error }}</StatusHero>
+      <BaseButton size="md" block :loading="productsLoading" @click="loadProducts">다시 불러오기</BaseButton>
     </template>
+
+    <BaseLoading v-if="productsLoading && !deals.length && !error" mode="cards" :count="4" label="장보기 상품을 불러오고 있어요" />
 
     <CategoryGrid
       v-if="categories.length"

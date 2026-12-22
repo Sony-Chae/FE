@@ -21,6 +21,8 @@ defineProps<{
   scrollable?: boolean
   /** 왼쪽 정렬과 브랜드 색 밑줄 */
   compact?: boolean
+  /** C안 지갑 등: 바탕 위에 활성 항목을 채워 표시 */
+  segmented?: boolean
 }>()
 
 /** 선택된 탭 key */
@@ -34,7 +36,7 @@ const model = defineModel<string>({ required: true })
     :aria-label="label"
     :active="scrollable ? model : undefined"
     class="base-tabs"
-    :class="{ 'base-tabs--scrollable': scrollable, 'base-tabs--compact': compact }"
+    :class="{ 'base-tabs--scrollable': scrollable, 'base-tabs--compact': compact, 'base-tabs--segmented': segmented }"
   >
     <button
       v-for="tab in tabs"
@@ -105,5 +107,27 @@ const model = defineModel<string>({ required: true })
   color: var(--color-text-brand);
   box-shadow: inset 0 -3px var(--color-brand);
   font-weight: var(--weight-heavy);
+}
+
+.base-tabs--segmented {
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-app);
+}
+
+.base-tabs--segmented .base-tabs__tab {
+  min-width: 0;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  box-shadow: none;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.base-tabs--segmented .base-tabs__tab--active {
+  background: var(--color-brand);
+  color: var(--color-text-on-brand);
+  box-shadow: none;
 }
 </style>

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /**
  * AI 장보기 내역 — 작성 중·준비 중·담은 초안을 최신순으로 보여 준다 (준비 실패는 숨긴다).
- * 작성 중·담은 초안은 [이 장바구니로 대화하기]·[AI 장바구니 보기]로 /ai-cart?draftId= 에서 이어서 고치고, [삭제]로 내역에서 지운다.
+ * 작성 중·담은 초안은 [AI 장바구니 보기]로 /ai-cart?draftId=&sheet=cart 에서 열고 같은 대화에서 이어서 고친다. [삭제]로 내역에서 지운다.
  * API: GET /api/ai-cart/drafts?cursor=&size= (api/aiCart.ts fetchDraftHistory), DELETE /api/ai-cart/drafts/{id} (deleteDraft)
  */
 import BaseText from '@/components/base/BaseText.vue'
 import { ref, useTemplateRef } from 'vue'
 import PageLayout from '@/components/layout/PageLayout.vue'
+import BaseLoading from '@/components/base/BaseLoading.vue'
+import StatusHero from '@/components/composite/StatusHero.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
@@ -63,10 +65,10 @@ const confirmDelete = async () => {
       </div>
 
       <template v-if="error">
-        <NoticeBanner dot>{{ error }}</NoticeBanner>
-        <BaseButton variant="outline" size="md" block @click="loadMore">다시 시도</BaseButton>
+        <StatusHero panel compact title="장보기 내역을 불러오지 못했어요" icon="refresh" tone="neutral">{{ error }}</StatusHero>
+        <BaseButton size="md" block @click="loadMore">다시 불러오기</BaseButton>
       </template>
-      <BaseText v-else-if="loading" as="p" variant="status" role="status">불러오는 중…</BaseText>
+      <BaseLoading v-else-if="loading" :mode="items.length ? 'inline' : 'rows'" :count="4" label="장보기 내역을 불러오고 있어요" />
       <template v-else-if="loaded && !items.length">
         <BaseText as="p" variant="status">아직 AI 장보기 내역이 없어요.</BaseText>
         <BaseButton variant="outline-brand" size="md" block to="/ai-cart">AI 장보기 시작하기</BaseButton>
@@ -81,7 +83,7 @@ const confirmDelete = async () => {
           {{ deleting?.message ?? deleting?.menuNames.join(' · ') }} — 지우면 되돌릴 수 없어요. 이미 장바구니에 담은 상품은 그대로 남아요.
         </BaseText>
         <NoticeBanner v-if="deleteError" dot>{{ deleteError }}</NoticeBanner>
-        <BaseButton variant="outline-danger" block :disabled="deleteBusy" @click="confirmDelete">삭제</BaseButton>
+        <BaseButton :loading="deleteBusy" variant="outline-danger" block :disabled="deleteBusy" @click="confirmDelete">삭제</BaseButton>
         <BaseButton variant="ghost" size="md" block @click="deleteOpen = false">취소</BaseButton>
       </div>
     </BottomSheet>

@@ -15,13 +15,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { fetchCategories, fetchProductCount, fetchProducts } from '@/api/products'
 import { useCartStore } from '@/stores/cart'
 import PageLayout from '@/components/layout/PageLayout.vue'
+import BaseLoading from '@/components/base/BaseLoading.vue'
+import StatusHero from '@/components/composite/StatusHero.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseChip from '@/components/base/BaseChip.vue'
 import SearchInput from '@/components/base/SearchInput.vue'
 import BottomSheet from '@/components/composite/BottomSheet.vue'
 import CategoryFilter from '@/components/composite/CategoryFilter.vue'
-import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import ProductCard from '@/components/composite/ProductCard.vue'
 import { useInfiniteList } from '@/composables/useInfiniteList'
 import type { CategoryResponse, ProductFilter, ProductSort } from '@/types/domain'
@@ -137,10 +138,10 @@ watch(
     </div>
 
     <template v-if="error">
-      <NoticeBanner dot>{{ error }}</NoticeBanner>
-      <BaseButton variant="outline" size="md" block @click="loadMore">다시 시도</BaseButton>
+      <StatusHero panel compact title="상품 목록을 불러오지 못했어요" icon="refresh" tone="neutral">{{ error }}</StatusHero>
+      <BaseButton size="md" block @click="loadMore">다시 불러오기</BaseButton>
     </template>
-    <BaseText v-else-if="loading" as="p" variant="status" role="status">불러오는 중…</BaseText>
+    <BaseLoading v-else-if="loading" :mode="items.length ? 'inline' : 'cards'" :count="4" label="상품을 불러오고 있어요" />
     <BaseText v-else-if="loaded && !items.length" as="p" variant="status">
       <template v-if="filter.keyword">'{{ filter.keyword }}'에 맞는 상품이 없어요.<br />띄어쓰기를 바꾸거나 다른 말로 찾아보세요.</template>
       <template v-else>조건에 맞는 상품이 없어요.<br />다른 카테고리로 찾아보세요.</template>

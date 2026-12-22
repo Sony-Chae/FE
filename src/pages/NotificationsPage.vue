@@ -9,6 +9,8 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { fetchNotifications } from '@/api/notifications'
 import { toApiError } from '@/api/http'
 import PageLayout from '@/components/layout/PageLayout.vue'
+import BaseLoading from '@/components/base/BaseLoading.vue'
+import StatusHero from '@/components/composite/StatusHero.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
@@ -72,10 +74,10 @@ const readAll = async () => {
     <NotificationRow v-for="n in items" :key="n.notificationId" :notification="n" @select="store.read(n)" />
 
     <template v-if="error">
-      <NoticeBanner dot>{{ error }}</NoticeBanner>
-      <BaseButton variant="outline" size="md" block @click="loadMore">다시 시도</BaseButton>
+      <StatusHero panel compact title="알림을 불러오지 못했어요" icon="refresh" tone="neutral">{{ error }}</StatusHero>
+      <BaseButton size="md" block @click="loadMore">다시 불러오기</BaseButton>
     </template>
-    <BaseText v-else-if="loading" as="p" variant="status" role="status">불러오는 중…</BaseText>
+    <BaseLoading v-else-if="loading" :mode="items.length ? 'inline' : 'rows'" :count="4" label="알림을 불러오고 있어요" />
     <BaseText v-else-if="loaded && !items.length" as="p" variant="status">
       아직 받은 알림이 없어요.<br />품절된 상품에서 재입고 알림을 신청해 보세요.
     </BaseText>

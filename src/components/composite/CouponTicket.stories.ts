@@ -17,3 +17,5 @@ type Story = StoryObj<typeof meta>
 export const Claim: Story = {}
 export const Owned: Story = { args: { owned: true } }
 export const Banner: Story = { args: { banner: true } }
+
+export const Minimal: Story = { args: { minimal: true }, render: (args) => ({ components: { CouponTicket }, setup: () => ({ args }), template: '<CouponTicket v-bind="args"><div style="padding:var(--space-5)">오늘의 쿠폰 · 3,000원 할인</div></CouponTicket>' }) }

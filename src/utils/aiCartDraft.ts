@@ -16,6 +16,7 @@ import type {
   IngredientCandidateResponse,
   SubstituteProductResponse,
 } from '@/types/domain'
+import { chargeFor } from './charge'
 
 /** 지금 AI 장보기 대화 (브라우저 저장소). [새 대화]·로그아웃 때 지운다 */
 export const AI_CART_CHAT_KEY = 'ai-cart-chat'
@@ -270,10 +271,11 @@ export const changeReply = (before: DraftResponse, after: DraftResponse, criteri
 /* ---------- 후보 화면 기준 칩 (정렬은 코드: ai-cart-plan.md 4절) ---------- */
 
 /**
- * 후보 정렬 기준 (2026-12-21): 가격 · 할인 · 용량 · 함량 · 열량(100g당, 표시가 있는 상품이 둘 이상일 때). 같은 칩을 다시 누르면 낮은 순 ↔ 높은 순.
- * 할인은 할인 중인 상품만 남긴다. 쿠폰은 대분류마다 주문 전체에 붙어 상품끼리 차이가 없어 기준에 넣지 않았다
+ * 후보 정렬 기준 (2026-12-22): 가격 · 할인 · 용량 · 함량. 같은 칩을 다시 누르면 낮은 순 ↔ 높은 순.
+ * 할인은 할인 중인 상품만 남긴다. 쿠폰은 대분류마다 주문 전체에 붙어 상품끼리 차이가 없어 기준에 넣지 않았다.
+ * 열량은 기준에서 뺐다 (상품 줄의 100g당 열량 표시는 그대로)
  */
-export type CandidateSortKey = 'PRICE' | 'DISCOUNT' | 'CAPACITY' | 'RATIO' | 'KCAL'
+export type CandidateSortKey = 'PRICE' | 'DISCOUNT' | 'CAPACITY' | 'RATIO'
 export interface CandidateSort {
   key: CandidateSortKey
   /** true = 높은 순 */
@@ -284,15 +286,13 @@ export const CANDIDATE_SORT_NAME: Record<CandidateSortKey, string> = {
   DISCOUNT: '할인율',
   CAPACITY: '용량',
   RATIO: '함량',
-  KCAL: '열량',
 }
-/** 처음 누를 때 방향: 가격·열량은 낮은 순, 나머지는 높은 순 */
+/** 처음 누를 때 방향: 가격은 낮은 순, 나머지는 높은 순 */
 export const CANDIDATE_SORT_FIRST_DESC: Record<CandidateSortKey, boolean> = {
   PRICE: false,
   DISCOUNT: true,
   CAPACITY: true,
   RATIO: true,
-  KCAL: false,
 }
 /** "가격 낮은 순" */
 export const candidateSortLabel = (sort: CandidateSort) => `${CANDIDATE_SORT_NAME[sort.key]} ${sort.desc ? '높은' : '낮은'} 순`
@@ -327,11 +327,6 @@ export const sortAlternatives = (list: DraftAlternative[], sort: CandidateSort |
       return by((a) => capacityAmount(a.capacity), sort.desc)
     case 'RATIO':
       return by((a) => a.mainIngredientRatio ?? null, sort.desc)
-    case 'KCAL': {
-      // 열량 표시가 없는 상품은 빼지 않고 뒤에 둔다 (비교만 못 할 뿐 고를 수는 있다)
-      const known = by((a) => a.kcalPer100 ?? null, sort.desc)
-      return [...known, ...list.filter((a) => (a.kcalPer100 ?? null) === null)]
-    }
   }
 }
 
@@ -513,7 +508,7 @@ export const chatPaymentText = (p: ChatPaymentResponse, format: (n: number) => s
   [
     `지갑에 ${format(p.balance)} 있어요.`,
     `결제하려면 ${format(p.totalAmount)}(상품 ${format(p.itemsAmount)} + 배송비 ${format(p.shippingFee)})이 필요해요.`,
-    p.shortfall > 0 ? `${format(p.shortfall)}이 모자라서 주문서에서 모자란 만큼 충전한 뒤 결제해요.` : '잔액으로 바로 결제할 수 있어요.',
+    p.shortfall > 0 ? `${format(p.shortfall)}이 모자라서 주문서에서 ${format(chargeFor(p.shortfall))}을 충전한 뒤 결제해요. 충전은 만원 단위라 남는 돈은 잔액에 쌓여요.` : '잔액으로 바로 결제할 수 있어요.',
     '쿠폰은 주문서에서 고를 수 있어요. 장바구니에 담고 주문서로 갈까요?',
   ].join(' ')
 

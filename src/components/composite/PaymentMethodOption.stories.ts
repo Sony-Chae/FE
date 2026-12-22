@@ -5,7 +5,7 @@ import WalletPanel from './WalletPanel.vue'
 
 /**
  * 주문서 결제 수단 한 줄 (라디오 카드). 같은 name으로 묶고 v-model로 PayMethod를 받는다.
- * - WALLET: 충전해 둔 잔액으로 결제. 모자라면 부족분만 토스로 충전하고 바로 결제
+ * - WALLET: 충전해 둔 잔액으로 결제. 모자라면 만원 단위로 토스 충전하고 바로 결제 (남는 돈은 잔액에)
  * - TOSS: 토스 바로 결제(카드·토스페이). 잔액은 건드리지 않는다
  *
  * 선택된 카드만 기본 슬롯을 펼친다. 잔액 결제의 계산(WalletPanel)을 여기에 넣는다.
@@ -14,7 +14,7 @@ import WalletPanel from './WalletPanel.vue'
 const meta = {
   title: 'Composite/PaymentMethodOption',
   component: PaymentMethodOption,
-  args: { method: 'WALLET', name: 'payMethod', label: '잔액 결제', detail: '잔액 12,000원 · 부족한 만큼만 토스로 충전', modelValue: 'WALLET' },
+  args: { method: 'WALLET', name: 'payMethod', label: '잔액 결제', detail: '잔액 12,000원 · 만원 단위로 충전하고 남은 돈은 잔액에', modelValue: 'WALLET' },
 } satisfies Meta<typeof PaymentMethodOption>
 
 export default meta
@@ -32,7 +32,7 @@ export const Group: Story = {
     setup: () => ({ method: ref<'WALLET' | 'TOSS'>('WALLET') }),
     template: `<fieldset style="border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px">
       <legend class="sr-only">결제 수단</legend>
-      <PaymentMethodOption v-model="method" method="WALLET" name="pay" label="잔액 결제" detail="잔액 12,000원 · 부족한 만큼만 토스로 충전">
+      <PaymentMethodOption v-model="method" method="WALLET" name="pay" label="잔액 결제" detail="잔액 12,000원 · 만원 단위로 충전하고 남은 돈은 잔액에">
         <WalletPanel :balance="12000" :amount="21000" embedded />
       </PaymentMethodOption>
       <PaymentMethodOption v-model="method" method="TOSS" name="pay" label="토스로 바로 결제" detail="카드·토스페이 · 잔액은 그대로 둬요" />

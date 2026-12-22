@@ -23,6 +23,7 @@ import { createOrder } from '@/api/orders'
 import { useLoginPromptStore } from '@/stores/loginPrompt'
 import type { ProductDetailResponse } from '@/types/domain'
 import PageLayout from '@/components/layout/PageLayout.vue'
+import BaseLoading from '@/components/base/BaseLoading.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomCTA from '@/components/layout/BottomCTA.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -200,8 +201,14 @@ const buyNow = async () => {
       <AppHeader title="" show-cart :cart-count="cart.count" @cart-click="router.push('/cart')" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')" />
     </template>
 
-    <StatusHero v-if="error" title="상품을 불러오지 못했어요" icon="alert" tone="neutral">{{ error }}</StatusHero>
-    <BaseText v-else-if="!product || !detail" as="p" variant="status" role="status">불러오는 중…</BaseText>
+    <StatusHero v-if="error" panel title="상품을 불러오지 못했어요" icon="box" tone="neutral">
+      {{ error }}
+      <template #actions>
+        <BaseButton block @click="load">다시 불러오기</BaseButton>
+        <BaseButton variant="ghost" size="md" block to="/products">다른 상품 보기</BaseButton>
+      </template>
+    </StatusHero>
+    <BaseLoading v-else-if="!product || !detail" mode="detail" label="상품 정보를 불러오고 있어요" />
 
     <template v-else>
       <ProductThumb hero :name="product.name" :tone="product.tone" :src="product.imageUrl" :size="260" :muted="detail.soldOut" />
@@ -234,10 +241,10 @@ const buyNow = async () => {
       <BaseToast ref="toast" />
       <BottomCTA>
         <template v-if="!detail.soldOut">
-          <BaseButton variant="outline-brand" block :disabled="adding" @click="addToCart">장바구니 담기</BaseButton>
-          <BaseButton block :disabled="buying" @click="buyNow">바로 구매</BaseButton>
+          <BaseButton :loading="adding" variant="outline-brand" block :disabled="adding" @click="addToCart">장바구니 담기</BaseButton>
+          <BaseButton :loading="buying" block :disabled="buying" @click="buyNow">바로 구매</BaseButton>
         </template>
-        <BaseButton v-else :variant="subscribed ? 'outline' : 'primary'" block :disabled="subscribed === null || subscribing" @click="toggleRestock">
+        <BaseButton :loading="subscribing" v-else :variant="subscribed ? 'outline' : 'primary'" block :disabled="subscribed === null || subscribing" @click="toggleRestock">
           {{ subscribed ? '재입고 알림 취소' : '재입고 알림 받기' }}
         </BaseButton>
       </BottomCTA>

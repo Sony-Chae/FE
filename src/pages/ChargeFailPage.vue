@@ -39,21 +39,21 @@ const reason = computed(() => TOSS_MESSAGE[code] ?? String(route.query.message ?
   <PageLayout>
     <template #header><AppHeader title="결제 결과" :back-to="nextOrderId ? `/orders/${nextOrderId}/checkout` : '/wallet'" /></template>
 
-    <StatusHero title="충전이 완료되지 않았어요" icon="alert" tone="sale">
+    <StatusHero panel title="충전이 완료되지 않았어요" icon="alert" tone="sale">
       {{ reason }}<br />돈은 빠져나가지 않았고, 잔액도 그대로예요.
     </StatusHero>
 
     <SectionCard>
       <SummaryRow label="충전 요청" :value="won(amount)" />
-      <SummaryRow label="실패 사유" :value="code" />
-      <SummaryRow label="현재 잔액" :value="won(3000)" />
+      <SummaryRow v-if="code" label="안내 코드" :value="code" />
+      <SummaryRow label="잔액 변동" value="없음" />
       <SummaryRow v-if="nextOrderId" :label="`주문 ${nextOrderId}`" value="결제 대기 유지" emphasis="strong" />
     </SectionCard>
 
     <template #footer>
       <BottomCTA direction="column">
-        <BaseButton block :to="nextOrderId ? `/orders/${nextOrderId}/checkout` : '/wallet/charge'">다시 충전하기</BaseButton>
-        <BaseButton variant="ghost" size="md" block :to="nextOrderId ? `/orders/${nextOrderId}/checkout` : '/wallet'">{{ nextOrderId ? '주문서로 돌아가기' : '잔액 내역 보기' }}</BaseButton>
+        <BaseButton block :to="nextOrderId ? `/orders/${nextOrderId}/checkout` : '/wallet/charge'">{{ nextOrderId ? '주문서로 돌아가기' : '다시 충전하기' }}</BaseButton>
+        <BaseButton variant="ghost" size="md" block to="/wallet">잔액 내역 보기</BaseButton>
       </BottomCTA>
     </template>
   </PageLayout>
