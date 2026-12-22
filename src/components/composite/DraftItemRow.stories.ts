@@ -13,7 +13,6 @@ import { draftItemsMock, draftReadyMealMock, draftSimilarDishMock } from '@/mock
  * - 재료 한 줄: 재료 하나면 "김치", 둘이면 "햄·소시지 대신", 셋 이상이면 "양파·고춧가루 외 2개 대신"
  * - 완제품(READY_MEAL) → "완제품"
  * - 애매(AMBIGUOUS)이고 재료 하나짜리가 아니면 → "비슷한 요리 · {originalDish}"
- * - 사용자가 고른 상품(pinned) → "내가 고름"
  * - 대표·맞음은 정상이라 표시하지 않는다
  */
 const meta = {
@@ -35,8 +34,6 @@ export const ReadyMeal: Story = {
 }
 /** 맞는 상품이 없어 비슷한 요리로 담음 */
 export const SimilarDish: Story = { args: { item: draftSimilarDishMock.menus[0]!.items[0]!, covers: ['카레', '감자'] } }
-/** 사용자가 후보 화면에서 고른 상품 */
-export const Pinned: Story = { args: { item: { ...draftItemsMock[3]!, pinned: true }, covers: ['두부'] } }
 /** 보기만 — ↻·✕ 없이 */
 export const ReadOnly: Story = { args: { editable: false } }
 /** 대신하는 재료가 셋 이상 — "외 N개 대신" */

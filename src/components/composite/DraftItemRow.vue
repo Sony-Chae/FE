@@ -10,7 +10,6 @@
  * - 재료 한 줄: 재료 하나면 "김치", 둘이면 "햄·소시지 대신", 셋 이상이면 "양파·고춧가루 외 2개 대신"
  * - 완제품(READY_MEAL) → "완제품"
  * - 애매(AMBIGUOUS)이고 재료 하나짜리가 아니면 → "비슷한 요리 · {originalDish}"
- * - 사용자가 고른 상품(pinned) → "내가 고름"
  * - 대표·맞음은 정상이라 표시하지 않는다
  */
 import { computed } from 'vue'
@@ -78,8 +77,7 @@ const similarDish = computed(() => props.item?.grade === 'AMBIGUOUS' && props.it
         <span class="draft-item__name">{{ item.name }}</span>
         <span class="draft-item__meta">{{ [item.capacity, `${item.quantity}개`, item.kcalPer100 != null ? `100g당 ${item.kcalPer100}kcal` : null].filter(Boolean).join(' · ') }}</span>
         <span v-if="coversLine" class="draft-item__covers">{{ coversLine }}</span>
-        <span v-if="item.kind === 'READY_MEAL' || similarDish || item.pinned" class="draft-item__badges">
-          <BaseBadge v-if="item.pinned" tone="brand">내가 고름</BaseBadge>
+        <span v-if="item.kind === 'READY_MEAL' || similarDish" class="draft-item__badges">
           <BaseBadge v-if="item.kind === 'READY_MEAL'" tone="info-soft">완제품</BaseBadge>
           <BaseBadge v-if="similarDish" tone="neutral">비슷한 요리{{ item.originalDish ? ` · ${item.originalDish}` : '' }}</BaseBadge>
         </span>
