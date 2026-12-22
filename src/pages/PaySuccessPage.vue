@@ -8,6 +8,9 @@
  * `?pending=1` — 서버도 결과를 모르는 상태(503)로 넘어온 경우다. **실패가 아니다.**
  * "확인 중"으로 보여 주고 주문 상태를 다시 조회한다. 다시 결제하면 안 된다.
  *
+ * 맨 아래 [돌아가기]: AI 장보기에서 결제했으면 그 AI 장바구니로 (결제 완료로 보인다), 아니면 홈으로 쇼핑을 이어 간다.
+ * 결제 과정은 기록을 바꿔 치우며(replace) 지나와서 브라우저 뒤로가기로는 주문하던 화면에 돌아갈 수 없다.
+ *
  * API: GET /api/orders/{id} · GET /api/wallet
  * 쿼리: ?order=&method=wallet|toss&charged=&pending=
  */
@@ -29,11 +32,14 @@ import { fetchWallet } from '@/api/wallet'
 import { isPendingResult, toApiError } from '@/api/http'
 import type { OrderItem, OrderResponse } from '@/types/domain'
 import { won } from '@/utils/format'
+import { aiCartDraftOf } from '@/utils/orderCartItems'
 
 const route = useRoute()
 const router = useRouter()
 const orderId = Number(route.query.order)
 const isToss = computed(() => route.query.method === 'toss')
+/** 이 주문을 만든 AI 장바구니 (AI 장보기에서 결제했을 때만) */
+const aiCartDraftId = aiCartDraftOf(orderId)
 /** 부족분을 충전하고 결제했으면 그 금액 */
 const charged = computed(() => Number(route.query.charged ?? 0))
 
@@ -180,6 +186,8 @@ const heroEta = computed(() => {
           <BaseButton v-else variant="outline" to="/wallet">잔액 내역</BaseButton>
           <BaseButton :to="`/orders/${orderId}`">주문 상세</BaseButton>
         </div>
+        <BaseButton v-if="aiCartDraftId" variant="ghost" block :to="{ path: '/ai-cart', query: { draftId: aiCartDraftId, sheet: 'cart' } }">‹ AI 장바구니로 돌아가기</BaseButton>
+        <BaseButton v-else variant="ghost" block to="/">‹ 쇼핑 계속하기</BaseButton>
       </template>
     </div>
 

@@ -42,3 +42,17 @@ const walletOnlyKey = (orderId: number) => `order:${orderId}:walletOnly`
 export const rememberWalletOnly = (orderId: number) => sessionStorage.setItem(walletOnlyKey(orderId), '1')
 
 export const isWalletOnly = (orderId: number) => sessionStorage.getItem(walletOnlyKey(orderId)) === '1'
+
+const aiCartDraftKey = (orderId: number) => `order:${orderId}:aiCartDraft`
+
+/**
+ * AI 장보기에서 만든 주문이 어느 AI 장바구니에서 왔는지. 결제 완료 화면이 [AI 장바구니로 돌아가기] 를 보여 주는 데 쓴다.
+ * 결제가 끝나도 지우지 않는다 (완료 화면을 새로 고쳐도 버튼이 남게. 탭을 닫으면 사라진다)
+ */
+export const rememberAiCartDraft = (orderId: number, draftId: number) =>
+  sessionStorage.setItem(aiCartDraftKey(orderId), String(draftId))
+
+export const aiCartDraftOf = (orderId: number): number | null => {
+  const id = Number(sessionStorage.getItem(aiCartDraftKey(orderId)))
+  return Number.isInteger(id) && id > 0 ? id : null
+}
