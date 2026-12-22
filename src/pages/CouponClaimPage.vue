@@ -13,6 +13,8 @@ import { useRoute } from 'vue-router'
 import { applyStock, claimCoupon, fetchCouponStock, fetchSpecialCoupons, fetchTodayCoupons, type ClaimableCoupon } from '@/api/coupons'
 import { toApiError } from '@/api/http'
 import PageLayout from '@/components/layout/PageLayout.vue'
+import BaseLoading from '@/components/base/BaseLoading.vue'
+import StatusHero from '@/components/composite/StatusHero.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import CouponReceiveCard from '@/components/composite/CouponReceiveCard.vue'
@@ -90,10 +92,10 @@ onBeforeUnmount(() => clearInterval(timer))
     </template>
 
     <template v-if="error">
-      <NoticeBanner dot>{{ error }}</NoticeBanner>
+      <StatusHero panel compact title="쿠폰을 불러오지 못했어요" icon="refresh" tone="neutral">{{ error }}</StatusHero>
       <BaseButton variant="outline" size="md" block @click="load">새로고침</BaseButton>
     </template>
-    <BaseText v-if="loading" as="p" variant="status" role="status">불러오는 중…</BaseText>
+    <BaseLoading v-if="loading" :mode="all.length ? 'inline' : 'rows'" label="쿠폰을 불러오고 있어요" />
     <BaseText v-else-if="!error && !all.length" as="p" variant="status">지금 받을 수 있는 쿠폰이 없어요</BaseText>
 
     <section v-if="today.length" class="claim__section">

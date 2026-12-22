@@ -53,7 +53,7 @@ const BODY = {
   <PageLayout>
     <template #header><AppHeader title="결제 결과" :back-to="orderId ? `/orders/${orderId}/checkout` : '/cart'" /></template>
 
-    <StatusHero :title="TITLE[kind]" :icon="kind === 'soldOut' ? 'box' : 'alert'" tone="neutral">
+    <StatusHero panel :title="TITLE[kind]" :icon="kind === 'soldOut' ? 'box' : 'alert'" tone="neutral">
       {{ BODY[kind] }}
     </StatusHero>
 
@@ -64,7 +64,7 @@ const BODY = {
       <SummaryRow label="사유" :value="message" emphasis="strong" />
     </SectionCard>
 
-    <NoticeBanner v-if="isToss" tone="warning" dot>재고·쿠폰을 승인보다 먼저 잡기 때문에, 조건이 안 맞으면 카드 승인 자체를 하지 않아요.</NoticeBanner>
+    <NoticeBanner v-if="isToss" tone="warning" dot>장바구니에서 상품과 쿠폰을 확인한 뒤 다시 주문해 주세요.</NoticeBanner>
 
     <template #footer>
       <BottomCTA direction="column">

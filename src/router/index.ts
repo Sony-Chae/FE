@@ -50,7 +50,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/notifications', name: 'notifications', component: () => import('@/pages/NotificationsPage.vue'), meta: { requiresAuth: true } },
   { path: '/my', name: 'my', component: () => import('@/pages/MyPage.vue'), meta: { tab: 'my', requiresAuth: true } },
 
-  { path: '/:pathMatch(.*)*', redirect: '/' },
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/pages/NotFoundPage.vue') },
 ]
 
 export const router = createRouter({

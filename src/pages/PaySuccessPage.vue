@@ -15,6 +15,7 @@ import BaseText from '@/components/base/BaseText.vue'
 import { computed, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageLayout from '@/components/layout/PageLayout.vue'
+import BaseLoading from '@/components/base/BaseLoading.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import StatusHero from '@/components/composite/StatusHero.vue'
@@ -134,7 +135,7 @@ const heroEta = computed(() => {
 
     <div class="success__body">
       <SectionCard v-if="loading">
-        <BaseText as="p" variant="feedback" class="success__status" role="status">불러오는 중…</BaseText>
+        <BaseLoading label="결제 결과를 확인하고 있어요" />
       </SectionCard>
       <NoticeBanner v-else-if="!order" dot>{{ loadError || '주문을 불러오지 못했어요.' }}</NoticeBanner>
 

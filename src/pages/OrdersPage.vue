@@ -11,6 +11,7 @@ import BaseText from '@/components/base/BaseText.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageLayout from '@/components/layout/PageLayout.vue'
+import BaseLoading from '@/components/base/BaseLoading.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
 import BaseTabs from '@/components/base/BaseTabs.vue'
@@ -81,7 +82,8 @@ const visible = computed(() =>
     </div>
 
     <NoticeBanner v-if="error" dot>{{ error }}</NoticeBanner>
-    <BaseButton v-if="hasNext" variant="ghost" size="md" block :disabled="loading" @click="loadMore">더 보기</BaseButton>
+    <BaseLoading v-if="loading" :mode="rows.length ? 'inline' : 'rows'" label="내역을 불러오고 있어요" />
+    <BaseButton v-if="hasNext" variant="ghost" size="md" block :loading="loading" @click="loadMore">더 보기</BaseButton>
     <BaseText v-if="!loading && !error && !hasNext && !visible.length" as="p" variant="caption" center class="orders__more">표시할 주문이 없어요</BaseText>
 
     <template #footer><BottomTabBar /></template>

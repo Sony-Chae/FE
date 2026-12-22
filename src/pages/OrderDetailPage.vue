@@ -159,7 +159,7 @@ const cancel = async () => {
       <StatusHero title="주문을 취소할까요?" icon="alert" tone="sale" :size="76">
         {{ paid ? `${won(order!.totalAmount)}을 환불해요. ${refundNotice}` : '아직 결제 전이라 환불할 금액은 없어요.' }}
       </StatusHero>
-      <BaseButton variant="outline-danger" block :disabled="canceling" @click="cancel">주문 취소하기</BaseButton>
+      <BaseButton :loading="canceling" variant="outline-danger" block :disabled="canceling" @click="cancel">주문 취소하기</BaseButton>
       <BaseButton variant="ghost" size="md" block @click="confirmOpen = false">취소하지 않을게요</BaseButton>
     </BottomSheet>
   </PageLayout>

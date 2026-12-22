@@ -42,8 +42,8 @@ onMounted(async () => {
 
 <template>
   <PageLayout>
-    <StatusHero v-if="!error" title="로그인하는 중이에요" icon="clock" tone="brand">잠시만 기다려 주세요.</StatusHero>
-    <StatusHero v-else title="로그인하지 못했어요" icon="alert" tone="sale">{{ error }}</StatusHero>
+    <StatusHero panel v-if="!error" title="로그인하는 중이에요" icon="clock" tone="brand">잠시만 기다려 주세요.</StatusHero>
+    <StatusHero panel v-else title="로그인하지 못했어요" icon="alert" tone="sale">{{ error }}</StatusHero>
 
     <template v-if="error" #footer>
       <BottomCTA direction="column">

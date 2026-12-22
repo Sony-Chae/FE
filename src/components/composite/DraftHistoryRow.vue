@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * AI 장보기 내역 한 건 (흰 페이지 위, 행 사이 구분선): [상태] 요청 문장 / 메뉴 · 상품 수 · 금액 / 만든 시각. 버튼은 오른쪽으로 모은다.
- * 작성 중(DRAFTING)·담은 것(COMMITTED)에는 버튼 셋이 붙는다 (2026-12-21):
- * [이 장바구니로 대화하기] → /ai-cart?draftId=, [AI 장바구니 보기] → 같은 화면에서 장바구니 시트를 연 채로 (&sheet=cart),
+ * 작성 중(DRAFTING)·담은 것(COMMITTED)에는 보기·삭제 버튼을 표시한다.
+ * [AI 장바구니 보기] → /ai-cart?draftId=&sheet=cart로 이동해 시트를 연다. 같은 대화에서 이어서 고칠 수 있다.
  * [삭제] → delete (화면이 확인 후 DELETE /api/ai-cart/drafts/{id}). 준비 중(PREPARING)은 버튼 없이 안내만.
  * 데이터: GET /api/ai-cart/drafts?cursor= (내역). 준비 실패(FAILED)는 목록에 없다. 요청 문장이 없는 옛 초안은 메뉴 이름이 제목이 된다.
  * 상태 → 배지는 여기 한 곳에서만 정한다.
@@ -44,9 +44,6 @@ const STATUS = {
       {{ item.menuNames.join(' · ') }}<template v-if="item.itemCount"> · {{ item.itemCount }}개 · {{ won(item.amount) }}</template>
     </span>
     <div v-if="item.status === 'DRAFTING' || item.status === 'COMMITTED'" class="draft-history__actions">
-      <BaseButton variant="soft-brand" size="sm" :to="{ path: '/ai-cart', query: { draftId: item.draftId } }">
-        이 장바구니로 대화하기
-      </BaseButton>
       <BaseButton variant="soft" size="sm" :to="{ path: '/ai-cart', query: { draftId: item.draftId, sheet: 'cart' } }">
         AI 장바구니 보기
       </BaseButton>

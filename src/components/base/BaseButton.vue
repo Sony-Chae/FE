@@ -29,6 +29,8 @@ const props = withDefaults(
     block?: boolean
     /** 비활성. 오픈 전·매진 등 */
     disabled?: boolean
+    /** 요청 처리 중: 진행 표시와 aria-busy, 중복 클릭 방지 */
+    loading?: boolean
     /** 이동할 라우트. 주면 링크로 렌더링 */
     to?: RouteLocationRaw
     /** 외부 주소. 주면 새 탭으로 여는 링크로 렌더링 (예: 토스 영수증) */
@@ -36,7 +38,7 @@ const props = withDefaults(
     /** <button>일 때 type */
     type?: 'button' | 'submit'
   }>(),
-  { variant: 'primary', size: 'lg', block: false, disabled: false, type: 'button' },
+  { variant: 'primary', size: 'lg', block: false, disabled: false, loading: false, type: 'button' },
 )
 
 defineEmits<{
@@ -55,21 +57,22 @@ const classes = computed(() => [
   'base-button',
   `base-button--${props.variant}`,
   `base-button--${props.size}`,
-  { 'base-button--block': props.block, 'base-button--disabled': props.disabled },
+  { 'base-button--block': props.block, 'base-button--disabled': props.disabled || props.loading, 'base-button--loading': props.loading },
 ])
 </script>
 
 <template>
-  <RouterLink v-if="to && !disabled" :to="to" :class="classes">
+  <RouterLink v-if="to && !disabled && !loading" :to="to" :class="classes">
     <slot name="icon" />
     <slot />
   </RouterLink>
-  <a v-else-if="href && !disabled" :href="href" target="_blank" rel="noopener noreferrer" :class="classes">
+  <a v-else-if="href && !disabled && !loading" :href="href" target="_blank" rel="noopener noreferrer" :class="classes">
     <slot name="icon" />
     <slot />
   </a>
-  <button v-else :type="type" :class="classes" :disabled="disabled" @click="$emit('click', $event)">
-    <slot name="icon" />
+  <button v-else :type="type" :class="classes" :disabled="disabled || loading" :aria-busy="loading || undefined" @click="$emit('click', $event)">
+    <span v-if="loading" class="base-button__spinner" aria-hidden="true" />
+    <slot v-else name="icon" />
     <slot />
   </button>
 </template>
@@ -267,5 +270,22 @@ const classes = computed(() => [
   color: var(--color-promo);
   opacity: 0.6;
   cursor: default;
+}
+.base-button--loading:disabled { cursor: progress; }
+
+.base-button__spinner {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  border: var(--space-half) solid currentcolor;
+  border-right-color: transparent;
+  border-radius: var(--radius-full);
+  animation: button-spin 0.8s linear infinite;
+}
+
+@keyframes button-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .base-button__spinner { animation: none; }
 }
 </style>
