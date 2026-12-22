@@ -3,7 +3,7 @@
  * 08 주문 내역 (마이 > 쇼핑)
  *
  * 커서 페이징. 서버는 상태별 조회를 주지 않아 받아 온 범위 안에서 거른다.
- * 결제하지 않은 주문서(PENDING)도 목록에 남는다 — 유효시간이 지났으면 `payable=false` 다.
+ * 결제하지 않은 주문서(PENDING)도 서버 목록에 온다. 유효시간이 지난 것(`payable=false`, 주문서 만료)은 화면에서 숨긴다 — 주문이 된 적이 없는 건이다.
  *
  * API: GET /api/users/me/orders?cursor=&size=
  */
@@ -65,7 +65,7 @@ const filters: { key: Filter; label: string }[] = [
   { key: 'canceled', label: '주문 취소' },
 ]
 const visible = computed(() =>
-  rows.value.filter((o) => (filter.value === 'all' || o.status === 'CANCELED')),
+  rows.value.filter((o) => o.status !== 'EXPIRED' && (filter.value === 'all' || o.status === 'CANCELED')),
 )
 </script>
 

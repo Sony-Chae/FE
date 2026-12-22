@@ -47,7 +47,7 @@
 
 | 캔버스 | 화면 | 라우트 | 페이지 | 주요 컴포넌트 | API |
 |---|---|---|---|---|---|
-| 08 | 주문 관리 | `/orders` (마이 → 쇼핑 → 주문내역) | OrdersPage | AppHeader(back), BaseTabs(compact), OrderCard, BottomTabBar | `GET /api/users/me/orders?cursor=&size=`. `PENDING` + `payable=false` 는 '주문서 만료' 로 표시. 주문 취소 탭은 불러온 목록에서 `CANCELED`만 보여 준다. 취소 요청은 상세에서 한다 |
+| 08 | 주문 관리 | `/orders` (마이 → 쇼핑 → 주문내역) | OrdersPage | AppHeader(back), BaseTabs(compact), OrderCard, BottomTabBar | `GET /api/users/me/orders?cursor=&size=`. `PENDING` + `payable=false`(주문서 만료)는 목록에서 숨긴다. 주문 취소 탭은 불러온 목록에서 `CANCELED`만 보여 준다. 취소 요청은 상세에서 한다 |
 | 09 | 주문 상세 · 취소 | `/orders/:id` | OrderDetailPage | **OrderItemRow**, SectionCard, SummaryRow, BottomSheet, BaseButton(outline-danger) | `GET /api/orders/{id}` · `POST /api/orders/{id}/cancel`. `paidMethod` 로 환불 안내가 갈린다 — 잔액은 바로, 토스는 카드사가 환급 시점을 정한다. 503 은 '취소 처리 중' |
 | 10 | 쿠폰함 | `/coupons` (로그인 필요. 마이 → 쇼핑 → 쿠폰함 또는 쿠폰 받기 → 내 쿠폰함) | CouponsPage | AppHeader(back), BaseTabs, CouponCard | (쿠폰) `GET /api/users/me/coupons?status=&cursor=` |
 | — | 쿠폰 받기 | `/coupons/today` | CouponClaimPage | AppHeader(back), **CouponReceiveCard**, NoticeBanner | (쿠폰) `GET /api/coupons/today`, `GET /api/coupons`, `GET /api/coupons/{id}/stock`, `GET·POST /api/users/me/coupons` |
