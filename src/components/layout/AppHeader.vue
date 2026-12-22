@@ -11,7 +11,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import { useGoBack } from '@/composables/useGoBack'
-import logo from '@/assets/logo.webp'
+import logo from '@/assets/chaesoni-logo-3d-v2.png'
 
 withDefaults(
   defineProps<{
@@ -229,7 +229,7 @@ const goBack = useGoBack()
 .app-header__logo {
   display: block;
   width: auto;
-  height: 34px;
+  height: var(--space-10);
 }
 
 .app-header__region {

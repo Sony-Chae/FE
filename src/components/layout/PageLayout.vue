@@ -10,8 +10,8 @@
  */
 withDefaults(
   defineProps<{
-    /** 배경. app=기본 회색(흰 섹션), surface=흰 페이지(홈·상품 목록·주문 관리·주문서), agent=채소니 그라데이션(AI 장보기 채팅방), brand=로그인처럼 브랜드 초록 */
-    background?: 'app' | 'brand' | 'surface' | 'agent'
+    /** 배경. app=기본 회색(흰 섹션), surface=흰 페이지(홈·상품 목록·주문 관리·주문서), agent=채소니 그라데이션(AI 장보기 채팅방), brand=브랜드 모스 그린, cream=로그인 밀크 크림 */
+    background?: 'app' | 'brand' | 'surface' | 'agent' | 'cream'
     /** 본문 좌우·상하 패딩을 넣을지. 히어로가 화면 끝까지 붙는 페이지는 false */
     padded?: boolean
   }>(),
@@ -54,6 +54,10 @@ defineSlots<{
 
 .page-layout--app {
   background: var(--color-bg-page);
+}
+
+.page-layout--cream {
+  background: var(--color-bg-cream);
 }
 
 .page-layout--brand {

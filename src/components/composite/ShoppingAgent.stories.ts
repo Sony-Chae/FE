@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import ShoppingAgent from './ShoppingAgent.vue'
+import ChatBubble from '@/components/base/ChatBubble.vue'
 
 /**
- * 홈에서 AI 장보기로 이동하거나 대화 시작 안내를 보여 준다. API 호출은 부모가 맡는다.
+ * 홈에서 AI 장보기로 이동하거나 대화 중에도 유지되는 캐릭터와 소개를 보여 준다. API 호출은 부모가 맡는다.
  * 머리말: 홈(compact)은 "[사용자명]님의 건강을 지키는 채소니 AI" (이름이 없으면 "건강을 지키는 채소니 AI"), 채팅방은 "채소니 AI".
  * 이름은 홈이 auth.user.nickname 으로 넘긴다.
  */
@@ -23,3 +24,11 @@ export const Welcome: Story = {
 export const Compact: Story = { args: { compact: true, userName: '채소' } }
 /** 로그인 전 (이름 없음) */
 export const NoName: Story = { args: { compact: true, userName: null } }
+
+/** 대화 중에도 소개는 남고 그 아래로 대화가 이어진다. */
+export const Conversation: Story = {
+  render: () => ({
+    components: { ShoppingAgent, ChatBubble },
+    template: '<div><ShoppingAgent /><ChatBubble role="user">오늘은 된장찌개 먹고 싶어요.</ChatBubble><ChatBubble>몇 인분을 준비할까요?</ChatBubble></div>',
+  }),
+}

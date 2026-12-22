@@ -42,13 +42,20 @@ defineSlots<{
 }
 
 .chat-bubble__avatar,
-.chat-bubble :slotted(img) {
+.chat-bubble :slotted(img),
+.chat-bubble :slotted(.agent-avatar),
+.chat-bubble :slotted(.agent-profile) {
   flex: none;
   width: 40px;
   height: 36px;
 
   /* 배경이 투명한 캐릭터 그림: 원·테두리 없이 그대로 보인다 */
   object-fit: contain;
+}
+
+.chat-bubble :slotted(.agent-avatar),
+.chat-bubble :slotted(.agent-profile) {
+  height: 40px;
 }
 
 .chat-bubble--user {

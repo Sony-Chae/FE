@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 홈에서 AI 장보기로 이동하거나 대화 시작 안내를 보여 준다. API 호출은 부모가 맡는다.
+ * 홈에서 AI 장보기로 이동하거나 대화 중에도 유지되는 캐릭터와 소개를 보여 준다. API 호출은 부모가 맡는다.
  * 머리말: 홈(compact)은 "[사용자명]님의 건강을 지키는 채소니 AI" (이름이 없으면 "건강을 지키는 채소니 AI"), 채팅방은 "채소니 AI".
  * 이름은 홈이 auth.user.nickname 으로 넘긴다.
  */
@@ -17,7 +17,7 @@ defineProps<{
 
 <template>
   <component :is="compact ? RouterLink : 'div'" :to="compact ? '/ai-cart' : undefined" class="agent" :class="{ 'agent--compact': compact }">
-    <AgentAvatar class="agent__avatar" />
+    <AgentAvatar animated :motion="compact ? 'lively' : 'gentle'" class="agent__avatar" />
     <div>
       <span class="agent__label">
         <template v-if="compact">{{ userName ? `${userName}님의 ` : '' }}건강을 지키는 </template>채소니 AI

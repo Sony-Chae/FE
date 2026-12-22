@@ -50,3 +50,6 @@ export const SubPage: Story = {
     </PageLayout>`,
   }),
 }
+
+/** 로그인에 사용하는 밀크 크림 배경. */
+export const Cream: Story = { args: { background: 'cream' } }
