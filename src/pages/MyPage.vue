@@ -169,7 +169,7 @@ onMounted(() =>
       <BaseSwitch
         v-if="lowCalorie !== null"
         :model-value="lowCalorie"
-        label="다이어트 중"
+        label="다이어트"
         :description="lowCalorie ? 'AI 장보기가 같은 재료 중 100g당 열량이 낮은 상품을 먼저 골라요' : '켜면 AI 장보기가 열량이 낮은 상품을 먼저 골라요'"
         :disabled="dietSaving"
         @update:model-value="toggleDiet"

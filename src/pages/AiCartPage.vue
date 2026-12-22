@@ -128,7 +128,7 @@ const router = useRouter()
 const cart = useCartStore()
 const notifications = useNotificationStore()
 
-/** 대화가 맡지 않는 말 (OTHER) 의 답: 대화로 되는 것 + 버튼으로 하는 곳 */
+/** 대화가 맡지 않는 말의 답. 보통은 서버의 answer 가 대신하고, 답하기가 실패했을 때만 쓴다 */
 const CHAT_GUIDE =
   '대화로는 재료 빼기·넣기(목록에 없는 재료도 찾아 담아요), 집에 있는 재료 알려 주기, 알레르기 추가, 다른 상품 보기, 묶음 상품 재료별로 보기, 완제품으로·직접 요리로·처음 추천으로 바꾸기, ' +
   '다른 요리 꾸리기, 결제를 할 수 있어요. 인분·예산 맞추기는 아직 못 해요.'
@@ -512,6 +512,11 @@ const chat = async (text: string) => {
   busy.value = true
   try {
     const result = await sendChatMessage(before.draftId, before.version, text)
+    // 질문·잡담·할 수 없는 요청: LLM 이 장바구니를 조회해 쓴 답 (장바구니는 그대로)
+    if (result.answer) {
+      say('assistant', result.answer)
+      return
+    }
     if (result.draft) show(result.draft)
     const lines = chatActionLines(result.actions, before, result.draft)
     const alternatives = result.actions.find((a) => a.type === 'ALTERNATIVES' && a.slotId !== null)

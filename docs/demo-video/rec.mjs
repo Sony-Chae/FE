@@ -87,7 +87,7 @@ const steps = [
   ['my', async () => {
     await page.goBack(); await hold(600)
     await page.goto(F + '/my', { waitUntil: 'load' }); await hold(1200)
-    await tap(btn('다이어트 중'), { after: 1500 })
+    await tap(btn('다이어트'), { after: 1500 })
   }],
   ['ai-empty', async () => {
     await patchDraft([{ type: 'SET_LOW_CALORIE', lowCalorie: true }])

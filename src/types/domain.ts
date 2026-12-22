@@ -868,6 +868,8 @@ export interface ChatReplyResponse {
   pinnedCount: number
   /** PAY 면 지갑 잔액·필요한 금액, 아니면 null */
   payment: ChatPaymentResponse | null
+  /** 고를 동작이 없는 말(질문·잡담·할 수 없는 요청)에 LLM 이 장바구니를 조회해 쓴 답. 있으면 이 문장을 보여 준다. 없으면 null */
+  answer: string | null
 }
 
 /** GET /api/ai-cart/menu-ingredients/{menuIngredientId}/candidates 의 후보 한 건 */
