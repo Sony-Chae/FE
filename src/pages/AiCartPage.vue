@@ -156,7 +156,19 @@ type ChatAction =
 
 /** 말로 입력하는 중 (마이크가 켜져 있다) */
 const listening = ref(false)
-const chatInput = ref<{ stopVoice: () => void } | null>(null)
+const chatInput = ref<{ stopVoice: () => void; startVoice: () => void } | null>(null)
+/** 마이크 허용 안내 시트. prompt=처음(안내 뒤 브라우저 허용 창), denied=차단됨(브라우저 설정에서 바꿔야 한다) */
+const micAsk = ref<'prompt' | 'denied'>('prompt')
+const micAskOpen = ref(false)
+const askMic = (state: 'prompt' | 'denied') => {
+  micAsk.value = state
+  micAskOpen.value = true
+}
+/** 허용 버튼을 누른 그 자리에서 듣기를 시작해야 브라우저가 허용 창을 띄운다 */
+const allowMic = () => {
+  micAskOpen.value = false
+  chatInput.value?.startVoice()
+}
 
 const messages = ref<ChatMessage[]>([])
 let messageSeq = 0
@@ -1499,6 +1511,8 @@ const payNow = async () => {
           :placeholder="drafting ? '예) 양파는 빼고 김치는 집에 있어' : '예) 부대찌개, 김치는 집에 있어'"
           :disabled="creating || busy"
           voice
+          voice-guide
+          @voice-ask="askMic"
           @submit="send"
           @voice-error="say('assistant', $event)"
           @listening="listening = $event"
@@ -1835,6 +1849,19 @@ const payNow = async () => {
       <BaseButton :loading="busy" block :disabled="busy" @click="commitWith('REPLACE')">지금 장바구니로 바꾸기</BaseButton>
       <BaseButton :loading="busy" variant="outline" block :disabled="busy" @click="commitWith('ADD')">그대로 두고 더 담기</BaseButton>
       <BaseButton variant="ghost" size="md" block @click="recommitOpen = false">취소</BaseButton>
+    </BottomSheet>
+
+    <!-- 마이크 허용 안내: 브라우저 허용 창이 뜨기 전에 이유를 먼저 알린다. 차단돼 있으면 푸는 방법을 알린다 -->
+    <BottomSheet v-model:open="micAskOpen" label="마이크 허용">
+      <template v-if="micAsk === 'prompt'">
+        <SheetHeader>말로 알려 주려면 마이크가 필요해요<template #description>아래 버튼을 누르면 브라우저가 마이크를 써도 되는지 물어봐요. "허용"을 눌러 주세요. 말한 내용은 입력창에 글자로 들어가고, 보내기는 직접 눌러요.</template></SheetHeader>
+        <BaseButton block @click="allowMic">마이크 허용하기</BaseButton>
+        <BaseButton variant="outline" block @click="micAskOpen = false">나중에</BaseButton>
+      </template>
+      <template v-else>
+        <SheetHeader>마이크가 차단되어 있어요<template #description>주소창 왼쪽의 자물쇠(사이트 설정)에서 마이크를 "허용"으로 바꾼 뒤 마이크 버튼을 다시 눌러 주세요.</template></SheetHeader>
+        <BaseButton block @click="micAskOpen = false">확인</BaseButton>
+      </template>
     </BottomSheet>
 
     <BottomSheet v-model:open="startOverOpen" label="새 대화">
