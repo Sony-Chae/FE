@@ -521,16 +521,16 @@ const chat = async (text: string) => {
     const readyMealMenuOf = result.actions.some((a) => a.type === 'READY_MEAL') ? before.menus.find((m) => m.readyMeals.length) : undefined
     const byIngredient = result.actions.find((a) => a.type === 'BY_INGREDIENT' && a.slotId !== null)
     if (result.pendingChanges.length) {
-      say('assistant', [...lines, chatQuestion(result.actions, result.pinnedCount)].join(' '), {
+      say('assistant', [...lines, chatQuestion(result.actions, result.pinnedCount)].join('\n'), {
         actions: [
           { kind: 'KEEP', label: '유지' },
           { kind: 'APPLY', label: '바꾸기', changes: result.pendingChanges, results: result.actions },
         ],
       })
     } else if (result.draft) {
-      say('assistant', rebuiltReply(lines.join(' '), result.draft, won))
+      say('assistant', rebuiltReply(lines.join('\n'), result.draft, won))
     } else if (lines.length) {
-      say('assistant', lines.join(' '))
+      say('assistant', lines.join('\n'))
     } else if (!alternatives && !newMenu && !byIngredient && !result.payment) {
       say('assistant', CHAT_GUIDE)
     }
@@ -599,7 +599,7 @@ const runAction = async (message: ChatMessage, action: ChatAction) => {
     const after = await updateDraft(before.draftId, before.version, action.changes)
     show(after)
     const applied = action.results.map((r) => (r.status === 'PROPOSED' ? { ...r, status: 'APPLIED' as const } : r))
-    say('assistant', rebuiltReply(chatActionLines(applied, before, after).join(' '), after, won))
+    say('assistant', rebuiltReply(chatActionLines(applied, before, after).join('\n'), after, won))
   } catch (e) {
     if (isCode(e, 'AICART409-DRAFT_VERSION')) await reload(before.draftId)
     say('assistant', toApiError(e).message)
@@ -873,7 +873,7 @@ const addReadyMeal = async (menu: DraftMenuResponse, productId: number | null) =
   await apply([{ type: 'ADD_READY_MEAL', draftMenuId: menu.draftMenuId, productId: r.productId }], {
     reply: (after) => {
       const overlap = after.notices.find((n) => n.type === 'CONTAINED' && n.productId === r.productId)
-      return [`완제품 ${josa(r.name, '을를')} 담았어요. 재료는 그대로 뒀어요.`, overlap?.text].filter(Boolean).join(' ')
+      return [`완제품 ${josa(r.name, '을를')} 담았어요. 재료는 그대로 뒀어요.`, overlap?.text].filter(Boolean).join('\n')
     },
   })
   readyMealPicked.value = null

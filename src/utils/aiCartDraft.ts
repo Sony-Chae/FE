@@ -184,18 +184,23 @@ export const josa = (word: string, pair: '은는' | '을를' | '이가' | '으�
   return `${word}${hasBatchim(word) ? withB : withoutB}`
 }
 
+/**
+ * 대화 답의 모양: 한 일은 한 줄에 하나씩, 못 담았거나 뺀 사정은 빈 줄 뒤에 "· " 목록으로, 맺음말은 다시 빈 줄 뒤에.
+ * 말풍선(ChatBubble)이 줄바꿈을 그대로 보여 준다. 문장은 화면이 만드니 LLM 토큰과 무관하다 (2026-12-22: 줄글이라 안 읽힌다는 피드백)
+ */
+export const replyLayout = (main: string[], notes: string[] = [], tail: string[] = []) =>
+  [main.join('\n'), notes.map((n) => `· ${n}`).join('\n'), tail.join('\n')].filter(Boolean).join('\n\n')
+
 /** 첫 장바구니 요약: "부대찌개 장바구니를 꾸렸어요. 6개 · 63,910원이에요. … 대파는 맞는 상품을 못 찾았어요." (못 담은 이유는 끝에) */
 export const firstReply = (draft: DraftResponse, won: (n: number) => string) => {
   const { count, amount } = draftTotal(draft)
   const menus = draft.menus.map((m) => m.menuName).join('·')
-  const parts = [`${menus} 장바구니를 꾸렸어요. ${count}개 · ${won(amount)}이에요.`]
-  // 요리와 함께 말한 조건 (집에 있음·빼기) 을 적용했으면 그 안내도
-  draft.notices.filter((n) => n.type === 'AT_HOME' || n.type === 'EXCLUDED').forEach((n) => parts.push(n.text))
-  parts.push(...missingSentences(draft.menus))
+  const notes = draft.notices.filter((n) => n.type === 'AT_HOME' || n.type === 'EXCLUDED').map((n) => n.text) // 요리와 함께 말한 조건 (집에 있음·빼기)
+  notes.push(...missingSentences(draft.menus))
   const readyMeals = draft.menus.reduce((n, m) => n + m.readyMeals.length, 0)
-  if (readyMeals) parts.push(`완제품도 ${readyMeals}개 있어요. 장바구니의 [완제품 살펴보기]에서 더 담을 수 있어요.`)
-  parts.push('장바구니를 보시고 바꾸고 싶은 게 있으면 말씀해 주세요.')
-  return parts.join(' ')
+  const tail = readyMeals ? [`완제품도 ${readyMeals}개 있어요. [완제품 살펴보기]에서 담을 수 있어요.`] : []
+  tail.push('바꾸고 싶은 게 있으면 말씀해 주세요.')
+  return replyLayout([`${menus} 장바구니를 꾸렸어요.`, `${count}개 · ${won(amount)}이에요.`], notes, tail)
 }
 
 /**
@@ -204,7 +209,7 @@ export const firstReply = (draft: DraftResponse, won: (n: number) => string) => 
  */
 export const rebuiltReply = (head: string, after: DraftResponse, won: (n: number) => string) => {
   const { count, amount } = draftTotal(after)
-  return [`${head} ${count}개 · ${won(amount)}이에요.`, ...missingSentences(after.menus), ...removalSentences(after)].join(' ')
+  return replyLayout([head, `${count}개 · ${won(amount)}이에요.`], [...missingSentences(after.menus), ...removalSentences(after)])
 }
 
 const REMOVED_TEXT: Record<Exclude<DraftRemovalReason, 'SWAPPED' | 'REBUILT'>, string> = {
@@ -263,9 +268,11 @@ export const changeReply = (before: DraftResponse, after: DraftResponse, criteri
   if (newlyOff.length) lines.push(`${josa(newlyOff.join('·'), '은는')} 빠진 재료에 두었어요. 필요하면 장바구니에서 다시 담아 주세요.`)
   // 끝에: 이번에 새로 못 담게 된 재료 (+ 칩으로 넣었는데 상품이 없는 경우도) 와 서버가 뺀 상품의 이유
   const beforeMissing = new Set(before.menus.flatMap((m) => m.uncoveredSlotIds))
-  lines.push(...missingSentences(after.menus, new Set(after.menus.flatMap((m) => m.uncoveredSlotIds).filter((id) => !beforeMissing.has(id)))))
-  lines.push(...removalSentences(after, name))
-  return lines.length ? lines.join(' ') : null
+  const notes = [
+    ...missingSentences(after.menus, new Set(after.menus.flatMap((m) => m.uncoveredSlotIds).filter((id) => !beforeMissing.has(id)))),
+    ...removalSentences(after, name),
+  ]
+  return lines.length || notes.length ? replyLayout(lines, notes) : null
 }
 
 /* ---------- 후보 화면 기준 칩 (정렬은 코드: ai-cart-plan.md 4절) ---------- */
@@ -511,7 +518,7 @@ export const chatPaymentText = (p: ChatPaymentResponse, format: (n: number) => s
     `결제하려면 ${format(p.totalAmount)}(상품 ${format(p.itemsAmount)} + 배송비 ${format(p.shippingFee)})이 필요해요.`,
     p.shortfall > 0 ? `${format(p.shortfall)}이 모자라서 주문서에서 ${format(chargeFor(p.shortfall))}을 충전한 뒤 결제해요. 충전은 만원 단위라 남는 돈은 잔액에 쌓여요.` : '잔액으로 바로 결제할 수 있어요.',
     '쿠폰은 주문서에서 고를 수 있어요. 장바구니에 담고 주문서로 갈까요?',
-  ].join(' ')
+  ].filter(Boolean).join('\n')
 
 /* ---------- 내 장바구니 알레르기 검사 (GET /api/ai-cart/cart-check) ---------- */
 
@@ -536,5 +543,5 @@ export const cartCheckText = (result: CartAllergyCheckResponse) => {
   }
   if (!present.length && !unconfirmed.length) lines.push('걸리는 상품이 없어요.')
   else if (present.length) lines.push('아래 버튼으로 장바구니에서 뺄 수 있어요.')
-  return lines.join(' ')
+  return lines.join('\n')
 }
