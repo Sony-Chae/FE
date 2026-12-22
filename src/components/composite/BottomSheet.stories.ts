@@ -6,7 +6,8 @@ import BaseButton from '../base/BaseButton.vue'
 
 /**
  * 아래에서 올라오는 시트 (쿠폰 받기 결과, 예약 만료 안내).
- * v-model(open)으로 열고 닫는다. 바깥(어두운 배경) 클릭·Esc로 닫힌다. dismissible=false면 막는다.
+ * v-model(open)으로 열고 닫는다. 바깥(어두운 배경) 클릭·Esc, 또는 위쪽 손잡이를 잡고 아래로 끌어내리면 닫힌다. dismissible=false면 막는다.
+ * 손잡이는 내용이 길어 스크롤돼도 시트 위쪽에 붙어 있다. 조금만 끌다 놓으면 제자리로 돌아온다.
  * Teleport로 body에 붙어서 부모 overflow에 잘리지 않는다.
  */
 const meta = {
