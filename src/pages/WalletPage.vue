@@ -13,11 +13,11 @@ import BaseText from '@/components/base/BaseText.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageLayout from '@/components/layout/PageLayout.vue'
+import BaseLoading from '@/components/base/BaseLoading.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import BaseChip from '@/components/base/BaseChip.vue'
-import SectionCard from '@/components/composite/SectionCard.vue'
+import BaseTabs from '@/components/base/BaseTabs.vue'
 import LedgerRow from '@/components/composite/LedgerRow.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import { fetchLedger, fetchWallet } from '@/api/wallet'
@@ -30,6 +30,8 @@ const router = useRouter()
 const notifications = useNotificationStore()
 
 const balance = ref(0)
+const balanceLoading = ref(true)
+const balanceReady = ref(false)
 const entries = ref<LedgerEntry[]>([])
 const cursor = ref<string | null>(null)
 const hasNext = ref(false)
@@ -69,10 +71,16 @@ const loadMore = async () => {
 }
 
 const load = async () => {
+  balanceLoading.value = true
+  error.value = ''
   try {
     balance.value = (await fetchWallet()).balance
+    balanceReady.value = true
   } catch (e) {
+    balanceReady.value = false
     error.value = toApiError(e).message
+  } finally {
+    balanceLoading.value = false
   }
   await loadMore()
 }
@@ -95,26 +103,26 @@ const rows = computed(() => entries.value.filter((e) => MATCH[filter.value].incl
 </script>
 
 <template>
-  <PageLayout>
+  <PageLayout background="surface">
     <template #header>
       <AppHeader variant="title" title="지갑" show-notice :notice-count="notifications.unread" @notice-click="router.push('/notifications')">
       </AppHeader>
     </template>
 
-    <WalletBalanceCard :balance="balance" />
+    <WalletBalanceCard :balance="balance" :loading="balanceLoading" :unavailable="!balanceReady" />
 
     <BaseText as="h2" variant="section" class="wallet__title">거래 내역</BaseText>
-    <div class="wallet__filters">
-      <BaseChip v-for="f in filters" :key="f.key" :selected="filter === f.key" @click="filter = f.key">{{ f.label }}</BaseChip>
-    </div>
+    <BaseTabs :model-value="filter" :tabs="filters" label="거래 내역 종류" segmented @update:model-value="filter = $event as Filter" />
 
-    <SectionCard>
+    <section class="wallet__ledger" aria-label="거래 내역">
       <LedgerRow v-for="e in rows" :key="e.id" :entry="e" />
-      <BaseText v-if="!rows.length" as="p" variant="caption" center>내역이 없어요</BaseText>
-    </SectionCard>
+      <BaseText v-if="!balanceLoading && !loading && !error && !rows.length" as="p" variant="caption" center>내역이 없어요</BaseText>
+    </section>
 
     <NoticeBanner v-if="error" dot>{{ error }}</NoticeBanner>
-    <BaseButton v-if="hasNext" variant="ghost" size="md" block :disabled="loading" @click="loadMore">더 보기</BaseButton>
+    <BaseButton v-if="error" variant="outline" size="md" block :loading="balanceLoading || loading" @click="load">다시 불러오기</BaseButton>
+    <BaseLoading v-if="loading" :mode="entries.length ? 'inline' : 'rows'" label="내역을 불러오고 있어요" />
+    <BaseButton v-if="hasNext" variant="ghost" size="md" block :loading="loading" @click="loadMore">더 보기</BaseButton>
 
     <template #footer><BottomTabBar /></template>
   </PageLayout>
@@ -125,9 +133,8 @@ const rows = computed(() => entries.value.filter((e) => MATCH[filter.value].incl
   margin-top: var(--space-3);
 }
 
-.wallet__filters {
-  flex-wrap: wrap;
+.wallet__ledger {
   display: flex;
-  gap: var(--space-1-5);
+  flex-direction: column;
 }
 </style>
