@@ -10,9 +10,9 @@ import type { RouteLocationRaw } from 'vue-router'
  * 앱 전체 토스트(BaseToast)가 렌더되지 않는다.
  *
  * @param from   로그인 후 돌아갈 현재 경로 (`route.fullPath`)
- * @param reason auth-required = 로그인이 필요한 화면·행동 / session-expired = 쓰던 중 풀림
+ * @param reason auth-required = 로그인이 필요한 화면·행동 / session-expired = 쓰던 중 풀림 / withdrawn = 회원 탈퇴 완료
  */
 export const loginRoute = (
   from: string,
-  reason: 'auth-required' | 'session-expired' = 'auth-required',
+  reason: 'auth-required' | 'session-expired' | 'withdrawn' = 'auth-required',
 ): RouteLocationRaw => ({ name: 'login', query: { redirect: from, reason } })

@@ -10,4 +10,7 @@ export const loginWithKakaoCode = async (authorizationCode: string) =>
 /** 리프레시 토큰 폐기 + 쿠키 삭제 */
 export const requestLogout = () => authHttp.post(API.auth.logout)
 
+/** 회원 탈퇴. 응답이 리프레시 쿠키를 지우므로 이 요청만 withCredentials를 켠다 */
+export const requestWithdraw = () => http.delete(API.me, { withCredentials: true })
+
 export const fetchMe = async () => (await http.get<UserResponse>(API.me)).data
