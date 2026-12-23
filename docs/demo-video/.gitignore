@@ -2,3 +2,6 @@ node_modules/
 raw/
 shots/
 token.txt
+.profile/
+clips/
+__pycache__/
