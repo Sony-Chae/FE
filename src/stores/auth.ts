@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { fetchMe, loginWithKakaoCode, requestLogout } from '@/api/auth'
-import { reissue, setAccessToken, setSessionLostHandler } from '@/api/http'
+import { fetchMe, loginWithKakaoCode, requestLogout, requestWithdraw } from '@/api/auth'
+import { reissue, setAccessToken, setSessionLostHandler, toApiError } from '@/api/http'
 import type { UserResponse } from '@/types/domain'
 import { AI_CART_CHAT_KEY } from '@/utils/aiCartDraft'
 
@@ -11,6 +11,9 @@ import { AI_CART_CHAT_KEY } from '@/utils/aiCartDraft'
 export const useAuthStore = defineStore('auth', () => {
   const loggedIn = ref(false)
   const user = ref<UserResponse | null>(null)
+
+  /** 방금 탈퇴했는지. 로그인 화면이 "로그인이 풀렸어요" 대신 탈퇴 안내를 띄우는 데 쓴다 */
+  const withdrawn = ref(false)
 
   const clear = () => {
     // 다른 사람이 같은 브라우저로 로그인해도 AI 장보기 대화가 보이지 않게
@@ -36,6 +39,7 @@ export const useAuthStore = defineStore('auth', () => {
   const login = async (authorizationCode: string) => {
     setAccessToken(await loginWithKakaoCode(authorizationCode))
     user.value = null
+    withdrawn.value = false
     loggedIn.value = true
   }
 
@@ -49,5 +53,16 @@ export const useAuthStore = defineStore('auth', () => {
     clear()
   }
 
-  return { isLoggedIn: computed(() => loggedIn.value), user, init, login, loadUser, logout }
+  /** 회원 탈퇴. 앞 요청이 응답만 못 받은 채 끝났을 수 있어, 이미 탈퇴한 회원(404)도 성공으로 본다 */
+  const withdraw = async () => {
+    try {
+      await requestWithdraw()
+    } catch (e) {
+      if (toApiError(e).code !== 'USER404-NOT_FOUND') throw e
+    }
+    withdrawn.value = true
+    clear()
+  }
+
+  return { isLoggedIn: computed(() => loggedIn.value), user, init, login, loadUser, logout, withdrawn, withdraw }
 })

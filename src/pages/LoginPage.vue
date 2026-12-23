@@ -28,6 +28,7 @@ const redirect = computed(() => {
 const notice = computed(() => {
   if (!isKakaoConfigured) return '.env.local에 VITE_KAKAO_CLIENT_ID를 넣어야 로그인할 수 있어요.'
   if (route.query.reason === 'session-expired') return '로그인이 풀렸어요. 다시 로그인해 주세요.'
+  if (route.query.reason === 'withdrawn') return '탈퇴가 완료됐어요. 그동안 이용해 주셔서 감사합니다.'
   if (route.query.reason === 'auth-required') return '로그인하면 이어서 진행할 수 있어요.'
   return ''
 })

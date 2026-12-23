@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * 마이 (하단 탭 "마이") — 내 정보, 쿠폰함 가기, 건강 정보(알레르기), 알림 켜기·끄기, 로그아웃. 로그인해야 들어올 수 있다.
+ * 마이 (하단 탭 "마이") — 내 정보, 쿠폰함 가기, 건강 정보(알레르기), 알림 켜기·끄기, 로그아웃, 회원 탈퇴. 로그인해야 들어올 수 있다.
  * 쿠폰함은 하단 탭에서 빠져 여기서 들어간다.
  * API
- * - (회원) GET /api/users/me, POST /api/auth/logout
+ * - (회원) GET·DELETE /api/users/me, POST /api/auth/logout
+ * - (잔액) GET /api/wallet — 탈퇴 확인 시트에서 사라질 잔액을 알린다
  * - (알레르기) GET /api/allergens, GET·PUT /api/users/me/allergens — 저장하면 다음 AI 장보기가 이 알레르기로 시작한다.
  *   없으면 [등록하기], 있으면 [수정하기]. 시트를 열면 지금 등록된 알레르기가 골라진 채로 시작한다
  * - (다이어트 중) GET·PUT /api/users/me/diet — 켜 두면 다음 AI 장보기가 열량 낮은 상품을 우선한다
@@ -14,6 +15,7 @@ import { onMounted, ref } from 'vue'
 import { toApiError } from '@/api/http'
 import { fetchNotificationEnabled, updateNotificationEnabled } from '@/api/notifications'
 import { fetchAllergens, fetchMyAllergens, fetchMyDiet, saveMyAllergens, saveMyDiet } from '@/api/aiCart'
+import { fetchWallet } from '@/api/wallet'
 import PageLayout from '@/components/layout/PageLayout.vue'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import BottomTabBar from '@/components/layout/BottomTabBar.vue'
@@ -22,12 +24,14 @@ import BaseSwitch from '@/components/base/BaseSwitch.vue'
 import SettingRow from '@/components/base/SettingRow.vue'
 import NoticeBanner from '@/components/composite/NoticeBanner.vue'
 import SectionCard from '@/components/composite/SectionCard.vue'
+import StatusHero from '@/components/composite/StatusHero.vue'
 import SummaryRow from '@/components/composite/SummaryRow.vue'
 import BottomSheet from '@/components/composite/BottomSheet.vue'
 import AllergenPicker from '@/components/composite/AllergenPicker.vue'
 import type { AllergenResponse } from '@/types/domain'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
+import { won } from '@/utils/format'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
@@ -51,6 +55,27 @@ const logout = async () => {
   // 성공하면 App.vue가 로그인 화면으로 보낸다
   await run(auth.logout)
   leaving.value = false
+}
+
+/* ---------- 회원 탈퇴 ---------- */
+const withdrawOpen = ref(false)
+/** null이면 조회하지 못했다 */
+const balance = ref<number | null>(null)
+/** 잔액을 조회해 시트를 여는 중 */
+const withdrawLoading = ref(false)
+const withdrawing = ref(false)
+const openWithdraw = async () => {
+  withdrawLoading.value = true
+  balance.value = await fetchWallet().then((w) => w.balance, () => null)
+  withdrawLoading.value = false
+  withdrawOpen.value = true
+}
+const withdraw = async () => {
+  withdrawing.value = true
+  // 성공하면 App.vue가 로그인 화면으로 보낸다. 실패하면 시트를 닫아 뒤의 안내가 보이게 한다
+  await run(auth.withdraw)
+  withdrawOpen.value = false
+  withdrawing.value = false
 }
 
 /* ---------- 알림 설정 ---------- */
@@ -188,6 +213,7 @@ onMounted(() =>
     </SectionCard>
 
     <BaseButton :loading="leaving" variant="outline" block :disabled="leaving" @click="logout">로그아웃</BaseButton>
+    <BaseButton :loading="withdrawLoading" variant="ghost" size="md" block :disabled="leaving || withdrawLoading" @click="openWithdraw">회원 탈퇴</BaseButton>
 
     <template #footer><BottomTabBar /></template>
 
@@ -196,6 +222,17 @@ onMounted(() =>
       <AllergenPicker v-model="allergyPicked" :allergens="allergens" />
       <NoticeBanner v-if="allergyError" dot>{{ allergyError }}</NoticeBanner>
       <BaseButton :loading="allergySaving" block :disabled="allergySaving || !allergens.length" @click="saveAllergy">저장하기</BaseButton>
+    </BottomSheet>
+
+    <BottomSheet v-model:open="withdrawOpen" label="정말 탈퇴할까요?" :dismissible="!withdrawing">
+      <StatusHero title="정말 탈퇴할까요?" icon="alert" tone="sale" :size="76">
+        장바구니와 알림, 내 설정이 지워지고 되돌릴 수 없어요.<br />
+        <template v-if="balance">남은 잔액 {{ won(balance) }}과 쿠폰은 다시 쓸 수 없어요.</template>
+        <template v-else-if="balance === 0">받은 쿠폰은 다시 쓸 수 없어요.</template>
+        <template v-else>남은 잔액과 쿠폰은 다시 쓸 수 없어요.</template>
+      </StatusHero>
+      <BaseButton :loading="withdrawing" variant="outline-danger" block :disabled="withdrawing" @click="withdraw">탈퇴하기</BaseButton>
+      <BaseButton variant="ghost" size="md" block :disabled="withdrawing" @click="withdrawOpen = false">계속 이용할게요</BaseButton>
     </BottomSheet>
   </PageLayout>
 </template>

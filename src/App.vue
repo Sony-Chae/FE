@@ -15,11 +15,11 @@ const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
-/** 쓰는 도중에 로그인이 풀리면(재발급 실패) 로그인이 필요한 화면에서 내보낸다 */
+/** 쓰는 도중에 로그인이 풀리거나(재발급 실패) 탈퇴하면 로그인이 필요한 화면에서 내보낸다 */
 watch(
   () => auth.isLoggedIn,
   (loggedIn) => {
-    if (!loggedIn && route.meta.requiresAuth) router.replace(loginRoute(route.fullPath, 'session-expired'))
+    if (!loggedIn && route.meta.requiresAuth) router.replace(loginRoute(route.fullPath, auth.withdrawn ? 'withdrawn' : 'session-expired'))
   },
 )
 
